@@ -1,0 +1,30 @@
+{
+  "name": "Caro-Kann Defence",
+  "suits": "For players who want to be safe with Black. Your pawns stay sound, and your bishop comes out before the door closes.",
+  "moves": [
+    ["Take space in the centre and open the way for the bishop and the queen.", "White is ready to play d2-d4 next."],
+    ["Prepare to meet the pawn in the centre.", "The pawn supports ...d7-d5 and, unlike in the French, leaves the bishop on c8 free."],
+    ["Take the whole centre.", "White has two pawns side by side."],
+    ["Attack the pawn at once.", "White has to decide what to do with e4."],
+    ["Protect the pawn with a developing move.", "White keeps the pawn where it is and develops."],
+    ["Exchange in the centre.", "Black gives up the point on d5 to get easy development."],
+    ["Take back with the knight.", "The knight stands well in the centre."],
+    ["Bring out the bishop and attack the knight.", "The bishop leaves before ...e7-e6 closes the door. This is the whole idea of the opening."],
+    ["Move the knight away and attack the bishop.", "White gains a move, because the bishop has to go as well."],
+    ["Step back and stay on the diagonal.", "On g6 the bishop is safe for now and controls the way to c2."],
+    ["Threaten to trap the bishop.", "The pawn wants to go to h5, where it would attack the bishop."],
+    ["Make a retreat square.", "The bishop can now drop back to h7."],
+    ["Develop and look at e5.", "From e5 the knight could attack the bishop again."],
+    ["Develop and guard e5.", "The knight does not let White's knight settle there."],
+    ["Push the bishop back and gain space.", "The pawn on h5 cramps your kingside, but it can become a weak point later."],
+    ["Step back once more.", "The bishop is safe on h7. Next come ...e7-e6 and the other pieces."]
+  ],
+  "plans": {
+    "w": ["Exchange the light-squared bishops on d3 and develop quickly.", "Castle on the queenside and use your space.", "Look for a knight on e5 or a push in the centre."],
+    "b": ["Finish developing with ...e7-e6 and the knight to f6.", "Play ...c6-c5 when your pieces are ready.", "Aim for a calm position. Your pawns are sound, so exchanges suit you."]
+  },
+  "traps": {
+    "smothered": { "title": "Checkmate on move six", "text": "White puts the queen on e2, which looks odd. If Black develops the other knight without thinking, the white knight jumps to d6 and gives checkmate: the pawn on e7 is pinned and cannot take.", "fix": "When the white queen stands opposite your king, ask what the pawn on e7 can still do. Push it to e6, or play the knight from d7 to f6, so that d6 is guarded." },
+    "h4": { "title": "The bishop with no way out", "text": "White pushes the e-pawn and then the h-pawn. If you close the door with ...e7-e6, White's pawns chase the bishop to g6, and the h-pawn traps it there.", "fix": "When White plays h2-h4 against the bishop on f5, answer with ...h7-h5 or ...h7-h6 first. Then the bishop has a square." }
+  }
+}

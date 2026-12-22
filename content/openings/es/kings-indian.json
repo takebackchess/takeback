@@ -1,0 +1,31 @@
+{
+  "name": "Defensa india de rey",
+  "suits": "Para quien disfruta atacando. Dejas que las blancas construyan un gran centro, enrocas rápido y luego contraatacas.",
+  "moves": [
+    ["Ocupa el centro con el peón de dama.", "La dama lo defiende desde el principio."],
+    ["Controla el centro con un caballo.", "Las negras impiden de momento e2-e4 y mantienen abiertos todos los planes."],
+    ["Gana más espacio.", "El peón controla d5."],
+    ["Haz sitio al alfil en la gran diagonal.", "Primero luchas por el centro con piezas. Los peones llegan después."],
+    ["Desarrolla y prepara el gran centro.", "Las blancas quieren e2-e4."],
+    ["Pon el alfil en la gran diagonal.", "Mira a d4 y acerca el enroque."],
+    ["Construye el gran centro.", "Las blancas tienen tres peones juntos. Parecen fuertes, pero necesitan defensa."],
+    ["Frena el centro.", "El peón vigila e5 y prepara ahí tu propio avance."],
+    ["Desarrolla y defiende d4.", "Las blancas preparan el enroque."],
+    ["Pon el rey a salvo.", "Tu rey está seguro antes de que empiece la lucha."],
+    ["Desarrolla con calma y prepara el enroque.", "Una casilla sólida para el alfil."],
+    ["Contraataca en el centro.", "Es la jugada que estabas preparando: ahora deciden las blancas."],
+    ["Pon el rey a salvo.", "Las blancas mantienen la tensión un momento."],
+    ["Presiona d4 una vez más.", "Las blancas tienen que avanzar, cambiar o volver a defender."],
+    ["Cierra el centro y gana espacio.", "Ahora la lucha pasa a los dos flancos."],
+    ["Lleva el caballo hacia el flanco de rey.", "Desde e7 apoya el avance ...f7-f5 y puede ir a g6."]
+  ],
+  "plans": {
+    "w": ["Ataca en el flanco de dama: juega c4-c5 y abre la columna c.", "Ahí está tu espacio, así que ahí van también tus torres.", "No pierdas de vista tu rey. El ataque negro llega rápido."],
+    "b": ["Aparta el caballo de f6 y juega ...f7-f5.", "Sigue con ...f5-f4 y lleva tus piezas hacia el rey blanco.", "No te dejes arrastrar al flanco de dama. Tus opciones están en el de rey."]
+  },
+  "traps": {
+    "pawn": { "title": "El peón de e5 que no es gratis", "text": "Las blancas cambian en el centro y toman en e5. Las negras responden en e4: cuando el caballo blanco retoma, el alfil de g7 se lleva de pronto el caballo de e5. Las blancas no han ganado nada.", "fix": "Con negras, no temas el cambio en e5. Con blancas, deja el peón y desarróllate." },
+    "pin": { "title": "Contraatacar en mal momento", "text": "Con un alfil blanco en g5, el avance a e5 llega demasiado pronto. Tras los cambios, el caballo blanco salta a d5 y ataca a la vez c7 y el caballo clavado de f6.", "fix": "Con un alfil blanco en g5, échalo primero con ...h7-h6 o juega ...c7-c5." },
+    "e5": { "title": "Un centro demasiado avanzado", "text": "Las blancas atacan el caballo con el peón e. Las negras cambian, y el rey blanco pierde el derecho a enrocar. El peón de e5 se ha adelantado sin defensa, y el caballo de g4 lo ataca.", "fix": "Con blancas, desarróllate antes de avanzar. Con negras, cambia peones y damas y ve a por e5." }
+  }
+}

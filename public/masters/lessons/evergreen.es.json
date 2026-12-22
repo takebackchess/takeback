@@ -1,0 +1,75 @@
+{
+ "steps": [
+  "Los dos bandos siguen el mismo plan: un peón al centro, un caballo y un alfil que apunta al peón débil junto al rey rival, f7 para las blancas y f2 para las negras.",
+  "4. b4 es el Gambito Evans. Las blancas dan un peón para ganar tiempo: cuando el alfil lo captura, un peón va a c3, ataca al alfil y prepara d4. La pregunta es siempre la misma: ¿vale ese tiempo un peón?",
+  "Las blancas enrocan y dejan ir los peones. Tienen dos menos, pero su rey está seguro y se abren líneas en el centro. La dama se une al alfil contra f7, y la dama negra sale a defenderlo.",
+  {
+   "ask": "La dama negra acaba de salir a f6. ¿Cómo ganas tiempo y espacio con una sola jugada?",
+   "hint": "Ataca a la dama con un peón.",
+   "right": "El peón ataca a la dama y no se puede tomar: 9... Nxe5 10. Re1 clava el caballo en la columna e y lo gana. El rey negro sigue en el centro, y por eso importa tanto esa columna.",
+   "tries": [
+    "Ataca a la dama, pero 9... Qg6 es buena casilla para ella y apunta a e4. Un peón puede echarla y ganar espacio a la vez.",
+    "Recuperas un peón, pero el alfil deja la diagonal de f7 y las negras sacan el caballo con 9... Nge7."
+   ]
+  },
+  "Las blancas llevan una torre a la columna del rey y un alfil a a3. Los dos miran a e7, donde el caballo negro protege al rey. Las negras devuelven un peón con 11... b5 para sacar rápido la torre y el alfil.",
+  "Los alfiles negros apuntan al rey blanco desde b6 y b7. Parece peligroso, pero las negras han olvidado algo: era el momento de 14... O-O y poner el rey a salvo. Ahora se queda en el centro y las blancas están claramente mejor.",
+  "El caballo llega a e4, cerca de d6 y f6. La dama negra va a f5 y el alfil toma en d3. Ahora el caballo puede saltar y descubrir un ataque a la dama, así que ella se mueve otra vez, a h5.",
+  "Las blancas dan un caballo para romper la protección del rey. Para ser sinceros: la tranquila 17. Rad1 era mucho más fuerte, y tras el sacrificio la partida está más o menos igualada. La torre negra ocupa la columna g. ¿Ves la amenaza? El peón de g2 está clavado, así que la dama puede tomar en f3.",
+  {
+   "ask": "Las negras amenazan tu caballo de f3. Una de tus piezas sigue en casa. Llévala a la columna desde la que mira al peón de d7.",
+   "hint": "La torre de a1 aún no se ha movido.",
+   "right": "Las blancas meten la última pieza y dejan el caballo colgando. Es una trampa profunda, no una victoria forzada: tras 19... Bd4 las negras mantienen el equilibrio. Pero la jugada más natural, tomar el caballo, pierde.",
+   "tries": [
+    "Capturas un caballo, pero las negras también, y con más amenaza: el peón de g2 está clavado, y 19... Qxf3 busca el mate en g2.",
+    "Una buena jugada; a un módulo le gusta incluso un poco más que la de la partida. Las negras pueden complicar con 19... Qh3 20. g3 Rxg3+ 21. hxg3 Qxg3+. Anderssen encontró otra con una idea más profunda."
+   ]
+  },
+  {
+   "ask": "Las negras tomaron el caballo y amenazan mate en g2. No hay tiempo para una jugada tranquila. ¿Y ahora?",
+   "hint": "Usa la torre de la columna del rey.",
+   "right": "Jaque, y la amenaza de mate tiene que esperar. Las negras debían huir con 20... Kd8, pero las blancas también ganan: 21. Rxd7+ Kc8 22. Rd8+ Kxd8 23. Be2+ descubre la torre de d1 y gana la dama.",
+   "tries": [
+    "Capturas un caballo, pero no es jaque, y 20... Qxg2# es mate. Cuando te amenazan mate, solo los jaques te dan tiempo.",
+    "Defiende g2, pero las negras se escapan con 20... Qxf6 y están ganadas. Tienes jaques. Míralos primero."
+   ]
+  },
+  {
+   "ask": "El mate en g2 sigue en el aire. Tienes mate en cuatro, y empieza con un gran sacrificio.",
+   "hint": "Tu dama y la torre de d1 miran a d7.",
+   "right": "La dama arrastra al rey a la columna d, donde esperan la torre y el alfil. Si el rey va a f8, hay mate inmediato en e7.",
+   "tries": [
+    "No es jaque, así que las negras dan mate antes: 21... Qxg2#."
+   ]
+  },
+  {
+   "ask": "El rey está en d7, en la misma columna que tu torre. Solo tu alfil se interpone. ¿Adónde debe ir?",
+   "hint": "Da jaque también con el alfil y quítale e6 al rey.",
+   "right": "Jaque doble de la torre y el alfil. El rey tiene que moverse y solo tiene dos casillas: en c6 recibe mate enseguida, y en e8, una jugada después.",
+   "tries": [
+    "Ataca a la dama, pero el rey se escabulle con 22... Kc8, y has dado demasiado para conformarte con una dama. Busca un jaque del que no pueda escapar.",
+    "También es jaque doble, pero deja una salida: 22... Ke6. El alfil tiene que vigilar esa casilla."
+   ]
+  },
+  {
+   "ask": "El rey ha vuelto a e8. Mate en dos, y cada jugada tiene que ser jaque.",
+   "hint": "Pon el alfil al lado del rey. La torre lo protege.",
+   "right": "La torre protege el alfil, así que el rey no puede capturarlo. Puede ir a d8 o a f8, y la respuesta es la misma en ambos casos.",
+   "tries": [
+    "La torre de b8 defiende esa casilla: 23... Rxd8. Y entonces la amenaza en g2 decide a favor de las negras."
+   ]
+  },
+  "Mate. El alfil de a3 captura en e7, el peón de f6 lo protege y controla g7, y el otro alfil controla e8. A las negras les faltaba una sola jugada para dar mate ellas, y nunca la tuvieron."
+ ],
+ "takeaways": [
+  "Enroca antes de empezar tu ataque. Un rey en el centro cuesta más que un peón.",
+  "Si te amenazan mate, mira primero todos los jaques.",
+  "Antes de aceptar una pieza regalada, pregúntate qué puede hacer después el rival con jaque."
+ ],
+ "notes": {
+  "33": "Las blancas abren líneas hacia el rey. La tranquila 17. Rad1 era más fuerte.",
+  "37": "Una jugada tranquila con una trampa profunda. Tomar el caballo de f3 pierde.",
+  "41": "La dama arrastra al rey a la columna d, frente a la torre.",
+  "47": "Mate. El peón de f6 protege el alfil."
+ }
+}

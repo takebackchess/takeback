@@ -1,0 +1,30 @@
+{
+  "name": "Caro-Kann-Verteidigung",
+  "suits": "Für alle, die mit Schwarz sicher stehen wollen. Deine Bauern bleiben gesund, und der Läufer kommt heraus, bevor die Tür zugeht.",
+  "moves": [
+    ["Nimm Raum im Zentrum und öffne dem Läufer und der Dame den Weg.", "Als Nächstes will Weiß d2-d4 spielen."],
+    ["Bereite dich darauf vor, dem Bauern im Zentrum zu begegnen.", "Der Bauer stützt ...d7-d5 und lässt, anders als im Franzosen, den Läufer auf c8 frei."],
+    ["Nimm das ganze Zentrum.", "Weiß hat zwei Bauern nebeneinander."],
+    ["Greif den Bauern sofort an.", "Weiß muss entscheiden, was mit e4 geschieht."],
+    ["Deck den Bauern mit einem Entwicklungszug.", "Weiß lässt den Bauern stehen und entwickelt sich."],
+    ["Tausch im Zentrum.", "Schwarz gibt den Punkt d5 auf und bekommt dafür eine leichte Entwicklung."],
+    ["Schlag mit dem Springer zurück.", "Der Springer steht gut im Zentrum."],
+    ["Bring den Läufer heraus und greif den Springer an.", "Der Läufer geht hinaus, bevor ...e7-e6 die Tür schließt. Das ist die ganze Idee der Eröffnung."],
+    ["Zieh den Springer weg und greif den Läufer an.", "Weiß gewinnt einen Zug, denn auch der Läufer muss weichen."],
+    ["Weich zurück und bleib auf der Diagonale.", "Auf g6 steht der Läufer vorerst sicher und schaut Richtung c2."],
+    ["Droh, den Läufer zu fangen.", "Der Bauer will nach h5 und dort den Läufer angreifen."],
+    ["Schaff ein Rückzugsfeld.", "Der Läufer kann jetzt nach h7 gehen."],
+    ["Entwickle und schau auf e5.", "Von e5 könnte der Springer den Läufer wieder angreifen."],
+    ["Entwickle und bewach e5.", "So kann sich der weiße Springer dort nicht festsetzen."],
+    ["Dräng den Läufer zurück und gewinn Raum.", "Der Bauer auf h5 engt deinen Königsflügel ein, kann später aber schwach werden."],
+    ["Weich noch einmal zurück.", "Auf h7 steht der Läufer sicher. Danach folgen ...e7-e6 und die übrigen Figuren."]
+  ],
+  "plans": {
+    "w": ["Tausch die weißfeldrigen Läufer auf d3 und entwickle dich schnell.", "Rochiere lang und nutz deinen Raum.", "Such einen Springer auf e5 oder einen Durchbruch im Zentrum."],
+    "b": ["Schließ die Entwicklung mit ...e7-e6 und dem Springer nach f6 ab.", "Spiel ...c6-c5, wenn deine Figuren bereit sind.", "Ziel auf eine ruhige Stellung. Deine Bauern sind gesund, Abtausch ist dir recht."]
+  },
+  "traps": {
+    "smothered": { "title": "Matt im sechsten Zug", "text": "Weiß stellt die Dame nach e2, was seltsam aussieht. Entwickelt Schwarz gedankenlos den anderen Springer, springt der weiße Springer nach d6 und setzt matt: Der Bauer e7 ist gefesselt und kann nicht schlagen.", "fix": "Steht die weiße Dame deinem König gegenüber, frag dich, was der Bauer e7 noch darf. Zieh ihn nach e6 oder spiel den Springer von d7 nach f6, damit d6 gedeckt ist." },
+    "h4": { "title": "Der Läufer ohne Ausweg", "text": "Weiß rückt erst den e-Bauern und dann den h-Bauern vor. Schließt du mit ...e7-e6 die Tür, jagen die weißen Bauern den Läufer nach g6, und dort fängt ihn der h-Bauer.", "fix": "Spielt Weiß h2-h4 gegen den Läufer auf f5, antworte zuerst mit ...h7-h5 oder ...h7-h6. Dann hat der Läufer ein Feld." }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "Scotch Game",
+  "suits": "For players who want an open board early. The pieces meet at once, so there is less to memorise and more to look at.",
+  "moves": [
+    ["Take space in the centre and open the way for the bishop and the queen.", "The pawn controls d5 and f5."],
+    ["Answer in the centre with the same claim.", "Black takes an equal share of the centre."],
+    ["Bring out a knight and attack a pawn.", "The knight hits e5."],
+    ["Defend the pawn with a developing move.", "The knight protects e5."],
+    ["Open the centre at once.", "White attacks e5 a second time and opens lines for both bishops."],
+    ["Take the pawn.", "Holding e5 with other moves leaves Black cramped, so taking is the usual answer."],
+    ["Take back with the knight.", "The knight stands well in the centre, and White has more space."],
+    ["Develop and attack the centre pawn.", "The knight hits e4, which has no protection yet."],
+    ["Protect the pawn with a developing move.", "The knight guards e4 and comes out."],
+    ["Pin the knight that guards the pawn.", "The knight on c3 cannot move any more, so e4 is in danger again."],
+    ["Exchange knights before anything else.", "The knight on d4 would be loose as soon as something blocks the queen. Exchanging it solves the problem."],
+    ["Take back towards the centre.", "The pawn on c6 supports ...d7-d5."],
+    ["Protect the pawn and get ready to castle.", "The bishop guards e4. This was only possible after the exchange on c6."],
+    ["Hit back in the centre.", "Black opens the position before White is settled."],
+    ["Exchange the pawn.", "White does not want to be pushed back by ...d5xe4 or ...d5-d4."],
+    ["Take back with the c-pawn.", "Black has a strong pawn in the centre again."],
+    ["Bring the king to safety.", "The e-file is open, so the king must not stay in the middle."],
+    ["Castle as well.", "Both sides have developed, and the position is about equal."]
+  ],
+  "plans": {
+    "w": ["Put the bishop on g5 to pin the knight on f6.", "Attack Black's centre pawns with the pieces, and with c2-c4 later on.", "Use the open files for your rooks: e1 is a good first square."],
+    "b": ["Support the d5 pawn with ...c7-c6.", "Play for activity: the rook belongs on e8 and the bishop can go to g4.", "Exchange on c3 only if it really damages White's pawns."]
+  },
+  "traps": {
+    "blocked": { "title": "The bishop that blocks the queen", "text": "The queen on d1 protects the knight on d4. If you put the bishop on d3 at once, it stands in the way, and Black simply takes the knight.", "fix": "Exchange knights on c6 first, then play the bishop to d3." },
+    "f2": { "title": "A knight that costs the game", "text": "You take the knight on c6, but Black does not take back. The queen goes to f6 and threatens checkmate on f2. If you save your knight, it is over.", "fix": "Look at the threat before you count pieces. Cover f2 with the queen, from d2 or f3. Black takes the knight back, and the game goes on." },
+    "dark": { "title": "Holes around the king", "text": "Black moves the g-pawn, but the bishop on g7 cannot hold the dark squares. White even gives up the queen: the knight and the bishop checkmate on their own.", "fix": "As Black, do not play ...g7-g6 with a knight on e7 here. Exchange knights on d4 or play ...d7-d6 instead." }
+  }
+}

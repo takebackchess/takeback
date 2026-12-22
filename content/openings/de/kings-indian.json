@@ -1,0 +1,31 @@
+{
+  "name": "Königsindische Verteidigung",
+  "suits": "Für alle, die gern angreifen. Du lässt Weiß ein großes Zentrum bauen, rochierst schnell und schlägst dann zurück.",
+  "moves": [
+    ["Besetz das Zentrum mit dem Damenbauern.", "Die Dame deckt ihn von Anfang an."],
+    ["Kontrolliere das Zentrum mit einem Springer.", "Schwarz verhindert vorerst e2-e4 und hält sich alle Pläne offen."],
+    ["Nimm noch mehr Raum.", "Der Bauer kontrolliert d5."],
+    ["Mach dem Läufer Platz auf der langen Diagonale.", "Du kämpfst zuerst mit Figuren um das Zentrum. Die Bauern kommen später."],
+    ["Entwickle und bereite das große Zentrum vor.", "Weiß will e2-e4."],
+    ["Stell den Läufer auf die lange Diagonale.", "Er schaut auf d4 und bringt die Rochade näher."],
+    ["Bau das große Zentrum.", "Weiß hat drei Bauern nebeneinander. Sie wirken stark, brauchen aber Schutz."],
+    ["Halt das Zentrum auf.", "Der Bauer bewacht e5 und bereitet dort deinen eigenen Vorstoß vor."],
+    ["Entwickle und deck d4.", "Weiß bereitet die Rochade vor."],
+    ["Bring den König in Sicherheit.", "Dein König steht sicher, bevor der Kampf beginnt."],
+    ["Entwickle ruhig und bereite die Rochade vor.", "Ein solides Feld für den Läufer."],
+    ["Schlag im Zentrum zurück.", "Diesen Zug hast du vorbereitet: Jetzt muss Weiß sich entscheiden."],
+    ["Bring den König in Sicherheit.", "Weiß lässt die Spannung noch einen Moment stehen."],
+    ["Drück noch einmal auf d4.", "Weiß muss vorrücken, tauschen oder wieder decken."],
+    ["Schließ das Zentrum und gewinn Raum.", "Jetzt verlagert sich der Kampf auf die beiden Flügel."],
+    ["Führe den Springer zum Königsflügel.", "Von e7 stützt er den Vorstoß ...f7-f5 und kann nach g6 gehen."]
+  ],
+  "plans": {
+    "w": ["Greif am Damenflügel an: Spiel c4-c5 und öffne die c-Linie.", "Dort ist dein Raum, also gehören auch deine Türme dorthin.", "Behalte deinen König im Auge. Der schwarze Angriff kommt schnell."],
+    "b": ["Zieh den Springer von f6 weg und spiel ...f7-f5.", "Lass ...f5-f4 folgen und bring deine Figuren zum weißen König.", "Lass dich nicht auf den Damenflügel locken. Deine Chancen liegen am Königsflügel."]
+  },
+  "traps": {
+    "pawn": { "title": "Der Bauer e5 ist nicht geschenkt", "text": "Weiß tauscht im Zentrum und nimmt auf e5. Schwarz antwortet auf e4: Schlägt der weiße Springer zurück, nimmt der Läufer von g7 plötzlich den Springer auf e5. Weiß hat nichts gewonnen.", "fix": "Hab mit Schwarz keine Angst vor dem Tausch auf e5. Lass mit Weiß den Bauern stehen und entwickle dich." },
+    "pin": { "title": "Im falschen Moment zurückgeschlagen", "text": "Steht ein weißer Läufer auf g5, kommt der Vorstoß nach e5 zu früh. Nach den Abtäuschen springt der weiße Springer nach d5 und greift c7 und den gefesselten Springer auf f6 zugleich an.", "fix": "Steht ein weißer Läufer auf g5, vertreib ihn zuerst mit ...h7-h6 oder spiel ...c7-c5." },
+    "e5": { "title": "Das Zentrum zu weit vorgeschoben", "text": "Weiß greift den Springer mit dem e-Bauern an. Schwarz tauscht, und der weiße König verliert das Recht zur Rochade. Der Bauer auf e5 ist ohne Schutz vorausgelaufen, und der Springer auf g4 greift ihn an.", "fix": "Entwickle dich mit Weiß, bevor du vorrückst. Tausch mit Schwarz Bauern und Damen und nimm dir dann e5 vor." }
+  }
+}

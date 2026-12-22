@@ -1,0 +1,30 @@
+{
+  "name": "Defensa eslava",
+  "suits": "Una respuesta sólida al gambito de dama. Sostienes el centro y aun así sacas el alfil.",
+  "moves": [
+    ["Ocupa el centro con el peón de dama.", "La dama lo defiende desde el principio."],
+    ["Impide que el segundo peón se ponga a su lado.", "Las negras controlan e4."],
+    ["Ataca el peón central desde el lado.", "Las blancas quieren que cedas d5."],
+    ["Apoya el centro sin encerrar el alfil.", "Si las blancas toman en d5, retomas con un peón. El alfil de c8 sigue libre."],
+    ["Desarrolla hacia el centro.", "El caballo mira a e5."],
+    ["Desarrolla y defiende d5.", "El caballo también controla e4."],
+    ["Desarrolla y presiona d5.", "Las blancas atacan d5 por segunda vez."],
+    ["Toma ahora el peón lateral.", "Las blancas necesitan tiempo para recuperarlo, y tú lo aprovechas para sacar el alfil."],
+    ["Impide que las negras conserven el peón.", "Sin esta jugada, ...b7-b5 defendería c4."],
+    ["Saca el alfil antes de que se cierre la puerta.", "Controla e4, la casilla que quieren las blancas."],
+    ["Abre el camino hacia el peón de c4.", "El alfil de f1 ya puede tomarlo."],
+    ["Cierra el muro detrás del alfil.", "Con el alfil fuera, esta jugada no cuesta nada."],
+    ["Recupera el peón.", "El material está igualado y las blancas pueden enrocar."],
+    ["Clava el caballo que lucha por e4.", "Como el peón a ya ha avanzado, es difícil echar el alfil con un peón."],
+    ["Pon el rey a salvo.", "Las blancas están listas para el medio juego."],
+    ["Enroca también.", "Las negras no tienen puntos débiles y todas las piezas encuentran salida."]
+  ],
+  "plans": {
+    "w": ["Prepara e3-e4 con la dama en e2 o una torre en e1.", "Usa tu ventaja de espacio en el centro.", "Vigila la casilla b4: ya no puedes defenderla con un peón."],
+    "b": ["Mantén el control de e4 con el alfil y los caballos.", "Lleva el caballo de b8 a d7.", "Libérate con ...c6-c5 o ...e6-e5 cuando las piezas estén listas."]
+  },
+  "traps": {
+    "b5": { "title": "El peón que no puedes conservar", "text": "Las negras intentan defender c4 con el peón b. Las blancas cambian en b5 y toman con el caballo, porque el peón que debía retomar ya no está.", "fix": "No te aferres a c4. Lleva el alfil a f5 mientras las blancas gastan tiempo en recuperar el peón." },
+    "early": { "title": "El alfil sale una jugada antes de tiempo", "text": "El alfil ha dejado c8, así que nada vigila b7. Las blancas cambian en d5 y llevan la dama a b3, donde ataca a la vez b7 y d5. Las negras solo pueden defender uno de los dos peones.", "fix": "Lleva primero el caballo a f6 y toma en c4. Después el alfil puede ir a f5 sin peligro." }
+  }
+}

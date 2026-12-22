@@ -1,0 +1,29 @@
+{
+  "name": "Italian Game",
+  "suits": "A good first opening: your pieces come out quickly, you castle early, and every move has a simple reason.",
+  "moves": [
+    ["Take space in the centre and open the way for the bishop and the queen.", "The pawn controls d5 and f5, squares Black would like for the pieces."],
+    ["Answer in the centre with the same claim.", "Black stops the pawn from walking on and opens lines for the bishop and queen."],
+    ["Bring out a knight and attack a pawn.", "The knight hits the e5 pawn, so Black has to answer, and it clears the way to castle."],
+    ["Defend the pawn with a developing move.", "The knight protects e5 and comes out at the same time."],
+    ["Aim the bishop at the weakest point near the king.", "Only the king protects f7. The bishop looks straight at it, and White is ready to castle."],
+    ["Put the bishop on the same active diagonal.", "It looks at f2, the weak point on White's side."],
+    ["Prepare to push the second centre pawn.", "The pawn supports d2-d4. It also gives the bishop a way back to c2 if it is chased."],
+    ["Develop and attack a centre pawn.", "The knight hits e4, and Black can castle next."],
+    ["Protect the centre pawn quietly.", "The e4 pawn is safe and the bishop on c1 can come out. The push d3-d4 can wait until the pieces are ready."],
+    ["Protect the pawn and open the way for the last bishop.", "Black's e5 pawn now stands firmly and the bishop on c8 can move."],
+    ["Bring the king to safety.", "The king leaves the centre and the rook comes into play."],
+    ["Castle as well.", "Both kings are safe, and the opening is nearly over."],
+    ["Put the rook behind the centre pawn.", "The rook protects e4, so the knight on b1 is free to travel d2, f1, g3."],
+    ["Make a retreat square for the bishop.", "If White attacks the bishop with b2-b4 or d3-d4, it can drop back to a7 and keep its diagonal."]
+  ],
+  "plans": {
+    "w": ["Bring the knight from b1 by d2 and f1 to g3, close to the enemy king.", "Push d3-d4 when the pieces are ready: then you own the centre.", "If Black attacks your bishop, drop it back to b3 or c2 and keep it."],
+    "b": ["Keep the e5 pawn protected: it holds your centre together.", "Drop the bishop back to a7, out of reach of White's pawns.", "Look for ...d6-d5. If it works, you are at least equal in the centre."]
+  },
+  "traps": {
+    "shilling": { "title": "The free pawn on e5", "text": "Black leaves e5 unprotected on purpose. If you take it, the queen comes to g5 and attacks your knight and the g2 pawn at once. Taking again on f7 even loses to a checkmate by the knight.", "fix": "Before you take a free pawn, look where the enemy queen can go. Here simply exchange knights on d4 and you stand better." },
+    "legal": { "title": "A pin that does not hold", "text": "Black keeps the bishop on h5, sure that the knight on f3 cannot move. It can. If Black takes the queen, the bishop and the two knights give checkmate.", "fix": "As Black, exchange the bishop on f3 when h2-h3 attacks it. As White, remember that a pinned knight may move when checkmate follows." },
+    "liver": { "title": "Taking back on d5 too soon", "text": "With a knight on g5 and a bishop on c4, White is already looking at f7. After the knight takes on d5, White gives a knight on f7 and pulls the king into the centre, where it is hunted.", "fix": "As Black, do not take back on d5. Attack the bishop first with the knight to a5." }
+  }
+}

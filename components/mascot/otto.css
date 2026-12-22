@@ -1,0 +1,15 @@
+/* The outline is 2.25px at every size (the fill covers the inner half of the stroke), so a 48px Otto keeps it, a 144px
+   one is not heavy, and a thin arm stays white on a dark page. */
+.otto-line, .otto-line * { fill: var(--on-hall); stroke: var(--on-now); stroke-width: 4.5px; stroke-linejoin: round; vector-effect: non-scaling-stroke; paint-order: stroke; }
+.otto-cloth, .otto-cloth * { fill: var(--now); stroke-width: 4px; }
+.otto-cloth .otto-crease { fill: none; stroke-width: 1.6; stroke-linecap: round; vector-effect: none; }
+
+/* Otto's idle motion: the eyes moving off and back. No blink: squashed eyes are slits, and that can read as a caricature. */
+.otto-pupils { animation: otto-glance 13s var(--ease-out) infinite; }
+@keyframes otto-glance {
+  0%, 60%, 72%, 100% { transform: none; }
+  63%, 69% { transform: translateX(var(--glance)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .otto-pupils { animation: none; }
+}

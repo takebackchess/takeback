@@ -1,0 +1,78 @@
+{
+ "steps": [
+  "Es el Gambito de Rey. Las blancas ofrecen el peón de f para apartar del centro el peón negro y abrir la columna f. Los módulos prefieren un poco a las negras, pero los dos bandos tienen que encontrar buenas jugadas.",
+  "El alfil apunta a f7. Las negras dan jaque en h4 y el rey va a f1. Las blancas ya no pueden enrocar, pero la dama negra ha salido pronto y se la puede perseguir. De eso trata la partida.",
+  "Con 4... b5 las negras dan un peón para alejar el alfil de f7. El caballo de f3 ataca a la dama, que va a h6, desde donde sigue defendiendo el peón de f4.",
+  "El caballo negro de h5 quiere saltar a g3 con jaque. Las blancas llevan el caballo a h4 y la dama negra responde con un ataque doble: mira al caballo de h4 y al alfil de b5. La más tranquila 8. Rg1 era mejor para las blancas.",
+  "El caballo llega a f5 y se queda allí. Las negras atacan el alfil con un peón y las blancas lo dejan: 11. Rg1 defiende en su lugar el peón de g4. Las negras debían contraatacar con 11... h5. Al tomar el alfil, dan tiempo a las blancas para perseguir a la dama.",
+  {
+   "ask": "Te falta un alfil, pero la dama negra de g5 tiene muy pocas casillas seguras. ¿Cómo ganas tiempo?",
+   "hint": "Ataca a la dama con el peón de h2.",
+   "right": "El peón ataca a la dama, y g6 es su única casilla segura. Cada jugada que las negras gastan en la dama es una que no reciben sus otras piezas.",
+   "tries": [
+    "Desarrollar suele ser bueno, pero da a las negras el tiempo que necesitan. Tras 12... h5 rompen tus peones, y te falta un alfil.",
+    "La dama estará bien en f3, pero todavía no. Las negras responden 12... h5 y ganan espacio. Quítale antes casillas a su dama."
+   ]
+  },
+  {
+   "ask": "La dama fue a g6. Sigue: ¿qué jugada no deja respirar a las negras?",
+   "hint": "El mismo peón puede atacarla otra vez.",
+   "right": "La dama tiene que moverse otra vez. Vuelve a g5, en medio de las piezas blancas. La otra salida era dar un caballo con 13... Nxh5.",
+   "tries": [
+    "Ahora son las negras las que juegan 13... h5, y se acabó la caza.",
+    "Demasiado lento: 13... h5 ataca tus peones y da aire a la dama."
+   ]
+  },
+  {
+   "ask": "La dama de g5 está casi atrapada. Quieres tomar en f4 con el alfil. ¿Cómo lo preparas?",
+   "hint": "Lleva tu dama a f3. ¿Qué defiende desde allí?",
+   "right": "La dama apoya f4, así que ahora el alfil amenaza de verdad con capturar allí, y la dama negra no tendría salida.",
+   "tries": [
+    "El objetivo es bueno, pero el alfil aún no tiene apoyo. Tras 14... Qxf4+ la dama lo captura con jaque y se escapa.",
+    "El peón pasa de largo en vez de ayudar a cazar a la dama. Tras 14... g6 el atacado es tu caballo de f5."
+   ]
+  },
+  "Las negras devuelven el caballo a g8 para abrir paso a la dama. Mira el resultado: las blancas tienen en juego la dama, los dos caballos y el alfil. Las negras, la dama y un alfil, que ataca la torre de g1.",
+  "Las blancas no hacen caso del ataque a la torre y llevan el segundo caballo al centro, desde donde mira a c7. La dama negra toma en b2 y ataca también la otra torre. Un módulo prefiere 17. d4, que antes cierra el paso al alfil.",
+  "La jugada más famosa de la partida: las blancas ofrecen las dos torres. Es preciosa, pero no la mejor. 18. d4 mantenía una clara ventaja, y tras 18... Qxa1+ 19. Ke2 Qb2 la partida estaría más o menos igualada. Las negras toman la otra torre y las blancas vuelven a estar ganadas.",
+  "El peón va a e5 y corta a la dama negra la defensa de g7. Captura la segunda torre, pero ahora está lejos de su rey. El caballo va a a6 para defender c7. 20... Ba6 resistía más, aunque las blancas también están mejor.",
+  {
+   "ask": "Te faltan dos torres y un alfil, pero cuatro de tus piezas están cerca del rey. Hay mate en tres. Empiézalo.",
+   "hint": "El peón de e5 ha cortado a la dama el acceso a g7. ¿Qué caballo lo aprovecha?",
+   "right": "El caballo da jaque y captura un peón clave junto al rey. Las negras solo pueden ir a d8: el alfil de d6 y el caballo de d5 controlan lo demás.",
+   "tries": [
+    "Ese caballo hace falta en d5, donde vigila e7. Tras 21... Kd8 no hay mate, y te faltan dos torres.",
+    "Le quita d8 al rey, pero no es jaque. Las negras tienen una jugada libre, por ejemplo 21... Bc5, y cubren e7."
+   ]
+  },
+  {
+   "ask": "El alfil daría mate en e7, pero el caballo de g8 defiende esa casilla. ¿Qué haces?",
+   "hint": "Entrega la dama en una casilla donde el caballo tenga que capturarla.",
+   "right": "Las blancas dan también la dama. El caballo tiene que capturarla, y entonces nadie defiende e7.",
+   "tries": [
+    "Esto también gana: el mate llega pronto, por ejemplo tras 22... b4 23. Qf8#. Hay un camino más corto y más famoso.",
+    "La casilla es la correcta, pero está defendida. Tras 22... Nxe7 el ataque se agota. Antes hay que sacar ese caballo de g8."
+   ]
+  },
+  {
+   "ask": "El caballo ha dejado g8. Termina la partida.",
+   "hint": "La casilla e7 ya está libre para tu alfil.",
+   "right": "Mate con tres piezas menores: un alfil y dos caballos. Las blancas entregaron un alfil, las dos torres y la dama. Las negras conservan casi todo su ejército, pero la dama estaba demasiado lejos y las demás apenas entraron en juego.",
+   "tries": [
+    "Recapturar parece natural, pero el mate desaparece y las negras tienen una jugada libre como 23... Qxa2. Busca el mate en una."
+   ]
+  }
+ ],
+ "takeaways": [
+  "No saques la dama demasiado pronto. Cada ataque contra ella te cuesta una jugada.",
+  "Antes de capturar, pregúntate qué deja de hacer la pieza que captura.",
+  "Cuenta las piezas que están cerca del rey, no las que hay en el tablero."
+ ],
+ "notes": {
+  "21": "Las blancas dejan el alfil y defienden g4. A la dama negra le faltan casillas.",
+  "35": "Las blancas ofrecen las dos torres. Precioso, pero 18. d4 era más fuerte.",
+  "37": "El peón corta a la dama negra el camino a g7.",
+  "43": "La dama aparta al caballo de la defensa de e7.",
+  "45": "Mate con un alfil y dos caballos."
+ }
+}

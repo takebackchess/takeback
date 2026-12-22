@@ -1,0 +1,45 @@
+{
+  "name": "blindspot",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "puzzles": "node scripts/build-puzzles.mjs",
+    "memory": "node scripts/build-memory.mjs",
+    "perft": "node scripts/perft.mjs",
+    "check:classics": "node scripts/check-classics.mjs public/masters/classics.json",
+    "i18n:routes": "node scripts/route-keys.mjs",
+    "postinstall": "node scripts/copy-engine.mjs"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@lichess-org/chessground": "10.5.0",
+    "chess.js": "1.4.0",
+    "dexie": "4.4.7",
+    "next": "^16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "stockfish": "19.0.1",
+    "ts-fsrs": "5.4.2"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.64.1",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "^16.4.6",
+    "fake-indexeddb": "6.2.6",
+    "tailwindcss": "4.3.3",
+    "typescript": "6.0.3",
+    "vitest": "4.1.12"
+  }
+}

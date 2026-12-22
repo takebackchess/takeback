@@ -1,0 +1,77 @@
+{
+ "steps": [
+  "Die ersten Züge. Der weiße Bauer besetzt das Zentrum und öffnet der Dame und einem Läufer den Weg. Der Springer kommt heraus und greift den Bauern e5 an.",
+  "Schwarz deckt e5 mit einem Bauern, und Weiß greift ihn mit 3. d4 ein zweites Mal an. Der Läufer fesselt auf g4 den Springer, aber das rettet den Bauern nicht: Nach 4... dxe5 5. Qxd8+ Kxd8 6. Nxe5 hat Weiß einen Bauern mehr. Darum gibt Schwarz zuerst den Läufer für den Springer.",
+  "Die weiße Dame schlägt zurück und ist schon im Spiel. Der Läufer kommt nach c4, und beide zielen auf f7, einen Bauern, den nur der König deckt. Es drohte Qxf7#. Der schwarze Springer kommt nach f6 und versperrt der Dame den Weg.",
+  {
+   "ask": "Der Springer auf f6 versperrt deiner Dame den Weg nach f7. Finde einen Damenzug, der zwei Dinge zugleich angreift.",
+   "hint": "Schau auf die Bauern b7 und f7. Von welchem Feld aus sieht die Dame beide?",
+   "right": "Die Dame greift b7 an und zusammen mit dem Läufer wieder f7. Schwarz hat einen Zug und zwei Schwächen und kann nicht beide decken.",
+   "tries": [
+    "Der König schlägt einfach: 7... Kxf7. Weiß kann mit 8. Qb3+ Ke8 9. Qxb7 noch einen Bauern gewinnen, aber Schwarz deckt den Turm mit 9... Nbd7. Zwei Bauern sind zu wenig für einen Läufer.",
+    "Ein gesunder Entwicklungszug, aber er droht nicht sofort etwas. Schwarz antwortet 7... Be7 und kann bald rochieren."
+   ]
+  },
+  "Schwarz deckt f7 mit der Dame, die nun dem eigenen Läufer im Weg steht. Weiß könnte auf b7 schlagen, aber nach 8. Qxb7 Qb4+ verschwinden die Damen: 9. Qxb4 Bxb4+. Der Computer findet diesen Mehrbauern sogar etwas besser. Morphy behält lieber die Damen und bringt noch eine Figur heraus. Mit dem Bauern auf c6 deckt die schwarze Dame b7.",
+  "Der Läufer fesselt den Springer auf f6: Zieht er weg, schlägt der Läufer die Dame. Zähle die Figuren im Spiel: Weiß hat vier, Schwarz zwei. Schwarz müsste sich entwickeln, verbraucht aber einen Zug, um den Läufer mit einem Bauern zu vertreiben.",
+  {
+   "ask": "Der Bauer b5 greift deinen Läufer an. Der schwarze König steht noch in der Mitte, und die meisten schwarzen Figuren haben noch nicht gezogen. Gibt es etwas Besseres als einen Rückzug?",
+   "hint": "Welche Figur kann auf b5 schlagen, damit der Läufer dort mit Schach gegen den König auf e8 zurückschlägt?",
+   "right": "Weiß gibt einen Springer für zwei Bauern: 10... cxb5 11. Bxb5+. Dafür bekommt er offene Linien gegen einen König, der nicht rochiert hat, und das ist hier mehr wert. Außerdem schlägt der Läufer mit Schach, und Schwarz bleibt keine Zeit zur Entwicklung.",
+   "tries": [
+    "Der Läufer ist sicher, aber der Angriff ist vorbei. Schwarz bekommt Zeit für Züge wie 10... Qb4 und bietet den Damentausch an.",
+    "Die richtige Idee mit der falschen Figur. Nach 10... cxb5 11. Nxb5 gibt es kein Schach, und Schwarz hat Zeit für 11... Qb4+ mit Damentausch."
+   ]
+  },
+  "Schwarz stellt den Springer ins Schach. Jetzt sind beide schwarzen Springer gefesselt: der auf d7 an den König, der auf f6 an die Dame. Eine gefesselte Figur sieht aus wie ein Verteidiger, kann sich aber kaum bewegen.",
+  {
+   "ask": "Der Springer auf d7 sitzt fest. Ein einziger Zug bringt einen weiteren Angreifer gegen ihn und deinen König in Sicherheit. Welcher?",
+   "hint": "Die offene Linie führt von d1 direkt nach d7. Mit welchem Zug bewegen sich Turm und König zugleich?",
+   "right": "Die Rochade erledigt zwei Aufgaben: Der König verlässt die Mitte, und der Turm steht auf der offenen Linie gegenüber d7. Der schwarze König und der Läufer f8 haben sich noch nicht bewegt.",
+   "tries": [
+    "Der Turm steht auf der richtigen Linie, aber dein König steht noch auf e1. Schwarz nutzt das: 12... Qb4+ erzwingt den Damentausch. Weiß steht weiter besser, aber dem Angriff fehlt die stärkste Figur.",
+    "Damit tauschst du deinen besten Angreifer gegen einen Springer, der sich nicht bewegen konnte. Nach 12... Qxd7 ist Schwarz die Fesselung los, und Weiß hat für die geopferte Figur nur zwei Bauern."
+   ]
+  },
+  {
+   "ask": "Schwarz hat einen Turm hinter den Springer auf d7 gestellt. Du hast noch einen Turm, der bald mitspielen kann. Wie hältst du den Druck aufrecht?",
+   "hint": "Schlage auf d7 mit der Figur, die du ersetzen kannst, und lass den fesselnden Läufer stehen.",
+   "right": "Weiß gibt einen Turm für einen Springer. Was auch immer auf d7 zurückschlägt, wird vom Läufer wieder gefesselt, und der andere weiße Turm kann nach d1.",
+   "tries": [
+    "Weiß bleibt auch so weit vorn, aber 13... Qxf6 befreit die schwarze Dame aus der Fesselung. Es geht auch so, dass alles gefesselt bleibt.",
+    "Zu viele Abtäusche. Nach 13... Rxd7 14. Rxd7 Qxd7 sind die meisten Angreifer vom Brett, und Schwarz kann aufatmen."
+   ]
+  },
+  {
+   "ask": "Der Turm hat zurückgeschlagen und ist jetzt selbst gefesselt. Welche weiße Figur tut noch nichts, und wohin gehört sie?",
+   "hint": "Schau auf den Turm in der Ecke auf h1.",
+   "right": "Jetzt spielen alle weißen Figuren mit. Der Turm auf d7 ist gefesselt, zweimal angegriffen und kann nicht weg. Am anderen Flügel haben der schwarze Läufer und Turm noch keinen einzigen Zug gemacht.",
+   "tries": [
+    "Zu früh. Nach 14... Qxd7 15. Qb8+ Qd8 hält Schwarz stand, weil auf der d-Linie noch keine deiner Figuren steht.",
+    "Weiß gewinnt auch nach 14... Qxf6, aber die schwarze Dame entkommt der Fesselung. Eine deiner Figuren hat noch gar nicht mitgespielt."
+   ]
+  },
+  "Schwarz entzieht sich einer Fesselung und bietet den Damentausch an. Weiß schlägt stattdessen mit Schach auf d7. Mit der Dame zurückzuschlagen war zäher, auch wenn Weiß dort ebenfalls gewinnt: 15... Qxd7 16. Qb8+ Ke7 17. Qxe5+. Schwarz nimmt mit dem Springer und erlaubt ein schönes Ende.",
+  {
+   "ask": "Schwarz hat viel mehr Figuren, aber es gibt ein Matt in zwei Zügen. Ein Wächter steht zwischen deinem Turm und d8. Wie ziehst du ihn weg?",
+   "hint": "Der Springer auf d7 bewacht auch b8. Gib ihm dort etwas, das er nehmen muss.",
+   "right": "Weiß gibt die Dame. Sie zu schlagen ist der einzige legale Zug für Schwarz, und damit verlässt der Springer die d-Linie.",
+   "tries": [
+    "Nach 16... fxe6 sind die Damen weg, und Schwarz hat mehr Figuren als du. Es gibt hier ein Matt in zwei Zügen.",
+    "Der König schlägt, 16... Kxd7, und läuft aus dem Netz. Deinen Turm brauchst du auf der d-Linie für den letzten Zug."
+   ]
+  },
+  "Schachmatt mit den letzten beiden weißen Figuren. Der Läufer auf g5 deckt den Turm und nimmt auch e7. Schwarz hat noch Dame, Turm, Läufer und Springer, aber keiner kann einem König helfen, der die Mitte nie verlassen hat."
+ ],
+ "takeaways": [
+  "Bring in der Eröffnung mit fast jedem Zug eine neue Figur heraus und rochiere früh.",
+  "Sitzt der gegnerische König in der Mitte fest, öffne Linien zu ihm, auch wenn es einen Bauern oder eine Figur kostet.",
+  "Eine gefesselte Figur ist ein schlechter Verteidiger. Greife sie immer wieder an, bis sie fällt."
+ ],
+ "notes": {
+  "19": "Weiß gibt einen Springer für zwei Bauern, um Linien zu öffnen, solange der schwarze König in der Mitte steht.",
+  "25": "Der Turm schlägt den gefesselten Springer. Was zurückschlägt, ist wieder gefesselt, und der zweite Turm kommt dazu.",
+  "31": "Die Dame zieht den Springer von d7 weg und öffnet dem Turm die d-Linie.",
+  "33": "Matt mit den letzten beiden weißen Figuren. Der Läufer g5 deckt den Turm und nimmt e7."
+ }
+}

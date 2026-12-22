@@ -1,0 +1,79 @@
+{
+ "steps": [
+  "Das ist die Bird-Eröffnung. Der f-Bauer kontrolliert e5, ein Feld, das Weiß später für einen Springer nutzen möchte. Schwarz stellt einen Bauern ins Zentrum und entwickelt sich.",
+  "Weiß stellt beide Läufer auf lange Diagonalen. Der auf b2 blickt auf g7, der auf d3 auf h7. Genau diese Bauern stehen nach der Rochade vor dem schwarzen König.",
+  "Beide Seiten rochieren. Achte jetzt auf die weißen Springer: Der von c3 geht nach e2, um weiter nach g3 und h5 zu reisen, zum schwarzen König. Schwarz spielt am anderen Flügel mit einem Bauern nach c5.",
+  "Der andere Springer springt nach e5, auf das Feld, das der f-Bauer seit dem ersten Zug bewacht. Schwarz tauscht ihn ab. Damit verschwindet ein starker Springer, aber auch ein eigener Verteidiger.",
+  "Weiß schlägt mit dem Läufer zurück und stellt die Dame nach e2, von wo sie h5 erreicht. Ein Computer zieht 12. fxe5 vor, das den letzten Springer vertreibt. Schwarz spürt die Gefahr nicht und macht einen kleinen Zug mit dem a-Bauern. Jetzt war 13... g6 nötig.",
+  {
+   "ask": "Deine Läufer zielen auf den König, aber der Springer auf f6 hält alles zusammen. Welcher Zug greift ihn an und bringt eine weitere Figur näher?",
+   "hint": "Dein Springer auf g3 kann dorthin, wo er f6 und g7 zugleich angreift.",
+   "right": "Der Springer greift f6 und g7 an. Schlägt Schwarz ihn, kann die Dame nach h5, und der Verteidiger von h7 ist weg.",
+   "tries": [
+    "Die Idee liegt in der Luft, kommt aber zu früh. Der Springer auf f6 schlägt einfach, 14... Nxh7. Erst muss dieser Springer verschwinden.",
+    "Du beseitigst den Springer, gibst aber den Läufer her, der auf g7 blickt. Nach 14... Bxf6 ist der schwarze König gut gedeckt."
+   ]
+  },
+  {
+   "ask": "Schwarz hat deinen Springer genommen. Du könntest zurückschlagen, aber es gibt etwas Stärkeres, mit Schach. Was?",
+   "hint": "Schau auf h7. Jetzt deckt nur noch der König das Feld.",
+   "right": "Der erste Läufer geht. Der König muss schlagen, sonst hat Weiß einfach einen Bauern gewonnen und holt auch den Springer zurück. Dann schlägt die Dame mit Schach auf h5, und Schwarz hat keine Zeit, mit einem Bauern zuzumachen.",
+   "tries": [
+    "Natürlich, und es droht Matt, aber Schwarz macht mit 15... f5 die Tür zu. Du brauchst einen Zug, der ihm keine Zeit lässt.",
+    "Die falsche Reihenfolge. Der Springer auf h5 schlägt zurück, 15... Nxg7, und verteidigt wieder."
+   ]
+  },
+  "Die Dame gibt Schach, und der König geht zurück nach g8. Weiß hat einen Läufer für einen Bauern gegeben. Die Dame möchte auf h7 oder h8 mattsetzen, aber allein schafft sie es nicht, und Schwarz will den f-Bauern vorstoßen.",
+  {
+   "ask": "Kommt Schwarz dazu, den f-Bauern zu ziehen, ist der Angriff vorbei. Wie hältst du den König im Freien?",
+   "hint": "Einen Läufer hast du für einen Bauern gegeben. Der andere kann dasselbe tun.",
+   "right": "Auch der zweite Läufer geht, und der letzte Bauer vor dem König ist weg. Lehnt Schwarz mit 17... f6 ab, behält Weiß den Läufer und der Angriff läuft weiter. Schwarz nimmt, und Weiß hat für den Moment zwei Figuren weniger.",
+   "tries": [
+    "Der Turm gehört in den Angriff, aber jetzt hat Schwarz Zeit für 17... f6. Der Läufer ist ausgesperrt, und der König kann laufen.",
+    "Du drohst Matt auf g7, aber 17... f6 versperrt dem Läufer den Weg, und der Angriff stockt."
+   ]
+  },
+  {
+   "ask": "Der König steht ohne Schutz auf g7. Treib ihn auf die h-Linie, bevor er ins Zentrum läuft.",
+   "hint": "Gib mit der Dame auf der g-Linie Schach, auf einem Feld, das der Läufer auf e7 nicht erreicht.",
+   "right": "Die Dame beherrscht die ganze g-Linie, der König kann also nicht nach g8 zurück. Er muss auf die h-Linie, und genau dort erreicht ihn der weiße Turm.",
+   "tries": [
+    "Schau auf den Läufer auf e7: 18... Bxg5 schlägt einfach die Dame.",
+    "Es droht ein Schach auf g3, aber Schwarz bekommt einen freien Zug: 18... Rg8, und der König entkommt nach f8. Beginne mit einem Schach, das ihn an den Rand treibt."
+   ]
+  },
+  {
+   "ask": "Die Dame allein kann nicht mattsetzen. Welche Figur hilft ihr, und wie kommt sie auf die h-Linie?",
+   "hint": "Der Turm auf f1 kann zwei Felder hoch und dann zur Seite.",
+   "right": "Der Turm wird über die dritte Reihe ins Spiel gebracht. Es droht ein Schach auf h3 mit Matt. Schwarz hat nur eine Verteidigung: den e-Bauern ziehen, damit die Dame über die Reihe nach h6 kommt.",
+   "tries": [
+    "Das öffnet dem Turm eine Linie, aber Schwarz schlägt mit 19... exf5 und greift dabei deine Dame an. Bring den Turm direkt ins Spiel."
+   ]
+  },
+  "Schwarz muss die Dame für den Turm geben. Zähle nach: Schwarz hat zwei Türme und zwei Läufer gegen Dame, Turm und einige Bauern. Das wäre für Schwarz in Ordnung, stünden seine beiden Läufer nicht ungedeckt.",
+  {
+   "ask": "Schwarz hat genug Figuren, aber zwei davon stehen ungedeckt. Deshalb funktioniert die ganze Kombination. Finde den Damenzug.",
+   "hint": "Die Läufer stehen auf b7 und e7. Von welchem Feld greift die Dame beide an?",
+   "right": "Ein Doppelangriff: Beide Läufer hängen, und nur einer ist zu retten. Wenn du ein Opfer berechnest, such am Ende nach so einem stillen Doppelangriff.",
+   "tries": [
+    "Das führt zum selben Ziel: 22... Kg7 23. Qg4+ Kh6 24. Qd7. Das beste Feld der Dame ist d7.",
+    "Du gewinnst einen Bauern, aber 22... Bc8 rettet den Läufer und greift deine Dame an. Die Chance ist vorbei."
+   ]
+  },
+  "Weiß nimmt den Läufer auf b7, stellt den letzten Turm auf die f-Linie und öffnet sie. Dame, Turm und Mehrbauern gegen zwei Türme und Läufer, dazu ein ungeschützter schwarzer König: Weiß steht auf Gewinn.",
+  "Der Bauer auf e6 engt Schwarz ein, und Weiß gibt den Turm auf f6. Der Sinn ist eine Kette von Schachs: Die Dame geht nach h8, dann nach g7 und holt sich am Ende den Turm auf b7.",
+  "Weiß hat Dame und Mehrbauern gegen einen Turm. Hier gab Schwarz auf: Schlägt der Turm die Dame, nimmt ein weißer Bauer zurück, und das Bauernendspiel ist leicht gewonnen."
+ ],
+ "takeaways": [
+  "Richte deine Läufer auf die Bauern vor dem gegnerischen König und warte, bis die Verteidiger weg sind.",
+  "Die Dame braucht Hilfe. Oft ist es ein Turm, der über die dritte Reihe kommt.",
+  "Ungedeckte Figuren laden zum Doppelangriff ein. Such sie auf beiden Seiten."
+ ],
+ "notes": {
+  "27": "Der Springer greift f6 und g7 an und beseitigt den Verteidiger von h7.",
+  "29": "Der erste Läufer zieht den König nach h7.",
+  "33": "Der zweite Läufer beseitigt den letzten Bauern vor dem König.",
+  "37": "Der Turm kommt über f3 auf die h-Linie.",
+  "43": "Der Kern der Kombination: Die Dame greift die Läufer auf b7 und e7 an."
+ }
+}

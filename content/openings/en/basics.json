@@ -1,0 +1,41 @@
+{
+  "name": "How to play any opening",
+  "suits": "Five ideas that work in every game, each with one move to make. Learn these first; an opening you know by name comes second.",
+  "steps": {
+    "centre": {
+      "title": "Put a pawn in the centre",
+      "text": "The four ringed squares are the centre. A piece in the centre reaches both sides of the board, and a pawn there keeps the enemy pieces away.",
+      "ask": "Put one of White's two centre pawns on a ringed square.",
+      "good": "Now the pawn controls two squares in Black's half, and it has opened the way for a bishop or the queen.",
+      "hint": "Move the e-pawn or the d-pawn two squares."
+    },
+    "develop": {
+      "title": "Bring out your pieces",
+      "text": "A piece on its first square does nothing. Knights and bishops come out first, towards the centre. The queen waits: if she comes out early, she is chased.",
+      "ask": "Bring out a knight or the bishop.",
+      "good": "One more piece is in the game. A move that also attacks something is even better: the knight on f3 looks at the e5 pawn.",
+      "hint": "The arrows show two good moves."
+    },
+    "once": {
+      "title": "Use a new piece with every move",
+      "text": "The knight on f3 already stands well. If you move it again, Black gets a free move. In the first ten moves, try to touch each piece only once, unless you can win something or have to save something.",
+      "ask": "Make a move with a piece that is still at home.",
+      "good": "A second piece is out, and the knight on f3 has kept its good square.",
+      "hint": "The bishop on f1 and the knight on b1 have not moved yet."
+    },
+    "castle": {
+      "title": "Castle early",
+      "text": "The centre is where the lines open, so it is a bad home for the king. Castling moves the king to safety and brings a rook into the game, all in one move.",
+      "ask": "Castle: move the king two squares towards the rook.",
+      "good": "The king is behind three pawns, and the rook is already closer to the centre.",
+      "hint": "Move the king from e1 to g1. The rook jumps over by itself."
+    },
+    "rooks": {
+      "title": "Connect the rooks",
+      "text": "When only the queen stands between your rooks, the opening is almost over. Move her up a little, and the rooks protect each other and can take any open file.",
+      "ask": "Move the queen off the first rank, one square up.",
+      "good": "Nothing stands between the rooks any more. The opening is finished, and now you can make a plan.",
+      "hint": "The queen can go to d2 or e2."
+    }
+  }
+}

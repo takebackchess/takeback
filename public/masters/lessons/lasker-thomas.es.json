@@ -1,0 +1,81 @@
+{
+ "steps": [
+  "Las blancas ocupan el centro y sacan un caballo. El peón negro de f5 vigila e4, pero también abre la diagonal de h5 al rey de e8. Recuerda esa diagonal.",
+  "La lucha gira en torno a la casilla e4. El caballo blanco la mira, y también la miraba el caballo negro de f6. Las blancas dan el alfil por ese caballo, y e4 pierde un guardián. Las negras recapturan con el alfil y conservan los peones delante del rey.",
+  {
+   "ask": "El caballo que vigilaba el centro ya no está. ¿Cómo lo aprovechan enseguida las blancas?",
+   "hint": "Un peón puede avanzar dos casillas y desafiar al peón de f5.",
+   "right": "El peón ocupa el centro y abre líneas para las piezas. Si las negras capturan, el caballo blanco recaptura y queda muy bien situado en medio del tablero.",
+   "tries": [
+    "Seguro, pero modesto. Acabas de dar un alfil para debilitar el control negro del centro, y tras 6... O-O no has sacado nada a cambio."
+   ]
+  },
+  "Las blancas tienen los dos caballos en el centro. El de e5, además, deja libre a la dama el camino de d1 a h5. Las negras enrocan. Suele ser seguro, pero mira cuántas piezas blancas pueden llegar a esa esquina.",
+  "El alfil se suma y mira a h7 a través del caballo de e4. Un módulo protestaría aquí: las negras podían responder 9... Bxe5 10. dxe5 Nc6 y ganar el peón de e5. En lugar de eso, desarrollan el otro alfil.",
+  "La dama llega y ataca h7. La idea es capturar en f6 con jaque, apartar el peón de g7 y dar mate en h7. Con 10... Bxe5 las negras aguantaban. La jugada de dama a e7 también parece sensata, porque defiende h7 por la fila si el peón de g7 se mueve. Pero le quita al rey su última salida.",
+  {
+   "ask": "Tu dama, el alfil y los dos caballos están cerca del rey negro, que no tiene adónde ir. Hay un mate forzado, aunque largo. ¿Qué jugada obliga al rey a salir?",
+   "hint": "Solo el rey defiende h7. ¿Qué pasa si tiene que capturar algo allí?",
+   "right": "Las blancas dan la dama por un peón. El rey tiene que capturar, y desde ahora cada jugada blanca será un jaque, hasta la última. Las negras no tendrán ni una jugada libre, y la dama de más no les servirá.",
+   "tries": [
+    "Ese era el plan, pero las negras están preparadas. Tras 11... gxf6 la dama de e7 defiende h7 por la fila y el caballo de e5 está atacado.",
+    "Ataca a la dama, pero el peón captura sin más: 11... hxg6. Tu propia dama también queda atacada, y no hay mate."
+   ]
+  },
+  {
+   "ask": "Tu alfil apunta al rey de h7 y solo tu caballo de e4 se interpone. Llévalo a la casilla donde más daño haga.",
+   "hint": "Haz que el caballo también dé jaque. Así darán jaque dos piezas a la vez.",
+   "right": "Jaque doble: el caballo y el alfil atacan al rey. Con una sola jugada no se pueden capturar dos piezas ni cerrar dos líneas, así que el rey debe moverse. Si vuelve al rincón con 12... Kh8, 13. Ng6# es mate.",
+   "tries": [
+    "El alfil da jaque, pero tras 12... Kh6 el rey ataca tu caballo y las negras tienen simplemente una dama de más.",
+    "Es jaque, pero el rey vuelve a casa con 12... Kg8 y se acabó el ataque."
+   ]
+  },
+  {
+   "ask": "El rey está en h6. Sigue dando jaque de modo que solo le quede una casilla.",
+   "hint": "El caballo de f6 ya vigila h5 y h7. Usa el otro.",
+   "right": "El caballo de f6 se queda y vigila h5 y h7, mientras el otro da jaque. La única jugada del rey es avanzar a g5, todavía más lejos de sus piezas.",
+   "tries": [
+    "La casilla es buena, pero el caballo no. El de f6 impedía al rey ir a h5, y ahora es posible 13... Kh5."
+   ]
+  },
+  {
+   "ask": "Los peones también dan jaque. ¿Cuál empuja al rey más adelante?",
+   "hint": "Usa el peón que está delante de la torre de h1. La torre lo protege.",
+   "right": "La torre de h1 protege el peón, así que el rey no puede capturarlo. Otra vez queda una sola casilla: f4.",
+   "tries": [
+    "Esto también gana de forma forzada: 14... Kh4 15. g3+ Kh3 16. Bf1+ Bg2 17. Nf2#. La partida siguió otro camino."
+   ]
+  },
+  "Otro jaque de peón, otro paso obligado. El rey está ahora en f3, en medio de las piezas blancas. La dama, las torres y el alfil negros siguen en el tablero y solo pueden mirar.",
+  {
+   "ask": "El rey está en f3 y el mate está cerca. Hay más de un camino. ¿Encuentras el jaque que se jugó?",
+   "hint": "El alfil de d3 puede dar jaque desde e2.",
+   "right": "El rey protege el alfil, así que las negras deben ir a g2. Para ser sinceros: 16. O-O o 16. Kf1 daban mate una jugada antes.",
+   "tries": [
+    "Más rápido que en la partida. Amenazas mate en h2 y las negras no pueden evitarlo: 16... gxf6 17. Nh2#. En la partida se tomó un camino algo más largo.",
+    "Esta jugada tranquila gana aún más rápido que la partida: el rey vigila g2 y sigue el mate en h2, por ejemplo 16... gxf6 17. Nh2#.",
+    "Un poco pronto. Tras 16... Kg2 el rey tiene una casilla y la red, un agujero."
+   ]
+  },
+  {
+   "ask": "El rey negro ha llegado hasta g1. Mate en una, y el jaque no lo da la pieza que mueves.",
+   "hint": "Tu torre de a1 mira por la primera fila. ¿Qué le estorba?",
+   "right": "El rey se aparta y la torre de a1 da mate por la primera fila. El enroque largo también habría sido mate. El rey negro viajó de g8 a g1, y desde el sacrificio de dama las negras no tuvieron ni una jugada libre.",
+   "tries": [
+    "¡El enroque también es mate! La torre llega a d1 y da jaque por la primera fila. En la partida, la última jugada la hizo el rey."
+   ]
+  }
+ ],
+ "takeaways": [
+  "Mira primero los jaques. Un jaque deja pocas respuestas, y así puedes calcular mucho más lejos.",
+  "En un jaque doble el rey tiene que moverse. Nada más sirve.",
+  "Al perseguir a un rey, deja en su sitio la pieza que vigila las casillas de escape y da jaque con otra."
+ ],
+ "notes": {
+  "21": "Las blancas dan la dama para sacar al rey. Desde aquí, cada jugada blanca es un jaque.",
+  "25": "El caballo de f6 se queda vigilando h5 y h7, y el otro da jaque.",
+  "29": "Los peones se suman a la caza. El rey solo tiene una casilla cada vez.",
+  "35": "El rey se aparta y la torre de a1 da mate por la primera fila."
+ }
+}

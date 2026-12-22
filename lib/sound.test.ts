@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { nearMove, oneMove, playMove, soundFor } from './sound';
+
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+it('a capture removes a piece; a check wins over both', () => {
+  expect(soundFor(START, 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', false)).toBe('move');
+  expect(soundFor(START, 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBN1 b Qkq - 0 1', false)).toBe('capture');
+  expect(soundFor(START, START, true)).toBe('check');
+});
+it('stays silent without Web Audio', () => {
+  expect(() => playMove('move')).not.toThrow();
+});
+
+describe('oneMove', () => {
+  const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  it('is one legal move apart, whatever the move counters say', () => {
+    expect(oneMove(start, 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1')).toBe(true);
+    expect(oneMove(start, 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 7')).toBe(true);
+  });
+  it('is not two moves apart, the same position, or garbage', () => {
+    expect(oneMove(start, 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2')).toBe(false);
+    expect(oneMove(start, start)).toBe(false);
+    expect(oneMove('nonsense', start)).toBe(false);
+  });
+});
+
+describe('nearMove', () => {
+  const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const e4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+  const e4e5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+  const e4e5Nf3 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
+  it('sounds for one or two moves on and one back, not three', () => {
+    expect(nearMove(start, e4)).toBe(true);
+    expect(nearMove(start, e4e5)).toBe(true);
+    expect(nearMove(e4, start)).toBe(true);
+    expect(nearMove(start, e4e5Nf3)).toBe(false);
+  });
+});

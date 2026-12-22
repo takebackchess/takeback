@@ -1,0 +1,30 @@
+{
+  "name": "Londoner System",
+  "suits": "Für alle mit wenig Zeit zum Lernen: Du baust dich gegen fast alles gleich auf und spielst dann einfach Schach.",
+  "moves": [
+    ["Besetz das Zentrum mit dem Damenbauern.", "Die Dame deckt ihn von Anfang an."],
+    ["Lass den zweiten Bauern nicht daneben.", "Schwarz kontrolliert e4."],
+    ["Bring den Läufer heraus, bevor die Bauern ihn einsperren.", "Das ist der Sinn des Londoners: Erst geht der Läufer hinaus, dann kommt e2-e3."],
+    ["Entwickle zum Zentrum hin.", "Der Springer kontrolliert e4 und bringt die Rochade näher."],
+    ["Stütz den Mittelbauern.", "Der Bauer d4 steht fest, und der andere Läufer kann heraus."],
+    ["Greif das Zentrum von der Seite an.", "Schwarz will einen Flügelbauern gegen deinen Mittelbauern tauschen."],
+    ["Bau das Dreieck.", "Die Bauern c3, d4 und e3 decken einander. Wird einer getauscht, rückt ein anderer nach."],
+    ["Entwickle und drück auf das Zentrum.", "Der Springer greift d4 noch einmal an."],
+    ["Entwickle, ohne den c-Bauern zu verstellen.", "Der Springer deckt f3 und e4 und lässt b1 für einen Turm frei."],
+    ["Stütz das Zentrum und bereite die Rochade vor.", "Der Läufer auf f8 kann jetzt heraus."],
+    ["Bring den anderen Springer heraus.", "Er schaut auf e5, das Lieblingsfeld im Londoner System."],
+    ["Biete den Tausch des starken Läufers an.", "Dein Läufer auf f4 ist bisher deine beste Figur, deshalb will Schwarz ihn loswerden."],
+    ["Weich zurück und überlass Schwarz den Tausch.", "Tauscht Schwarz auf g3, schlägst du mit dem h-Bauern, und der Turm auf h1 bekommt eine offene Linie."],
+    ["Bring den König in Sicherheit.", "Schwarz ist fast fertig entwickelt."],
+    ["Richte den zweiten Läufer auf den König.", "Er schaut auf h7. Mit einem Springer auf e5 wird daraus ein Angriff."],
+    ["Gib dem letzten Läufer eine Diagonale.", "Der Läufer geht nach b7 und behält e4 im Auge."]
+  ],
+  "plans": {
+    "w": ["Stell einen Springer nach e5 und stütz ihn mit f2-f4.", "Rochiere, dann bring die Dame nach f3 oder e2.", "Bleibt das Zentrum geschlossen, greif den König an. Sonst spiel e3-e4."],
+    "b": ["Tausch die schwarzfeldrigen Läufer, wenn es geht.", "Stell die Dame nach b6 oder c7 und mach Druck am Damenflügel.", "Lass den weißen Springer nicht auf e5 stehen: Tausch ihn oder vertreib ihn mit ...f7-f6."]
+  },
+  "traps": {
+    "b2": { "title": "Der Bauer auf b2", "text": "Die Dame nimmt auf b2, weit weg von zu Hause, und dein Springer schlägt auf d5. Er droht ein Schach auf c7, das König und Turm zugleich angreift.", "fix": "Nimm mit Schwarz nicht auf b2, solange der Springer auf c3 springen kann. Mit Weiß schau, was der Springer kann, bevor du b2 deckst." },
+    "fork": { "title": "Zwei Läufer, ein Bauer", "text": "Schwarz bietet einen Tausch auf e5 an. Schlägst du, greift der zurückschlagende Bauer den einen Läufer an und mit dem nächsten Schritt den anderen. Während du sie rettest, nimmt der Läufer von g7 auf b2 und dann den Turm.", "fix": "Tausch nicht auf e5. Zieh den Läufer von f4 nach g3 zurück, dann hält der Bauer d4 das Zentrum geschlossen." }
+  }
+}

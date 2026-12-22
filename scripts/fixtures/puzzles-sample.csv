@@ -1,0 +1,13 @@
+PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags
+0a1Bc,r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3,g8f6 h5f7,1210,75,95,1200,mateIn1 short,https://lichess.org/abcdEFG0/white#24,Italian_Game
+0Xy7Z,r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3,g8f6 h5f7,1260,75,90,800,mateIn1 short,https://lichess.org/abcdEFG1/black#25,Italian_Game
+1fGh2,rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2,g2g4 d8h4,1290,75,85,5000,mateIn1 short,https://lichess.org/abcdEFG2/white#26,Italian_Game
+2Kq9d,r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4,f3g5 d7d5 e4d5 f6d5,1530,75,92,950,fork opening masterVsMaster,https://lichess.org/abcdEFG3/black#27,Italian_Game
+3mNp4,rnbqk2r/ppp1bppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR w KQkq - 4 5,e2e3 e8g8 g1f3 b8d7,1580,75,88,640,fork middlegame masterVsMaster,https://lichess.org/abcdEFG4/white#28,Italian_Game
+4rSt5,rnbqkbnr/pp2pppp/3p4/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4,f3d4 g8f6 b1c3 a7a6,1550,75,79,3000,opening,https://lichess.org/abcdEFG5/black#29,Italian_Game
+5uVw6,rnbqk1nr/pp3ppp/4p3/2ppP3/1b1P4/2N5/PPP2PPP/R1BQKBNR w KQkq - 0 5,a2a3 b4c3 b2c3 g8e7,1890,75,91,720,fork middlegame long,https://lichess.org/abcdEFG6/white#30,Italian_Game
+6aBc7,rnbq1rk1/pppp1ppp/4pn2/8/1bPP4/2N1P3/PP3PPP/R1BQKBNR w KQ - 1 5,f1d3 d7d5 g1f3 c7c5,1850,75,87,510,master,https://lichess.org/abcdEFG7/black#31,Italian_Game
+7dEf8,r1bqkb1r/1ppp1ppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 5,e1g1 f8e7 f1e1 b7b5,1840,75,83,4100,fork,https://lichess.org/abcdEFG8/white#32,Italian_Game
+8gHi9,r1bqkb1r/pppp1ppp/2n2n2/4p3/2P5/2N2N2/PP1PPPPP/R1BQKB1R w KQkq - 4 4,g2g3 d7d5 c4d5 f6d5,1240,75,80,500,mateIn1 short opening,https://lichess.org/abcdEFG9/black#33,Italian_Game
+9jKl0,rnbqkbnr/pp2pppp/2p5/8/3Pp3/2N5/PPP2PPP/R1BQKBNR w KQkq - 0 4,c3e4 c8f5 e4g3 f5g6,1560,75,96,2200,fork masterVsMaster,https://lichess.org/abcdEFG10/white#34,Italian_Game
+AmNo1,rnbqkb1r/pp2pppp/2p2n2/3p4/8/5NP1/PPPPPPBP/RNBQK2R w KQkq - 0 4,e1g1 c8g4 d2d3 b8d7,1880,75,94,900,opening master,https://lichess.org/abcdEFG11/black#35,Italian_Game

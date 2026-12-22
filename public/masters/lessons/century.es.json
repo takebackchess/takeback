@@ -1,0 +1,79 @@
+{
+ "steps": [
+  "Las blancas ganan espacio y las negras lo hacen de otra manera: las dejan construir y ponen el alfil en g7, desde donde atraviesa todo el centro.",
+  "Las negras enrocan y golpean el centro con un peón en d5. Cuando toman en c4, la dama blanca recaptura. Ahora está expuesta, y las negras pueden ganar tiempo atacándola.",
+  "Las blancas tienen un bonito centro de peones, pero mira al rey: sigue en e1, y el alfil de f1 no se ha movido. Las negras atacan la dama con un caballo y presionan el otro caballo con el alfil de g4.",
+  {
+   "ask": "Las blancas movieron el alfil por segunda vez y dejaron el rey en el centro. Busca una jugada que parece imposible: pone el caballo donde lo pueden capturar.",
+   "hint": "El caballo de b6 puede ir al borde y atacar la dama y el caballo de c3.",
+   "right": "Si las blancas toman, 12. Nxa4 Nxe4 ataca a la vez la dama de c5 y el alfil de g5, y la columna e se abre contra el rey. El caballo de c3 sostenía e4. Las blancas prefieren retirar la dama.",
+   "tries": [
+    "Estropeas los peones blancos, pero 12. gxf3 también refuerza su centro, y el alfil bueno desaparece. Hay una idea más fuerte.",
+    "Atacas a la dama, pero se retira con 12. Qa3 y nada cambia. Aprovecha que el rey sigue en el centro."
+   ]
+  },
+  "La dama se retira a a3 y las negras toman en c3. El caballo que defendía el peón de e4 ya no está. Las blancas tendrán que recapturar con un peón.",
+  {
+   "ask": "¿Qué cambió el intercambio en c3? Algo en el centro se ha quedado sin defensa.",
+   "hint": "Mira el peón de e4. El alfil de g5 puede tomar a cambio en e7, pero calcula lo que sigue.",
+   "right": "Las negras toman el peón y atacan el alfil y c3. Las blancas pueden recuperar un peón en e7, pero entonces se abre la columna e, y en ella está el rey blanco.",
+   "tries": [
+    "Demasiado amable. Las blancas cambian con 14. Bxf6, y desaparece tu mejor caballo.",
+    "Tras 14. gxf3 el peón de e4 vuelve a estar defendido. Toma ahora lo que está libre."
+   ]
+  },
+  "El alfil toma en e7 y ataca la torre de f8. Las negras no tienen prisa por salvarla: la dama va a b6, y la torre usará la columna abierta en cuanto haga falta.",
+  {
+   "ask": "A las blancas les falta una jugada para enrocar. Tu caballo de e4 puede hacer daño antes. ¿Dónde?",
+   "hint": "En c3 hay un peón, y desde allí la torre de d1 está a un salto de caballo.",
+   "right": "Otra vez se puede capturar el caballo, y otra vez es mala idea: tras 16. Qxc3 Rfe8 el alfil de e7 queda clavado al rey, y las negras recuperan la pieza con ataque.",
+   "tries": [
+    "La columna es la correcta, pero las blancas se escapan con 16. O-O. El rey ya está seguro y tu ventaja es menor.",
+    "Tras 16. gxf3 tu caballo está atacado y las blancas ganan tiempo. Toma algo más valioso."
+   ]
+  },
+  "Las blancas atacan la dama con el alfil. Las negras responden con jaque de torre, y el rey tiene que apartarse. Ya no podrá enrocar. Pero la dama negra sigue atacada, y el caballo de c3 también.",
+  {
+   "ask": "Tu dama y tu caballo están atacados. Solo una jugada conserva la ventaja, y permite que las blancas tomen la dama. ¿Qué pieza protege f7 y ataca a su vez?",
+   "hint": "El alfil de g4 puede ponerse en el camino del alfil de c4.",
+   "right": "Las negras ofrecen la dama. Tomar el alfil permite un mate precioso: 18. Bxe6 Qb5+ 19. Kg1 Ne2+ 20. Kf1 Ng3+ 21. Kg1 Qf1+ 22. Rxf1 Ne2#. Lo mejor era 18. Qxc3 Qxc5, y las negras están bastante mejor.",
+   "tries": [
+    "Ataca a su vez la dama blanca, pero antes llega 18. Bxf7+, con jaque, y las blancas se salvan.",
+    "Tú tomas una torre y las blancas una dama: 18. Bxb6. Por ella necesitas más."
+   ]
+  },
+  {
+   "ask": "Las blancas tomaron tu dama. No recaptures todavía. ¿Qué captura llega con jaque?",
+   "hint": "El alfil de e6 mira a c4.",
+   "right": "Ahora el rey queda atrapado entre el alfil de c4 y el caballo de c3. Los dos dan jaque tras jaque, y las negras van recogiendo material.",
+   "tries": [
+    "Recapturar es natural, pero 19. Qxc3 gana el caballo y te quedas sin dama. Primero, los jaques."
+   ]
+  },
+  "Es un molino. El caballo salta con jaque, y cuando se aparta, el jaque lo da el alfil. Por el camino las negras toman el peón de d4, vuelven a c3 para atacar la torre y solo entonces capturan el alfil de b6. Esa captura ataca también la dama de a3.",
+  "Las negras ganan la torre de d1 y dos peones más. Por la dama tienen ahora una torre, dos alfiles y peones, y todas sus piezas trabajan juntas. La torre blanca de h1 apenas ha jugado.",
+  "Las blancas cambian torres y dan jaque, pero el rey negro está seguro detrás del alfil de f8. La dama blanca está sola. Las negras no tienen puntos débiles que ella pueda atacar, y no tienen prisa.",
+  "Empieza la caza. El alfil de c5 dio jaque, y el rincón no era mejor: 36. Kh1 Ng3+ 37. Kh2 Nf1+ 38. Kh3 Bxg2# es mate. Desde ahora, cada jugada negra es un jaque.",
+  "Dos alfiles, un caballo y una torre empujan al rey por la primera fila. Cada jaque le deja solo una o dos casillas. La dama blanca está en b8 y no puede ayudar.",
+  {
+   "ask": "El rey está en c1. Termina la partida: mate en una.",
+   "hint": "La torre de a2 puede ir a una casilla que protege tu alfil de b3.",
+   "right": "Mate. El alfil de b3 protege la torre, y el otro alfil y el caballo controlan las casillas alrededor del rey. Las blancas aún tienen la dama, pero no volvió a entrar en juego.",
+   "tries": [
+    "También es mate. Fischer terminó la partida con la torre.",
+    "Es jaque, pero tras 41... Ra1+ 42. Kd2 el rey se escapa. Hay mate en una."
+   ]
+  }
+ ],
+ "takeaways": [
+  "Enroca antes de que se abra el centro. Las blancas llegaron una jugada tarde.",
+  "Pregúntate qué defiende cada pieza rival. Si la apartas, algo cae.",
+  "Una dama vale mucho, pero varias piezas que trabajan juntas pueden valer más."
+ ],
+ "notes": {
+  "22": "El caballo ataca la dama. Si las blancas lo toman, cae el peón de e4.",
+  "34": "Las negras entregan la dama. El alfil y el caballo obtienen más por ella.",
+  "46": "El molino ha terminado, y las negras toman también el alfil de b6.",
+  "82": "Mate. El alfil de b3 protege la torre."
+ }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "Apertura italiana",
+  "suits": "Una buena primera apertura: tus piezas salen rápido, enrocas pronto y cada jugada tiene un motivo sencillo.",
+  "moves": [
+    ["Gana espacio en el centro y abre paso al alfil y a la dama.", "El peón controla d5 y f5, casillas que las negras querrían para sus piezas."],
+    ["Responde en el centro con la misma ambición.", "Las negras frenan el peón y abren líneas para el alfil y la dama."],
+    ["Saca un caballo y ataca un peón.", "El caballo ataca e5, las negras tienen que responder y el enroque está más cerca."],
+    ["Defiende el peón con una jugada de desarrollo.", "El caballo protege e5 y entra en juego a la vez."],
+    ["Apunta el alfil al punto más débil junto al rey.", "Solo el rey defiende f7. El alfil mira justo ahí, y las blancas están listas para enrocar."],
+    ["Pon el alfil en la misma diagonal activa.", "Mira a f2, el punto débil de las blancas."],
+    ["Prepara el avance del segundo peón central.", "El peón apoya d2-d4. Además, el alfil tendrá la retirada a c2 si lo persiguen."],
+    ["Desarrolla y ataca un peón central.", "El caballo ataca e4, y las negras pueden enrocar enseguida."],
+    ["Defiende el peón central con calma.", "El peón de e4 está seguro y el alfil de c1 puede salir. El avance d3-d4 espera a que las piezas estén listas."],
+    ["Defiende el peón y abre paso al último alfil.", "El peón de e5 queda firme y el alfil de c8 ya puede salir."],
+    ["Pon el rey a salvo.", "El rey deja el centro y la torre entra en juego."],
+    ["Enroca también.", "Los dos reyes están seguros y la apertura casi ha terminado."],
+    ["Pon la torre detrás del peón central.", "La torre defiende e4, y el caballo de b1 puede viajar por d2 y f1 hasta g3."],
+    ["Prepara una casilla de retirada para el alfil.", "Si las blancas lo atacan con b2-b4 o d3-d4, puede volver a a7 y conservar la diagonal."]
+  ],
+  "plans": {
+    "w": ["Lleva el caballo de b1 por d2 y f1 hasta g3, cerca del rey rival.", "Juega d3-d4 cuando las piezas estén listas: entonces el centro es tuyo.", "Si atacan tu alfil, retíralo a b3 o c2 y consérvalo."],
+    "b": ["Mantén defendido el peón de e5: sostiene todo tu centro.", "Retira el alfil a a7, fuera del alcance de los peones blancos.", "Busca ...d6-d5. Si funciona, en el centro estás como mínimo igual."]
+  },
+  "traps": {
+    "shilling": { "title": "El peón gratis de e5", "text": "Las negras dejan e5 sin defensa a propósito. Si lo tomas, la dama va a g5 y ataca a la vez tu caballo y el peón de g2. Y si además tomas en f7, el caballo negro te da mate.", "fix": "Antes de tomar un peón gratis, mira adónde puede ir la dama rival. Aquí basta con cambiar caballos en d4, y quedas mejor." },
+    "legal": { "title": "Una clavada que no aguanta", "text": "Las negras retiran el alfil a h5, seguras de que el caballo de f3 no puede moverse. Sí puede. Si las negras toman la dama, el alfil y los dos caballos dan mate.", "fix": "Con negras, cambia en f3 cuando h2-h3 ataque el alfil. Con blancas, recuerda que un caballo clavado puede moverse si después hay mate." },
+    "liver": { "title": "Retomar en d5 demasiado pronto", "text": "Con un caballo en g5 y un alfil en c4, las blancas ya miran a f7. Cuando el caballo negro toma en d5, las blancas entregan un caballo en f7 y arrastran al rey al centro, donde lo persiguen.", "fix": "Con negras, no retomes en d5. Ataca primero el alfil con el caballo a a5." }
+  }
+}

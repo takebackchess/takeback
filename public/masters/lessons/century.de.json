@@ -1,0 +1,79 @@
+{
+ "steps": [
+  "Weiß nimmt sich Raum, und Schwarz macht es anders: Er lässt Weiß aufbauen und stellt seinen Läufer nach g7, von wo er durch das ganze Zentrum blickt.",
+  "Schwarz rochiert und greift mit einem Bauern auf d5 das Zentrum an. Er schlägt auf c4, und die weiße Dame nimmt zurück. Sie steht nun im Freien, und Schwarz kann mit Angriffen auf sie Zeit gewinnen.",
+  "Weiß hat ein schönes Bauernzentrum, aber schau auf den König: Er steht noch auf e1, und der Läufer auf f1 hat nicht gezogen. Schwarz greift mit einem Springer die Dame an und drückt mit dem Läufer auf g4 gegen den weißen Springer.",
+  {
+   "ask": "Weiß hat zum zweiten Mal mit dem Läufer gezogen und den König in der Mitte gelassen. Finde einen Zug, der unmöglich aussieht: Der Springer stellt sich zum Schlagen hin.",
+   "hint": "Der Springer auf b6 kann an den Rand und Dame und Springer c3 angreifen.",
+   "right": "Nimmt Weiß, greift 12. Nxa4 Nxe4 zugleich die Dame auf c5 und den Läufer auf g5 an, und die e-Linie öffnet sich gegen den König. Der Springer auf c3 hielt e4 zusammen. Weiß zieht lieber die Dame zurück.",
+   "tries": [
+    "Du beschädigst die weißen Bauern, aber 12. gxf3 stützt auch sein Zentrum, und der gute Läufer ist weg. Es gibt eine stärkere Idee.",
+    "Du greifst die Dame an, aber sie weicht mit 12. Qa3 aus, und nichts hat sich geändert. Nutze, dass der König noch in der Mitte steht."
+   ]
+  },
+  "Die Dame geht nach a3 zurück, und Schwarz schlägt auf c3. Der Springer, der den Bauern e4 deckte, ist weg. Weiß muss mit einem Bauern zurückschlagen.",
+  {
+   "ask": "Was hat der Tausch auf c3 geändert? Im Zentrum hat etwas seine Deckung verloren.",
+   "hint": "Schau auf den Bauern e4. Der Läufer auf g5 kann dafür auf e7 schlagen, aber rechne weiter.",
+   "right": "Schwarz nimmt den Bauern und greift den Läufer und c3 an. Weiß kann auf e7 einen Bauern zurückgewinnen, aber dann ist die e-Linie offen, und dort steht der weiße König.",
+   "tries": [
+    "Zu höflich. Weiß tauscht mit 14. Bxf6, und dein bester Springer ist weg.",
+    "Nach 14. gxf3 ist der Bauer auf e4 wieder gedeckt. Nimm jetzt, was frei ist."
+   ]
+  },
+  "Der Läufer schlägt auf e7 und greift den Turm auf f8 an. Schwarz hat es nicht eilig, ihn zu retten: Die Dame geht nach b6, und der Turm nutzt die offene Linie, sobald es nötig ist.",
+  {
+   "ask": "Weiß ist einen Zug von der Rochade entfernt. Dein Springer auf e4 kann vorher Schaden anrichten. Wo?",
+   "hint": "Auf c3 steht ein Bauer, und von dort ist der Turm auf d1 einen Springerzug entfernt.",
+   "right": "Wieder kann man den Springer nehmen, und wieder ist es keine gute Idee: Nach 16. Qxc3 Rfe8 ist der Läufer auf e7 an den König gefesselt, und Schwarz holt die Figur mit Angriff zurück.",
+   "tries": [
+    "Die richtige Linie, aber Weiß entkommt mit 16. O-O. Jetzt ist der König sicher und deine Chance kleiner.",
+    "Nach 16. gxf3 hängt dein Springer, und Weiß gewinnt Zeit. Nimm etwas Wertvolleres."
+   ]
+  },
+  "Weiß greift mit dem Läufer die Dame an. Schwarz antwortet mit einem Turmschach, und der König muss zur Seite. Rochieren kann Weiß nicht mehr. Aber die schwarze Dame hängt noch, und der Springer auf c3 auch.",
+  {
+   "ask": "Deine Dame und dein Springer sind beide angegriffen. Nur ein Zug hält den Vorteil, und er erlaubt Weiß, die Dame zu nehmen. Welche Figur schützt f7 und greift selbst an?",
+   "hint": "Der Läufer auf g4 kann sich dem Läufer auf c4 in den Weg stellen.",
+   "right": "Schwarz bietet die Dame an. Den Läufer zu nehmen führt zu einem schönen Matt: 18. Bxe6 Qb5+ 19. Kg1 Ne2+ 20. Kf1 Ng3+ 21. Kg1 Qf1+ 22. Rxf1 Ne2#. Am besten war 18. Qxc3 Qxc5, und Schwarz steht deutlich besser.",
+   "tries": [
+    "Das greift im Gegenzug die weiße Dame an, aber zuerst kommt 18. Bxf7+ mit Schach, und Weiß entkommt.",
+    "Du nimmst einen Turm, Weiß eine Dame: 18. Bxb6. Für sie brauchst du mehr."
+   ]
+  },
+  {
+   "ask": "Weiß hat deine Dame genommen. Du schlägst noch nicht zurück. Welches Schlagen kommt mit Schach?",
+   "hint": "Der Läufer auf e6 blickt auf c4.",
+   "right": "Jetzt steckt der König zwischen dem Läufer auf c4 und dem Springer auf c3 fest. Die beiden geben Schach um Schach, und Schwarz sammelt dabei Material ein.",
+   "tries": [
+    "Zurückschlagen ist natürlich, aber 19. Qxc3 gewinnt den Springer, und du stehst ohne Dame da. Zuerst Schachs."
+   ]
+  },
+  "Das ist eine Zwickmühle. Der Springer springt mit Schach, und wenn er wegzieht, gibt der Läufer Schach. Unterwegs nimmt Schwarz den Bauern d4, kehrt nach c3 zurück, greift den Turm an und nimmt erst dann den Läufer auf b6. Dabei wird auch die Dame auf a3 angegriffen.",
+  "Schwarz gewinnt den Turm auf d1 und zwei weitere Bauern. Für die Dame hat er jetzt einen Turm, zwei Läufer und Bauern, und alle seine Figuren arbeiten zusammen. Der weiße Turm auf h1 hat kaum mitgespielt.",
+  "Weiß tauscht die Türme und gibt Schach, aber der schwarze König steht hinter dem Läufer auf f8 sicher. Die weiße Dame ist allein. Schwarz hat keine Schwächen, die sie angreifen könnte, und lässt sich Zeit.",
+  "Die Jagd beginnt. Der Läufer auf c5 gab Schach, und die Ecke war nicht besser: 36. Kh1 Ng3+ 37. Kh2 Nf1+ 38. Kh3 Bxg2# ist matt. Von nun an ist jeder schwarze Zug ein Schach.",
+  "Zwei Läufer, ein Springer und ein Turm treiben den König die erste Reihe entlang. Jedes Schach lässt ihm nur ein oder zwei Felder. Die weiße Dame steht auf b8 und kann nicht helfen.",
+  {
+   "ask": "Der König steht auf c1. Beende die Partie: Matt in einem Zug.",
+   "hint": "Der Turm auf a2 kann auf ein Feld, das dein Läufer auf b3 deckt.",
+   "right": "Matt. Der Läufer auf b3 deckt den Turm, der andere Läufer und der Springer nehmen die Felder um den König. Weiß hat die Dame noch, aber sie kam nie wieder ins Spiel.",
+   "tries": [
+    "Auch das ist matt. Fischer beendete die Partie mit dem Turm.",
+    "Ein Schach, aber nach 41... Ra1+ 42. Kd2 kommt der König heraus. Es gibt ein Matt in einem Zug."
+   ]
+  }
+ ],
+ "takeaways": [
+  "Rochiere, bevor sich das Zentrum öffnet. Weiß kam einen Zug zu spät.",
+  "Frag, was jede gegnerische Figur deckt. Wird sie weggelockt, fällt etwas.",
+  "Eine Dame ist viel wert, aber mehrere Figuren, die zusammenarbeiten, können mehr wert sein."
+ ],
+ "notes": {
+  "22": "Der Springer greift die Dame an. Nimmt Weiß ihn, fällt der Bauer auf e4.",
+  "34": "Schwarz gibt die Dame her. Läufer und Springer holen mehr für sie.",
+  "46": "Die Zwickmühle ist vorbei, und Schwarz nimmt auch noch den Läufer auf b6.",
+  "82": "Matt. Der Läufer auf b3 deckt den Turm."
+ }
+}

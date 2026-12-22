@@ -1,0 +1,67 @@
+{
+ "steps": [
+  "Das ist die Französische Verteidigung. Schwarz begegnet dem weißen Zentrum mit Bauern auf e6 und d5 und greift es sofort von der Seite mit einem Bauern auf c5 an.",
+  "Ein Bauernpaar verschwindet, und die Linien öffnen sich. Beide Seiten bringen Springer und Läufer heraus und bereiten die Rochade vor. Dem schwarzen Bauern auf d5 werden bald Nachbarn fehlen, die ihn decken könnten.",
+  "Weiß schlägt auf c5 und stellt einen Springer nach d4 vor den einsamen Bauern. Das ist der normale Plan gegen so einen Bauern: erst blockieren, dann angreifen. Dafür stehen die schwarzen Figuren frei und aktiv.",
+  "Weiß tauscht auf e6, und der zurückschlagende Bauer öffnet dem schwarzen Turm die f-Linie. Merk dir diese Linie. Der weiße Läufer geht nach h3 und drückt auf e6, Schwarz deckt mit der Dame auf d6 und einem Turm auf e8.",
+  "Weiß gibt einen Läufer für den Springer auf f6, und ein schwarzer Turm landet auf der offenen Linie. Dame und Läufer drücken nun beide auf den Springer c3.",
+  "Schwarz schlägt auf c3 und gewinnt dort einen Bauern. Das kostet etwas: Die schwarze Dame lässt den Bauern d5 allein. Ein Computer zieht das ruhige 18... Na5 vor. Weiß will nun die e-Linie ausnutzen: Den schwarzen Turm auf e8 deckt niemand.",
+  {
+   "ask": "Weiß hat mit dem Turm auf d5 geschlagen. Der Turm sieht frei aus, aber wer ihn nimmt, öffnet die e-Linie. Was spielst du stattdessen?",
+   "hint": "Zieh den Springer ins Zentrum und greif dabei die Dame an.",
+   "right": "Der Springer greift die Dame an und kommt dem weißen König nahe. Von d4 kann er nach e2 und f3 springen, beide Male mit Schach. Auch der Turm auf d5 hängt noch.",
+   "tries": [
+    "Das ist die Falle. Der Bauer auf e6 hielt die e-Linie geschlossen: 19... exd5 20. Qxe8+ Rf8 21. Be6+ Kh8 22. Qxf8# ist matt.",
+    "Du stellst dich dem Turm entgegen, aber der Bauer auf e6 fällt mit Schach: 20. Bxe6+."
+   ]
+  },
+  {
+   "ask": "Die weiße Dame greift den Turm auf e8 an. Wie rettest du ihn und verstärkst mit demselben Zug deinen Angriff?",
+   "hint": "Stell beide Türme auf die offene f-Linie.",
+   "right": "Jetzt decken sich die Türme gegenseitig und blicken beide auf f2. Der ungedeckte Turm auf e8 war der einzige Trumpf von Weiß. Die weiße Dame hätte mit 20. Qe4 das Gleichgewicht gehalten.",
+   "tries": [
+    "Geht noch immer nicht. Der Turm auf e8 ist ungedeckt: 20... exd5 21. Qxe8+.",
+    "Ein Bauer, aber du verlierst einen Turm: 21. Qxe8+. Schau zuerst, was die Dame auf h5 angreift."
+   ]
+  },
+  {
+   "ask": "Die weiße Dame und der Läufer stehen beide auf der h-Linie. Welcher Turmzug nutzt das aus?",
+   "hint": "Schwenk den vorderen Turm zur Seite und greif die Dame an.",
+   "right": "Der Turm greift die Dame an, und hinter ihr steht der Läufer auf h3. Die Dame muss die Linie verlassen, und dann hängt der Läufer.",
+   "tries": [
+    "Auch das ist sehr stark. Weiß kann nicht zurückschlagen: 22. Rxf2 Qe1+ 23. Rf1 Qxf1# ist matt. In der Partie ging Marshall zuerst auf die Dame los.",
+    "Der Läufer auf h3 deckt dieses Feld: 22. Bxf5."
+   ]
+  },
+  {
+   "ask": "Die Dame ist nach g5 gegangen. Den Läufer auf h3 deckt ein Bauer. Kannst du ihn trotzdem schlagen?",
+   "hint": "Wenn der g-Bauer zurückschlägt, welches Feld wird für deinen Springer frei?",
+   "right": "Ja. Schlägt der Bauer, deckt er f3 nicht mehr: 23. gxh3 Nf3+ gabelt den König und die Dame auf g5. Schwarz hat also einen Läufer gewonnen.",
+   "tries": [
+    "Gewinnt auch: Auf 23. Qe3 folgt 23... Nf3+, und deine Dame greift den Turm auf e5 an. Der Partiezug ist einfacher.",
+    "Du gewinnst einen Bauern, aber der Läufer entkommt mit 23. Bg4. Nimm das Größere."
+   ]
+  },
+  {
+   "ask": "Der weiße Turm greift deine Dame an. Auch ein ruhiger Rückzug gewinnt, aber es gibt einen berühmten Zug, der die Partie sofort beendet. Wohin geht die Dame?",
+   "hint": "Drohe Matt auf h2, und zwar auf einem Feld, wo drei weiße Figuren die Dame schlagen können.",
+   "right": "Die Dame droht Matt auf h2 und kann auf drei Arten geschlagen werden. 24. hxg3 Ne2# ist matt. 24. fxg3 Ne2+ 25. Kh1 Rxf1# ist matt. Am besten ist 24. Qxg3 Ne2+ 25. Kh1 Nxg3+, aber dann hat Schwarz eine ganze Figur mehr. Weiß gab auf. Ein Computer findet ruhige Damenzüge etwa gleich gut, aber keiner beendet die Partie so.",
+   "tries": [
+    "Du gewinnst einen Turm, aber nach 24. Qxc5 ist deine Dame weg, und die Springerschachs auf e2 und g3 führen nur zum Remis.",
+    "Der Bauer auf g2 deckt f3 noch: 24. gxf3. Der Springer hat ein besseres Feld.",
+    "Das richtige Springerschach, einen Zug zu früh. Nach 24. Kh1 hängt deine Dame noch immer."
+   ]
+  }
+ ],
+ "takeaways": [
+  "Bevor du eine freie Figur nimmst, schau, welche Linie dein Zug öffnet.",
+  "Verbinde deine Türme, damit keiner hängt, wenn die Taktik beginnt.",
+  "Eine angegriffene Figur kann auch vorwärts ziehen. Rechne jedes Schlagen zu Ende, bevor du einen Zug verwirfst."
+ ],
+ "notes": {
+  "38": "Der Turm auf d5 ist eine Falle. Stattdessen greift der Springer die Dame an.",
+  "40": "Beide Türme stehen auf der f-Linie und decken sich.",
+  "44": "Schlägt der g-Bauer, gabelt der Springer von f3 aus König und Dame.",
+  "46": "Drei Arten, die Dame zu schlagen: zwei erlauben ein Matt, die dritte verliert eine Figur."
+ }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "Defensa francesa",
+  "suits": "Para jugadores pacientes. Dejas espacio a las blancas, construyes un muro sólido y luego atacas el muro de ellas.",
+  "moves": [
+    ["Gana espacio en el centro y abre paso al alfil y a la dama.", "Las blancas están listas para jugar d2-d4."],
+    ["Prepárate para plantar cara al peón en el centro.", "El peón apoya ...d7-d5. El precio: el alfil de c8 queda encerrado un tiempo."],
+    ["Ocupa todo el centro.", "Las blancas tienen dos peones juntos, el máximo espacio posible al principio."],
+    ["Ataca el peón de inmediato.", "Las blancas tienen que decidir qué hacen con e4: avanzar, defender o cambiar."],
+    ["Avanza y gana espacio.", "El peón de e5 quita la casilla f6 a tu caballo, pero desde ahora también necesita defensa."],
+    ["Ataca la base de la cadena de peones.", "El peón de d4 sostiene e5. Ahí es donde golpeas."],
+    ["Apoya la base.", "Las blancas conservan un peón en d4 incluso después de un cambio."],
+    ["Desarrolla y presiona d4.", "Es el segundo atacante del peón de d4."],
+    ["Desarrolla y defiende d4.", "El caballo también protege e5."],
+    ["Presiona d4 y b2 a la vez.", "La dama complica a las blancas la salida del alfil de c1."],
+    ["Prepara la expansión en el flanco de dama.", "Las blancas quieren b2-b4 para desplazar tu peón."],
+    ["Lleva el caballo hacia el punto de presión.", "f6 no está disponible, así que el caballo va por h6 a f5, donde vuelve a atacar d4."],
+    ["Avanza el peón lateral.", "Las blancas te preguntan qué va a pasar con c5."],
+    ["Cambia antes de que las blancas cierren la posición.", "El peón de d4 sigue siendo un objetivo."],
+    ["Retoma con el peón.", "Las blancas conservan la cadena, pero ya no está el peón de c3 que la apoyaba."],
+    ["Pon el caballo en su mejor casilla.", "Tres piezas atacan ahora d4, y las blancas están atadas a su defensa."]
+  ],
+  "plans": {
+    "w": ["Defiende d4 tantas veces como lo ataquen las negras.", "Usa tu espacio en el flanco de rey: ahí tus piezas tienen sitio.", "No lo cambies todo. En un final, la cadena puede ser débil."],
+    "b": ["Sigue presionando d4 con todas las piezas que puedas.", "Saca tu alfil malo por d7 a b5 y cámbialo.", "Más adelante, rompe la cabeza de la cadena con ...f7-f6."]
+  },
+  "traps": {
+    "d4": { "title": "El peón de d4 que cuesta la dama", "text": "Parece que d4 tiene pocas defensas. Las negras toman dos veces, y entonces el alfil da jaque en b5. La dama de d4 está perdida, porque ahora la ve la dama blanca.", "fix": "Lleva primero el alfil a d7. Así no hay jaque en b5 y la amenaza sobre d4 es real." },
+    "ne4": { "title": "El caballo sin camino de vuelta", "text": "Las blancas avanzan el peón e y atacan el caballo. Si salta a e4, las blancas lo cambian, y el peón negro que queda en e4 está aislado y débil.", "fix": "Retira el caballo a d7. Desde ahí apoya ...c7-c5, tu plan principal." }
+  }
+}

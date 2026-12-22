@@ -1,0 +1,77 @@
+{
+ "steps": [
+  "The first moves. White's pawn takes a share of the centre and opens the way for the queen and a bishop. The knight comes out and attacks the pawn on e5.",
+  "Black guards e5 with a pawn, and White attacks it a second time with 3. d4. The bishop goes to g4 to pin the knight, but that doesn't save the pawn: after 4... dxe5 5. Qxd8+ Kxd8 6. Nxe5 White is a pawn up. So Black gives the bishop for the knight first.",
+  "White's queen takes back and is already in play. The bishop comes to c4, and together they aim at f7, a pawn that only the king guards. The threat was Qxf7#. Black's knight comes to f6 and stands in the queen's way.",
+  {
+   "ask": "The knight on f6 blocks your queen's way to f7. Find a queen move that attacks two things at once.",
+   "hint": "Look at the pawns on b7 and f7. From which square does the queen see both?",
+   "right": "The queen attacks b7, and with the bishop she attacks f7 again. Black has one move and two weak points, and can't cover both.",
+   "tries": [
+    "The king simply takes: 7... Kxf7. White can win a second pawn with 8. Qb3+ Ke8 9. Qxb7, but Black covers the rook with 9... Nbd7. Two pawns are not enough for a bishop.",
+    "A healthy developing move, but it threatens nothing at once. Black answers 7... Be7 and is ready to castle."
+   ]
+  },
+  "Black guards f7 with the queen, who now blocks her own bishop. White could take on b7, but after 8. Qxb7 Qb4+ the queens come off: 9. Qxb4 Bxb4+. An engine likes that extra pawn even a little more. Morphy prefers to keep the queens and bring out another piece. The pawn on c6 lets the queen protect b7.",
+  "The bishop pins the knight on f6: if it moves, the bishop takes the queen. Count the pieces in play: White has four, Black two. Black should be bringing pieces out, but spends a move chasing the bishop with a pawn.",
+  {
+   "ask": "The pawn on b5 attacks your bishop. Black's king is still in the middle, and most of the black pieces haven't moved. Is there something better than a retreat?",
+   "hint": "Which piece can take on b5, so that the bishop can take back there with check to the king on e8?",
+   "right": "White gives a knight for two pawns: 10... cxb5 11. Bxb5+. What he buys is open lines to a king that hasn't castled, and that is worth more here. The check comes with it, so Black gets no time to develop.",
+   "tries": [
+    "The bishop is safe, but the attack is over. Black gets time for moves like 10... Qb4 and offers to trade queens.",
+    "The right idea with the wrong piece. After 10... cxb5 11. Nxb5 there is no check, so Black has time for 11... Qb4+ and the queens come off."
+   ]
+  },
+  "Black blocks the check with the knight. Now both black knights are pinned: the one on d7 to the king, the one on f6 to the queen. A pinned piece looks like a defender, but it can hardly move.",
+  {
+   "ask": "The knight on d7 is stuck. One move brings another attacker against it and makes your own king safe. Which one?",
+   "hint": "The open d-file leads from d1 straight to d7. How can a rook and the king move at the same time?",
+   "right": "Castling does two jobs: the king leaves the middle and the rook lands on the open file, facing d7. Black's king and the bishop on f8 still haven't moved.",
+   "tries": [
+    "The rook is on the right file, but your king is still on e1. Black uses that: 12... Qb4+ forces the queens off. White stays ahead, but the attack has lost its strongest piece.",
+    "This trades your best attacker for a knight that couldn't move. After 12... Qxd7 Black has got rid of the pin, and White has only two pawns for the piece he gave."
+   ]
+  },
+  {
+   "ask": "Black has put a rook behind the knight on d7. You have another rook that can join in soon. How do you keep the pressure up?",
+   "hint": "Take on d7 with the piece you can replace, and leave the pinning bishop where it is.",
+   "right": "White gives a rook for a knight. Whatever takes back on d7 is pinned by the bishop again, and White's other rook is ready to come to d1.",
+   "tries": [
+    "White stays far ahead after this, but 13... Qxf6 frees the black queen from the pin. There is a way to keep everything tied up.",
+    "Too many trades. After 13... Rxd7 14. Rxd7 Qxd7 most of the attackers have left the board and Black can breathe."
+   ]
+  },
+  {
+   "ask": "The rook took back and is now pinned itself. Which white piece is still doing nothing, and where does it belong?",
+   "hint": "Look at the rook in the corner on h1.",
+   "right": "Now every white piece takes part. The rook on d7 is pinned and attacked twice, and it can't run away. On the other wing Black's bishop and rook have not made a single move.",
+   "tries": [
+    "Too early. After 14... Qxd7 15. Qb8+ Qd8 Black has held on, because nothing of yours stands on the d-file yet.",
+    "White is still winning after 14... Qxf6, but the black queen escapes the pin. One of your pieces hasn't joined in at all."
+   ]
+  },
+  "Black steps out of one pin and offers a queen trade. White takes on d7 instead, with check. Taking back with the queen held out longer, though White wins there too: 15... Qxd7 16. Qb8+ Ke7 17. Qxe5+. The knight takes, and that allows a beautiful finish.",
+  {
+   "ask": "Black has far more pieces, but there is a mate in two. One guard stands between your rook and d8. How do you drag it away?",
+   "hint": "The knight on d7 also guards b8. Give it something there that it has to take.",
+   "right": "White gives the queen. Taking her is Black's only legal move, and it pulls the knight off the d-file.",
+   "tries": [
+    "After 16... fxe6 the queens are gone and Black has more pieces than you. There is a mate in two here.",
+    "The king takes, 16... Kxd7, and walks out of the net. Your rook is needed on the d-file for the last move."
+   ]
+  },
+  "Checkmate with the last two pieces White has. The bishop on g5 protects the rook and also covers e7. Black still has a queen, a rook, a bishop and a knight, but none of them can help a king that never left the middle."
+ ],
+ "takeaways": [
+  "In the opening, bring out a new piece with almost every move, and castle early.",
+  "When the enemy king is stuck in the middle, open lines towards it, even if it costs a pawn or a piece.",
+  "A pinned piece is a poor defender. Attack it again and again until it falls."
+ ],
+ "notes": {
+  "19": "White gives up a knight for two pawns to open lines while Black's king is still in the centre.",
+  "25": "The rook goes for the pinned knight. What takes back is pinned again, and the second rook joins in.",
+  "31": "The queen drags the knight off d7 and opens the d-file for the rook.",
+  "33": "Mate with White's last two pieces. The bishop on g5 protects the rook and covers e7."
+ }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "Slawische Verteidigung",
+  "suits": "Eine solide Antwort auf das Damengambit. Du hältst das Zentrum und bekommst trotzdem deinen Läufer heraus.",
+  "moves": [
+    ["Besetz das Zentrum mit dem Damenbauern.", "Die Dame deckt ihn von Anfang an."],
+    ["Lass den zweiten Bauern nicht daneben.", "Schwarz kontrolliert e4."],
+    ["Greif den Mittelbauern von der Seite an.", "Weiß möchte, dass du d5 aufgibst."],
+    ["Stütz das Zentrum, ohne den Läufer einzusperren.", "Schlägt Weiß auf d5, schlägst du mit einem Bauern zurück. Der Läufer auf c8 bleibt frei."],
+    ["Entwickle zum Zentrum hin.", "Der Springer schaut auf e5."],
+    ["Entwickle und deck d5.", "Der Springer kontrolliert auch e4."],
+    ["Entwickle und drück auf d5.", "Weiß greift d5 ein zweites Mal an."],
+    ["Nimm jetzt den Flügelbauern.", "Weiß braucht Zeit, um ihn zurückzuholen, und in dieser Zeit bringst du den Läufer heraus."],
+    ["Verhindere, dass Schwarz den Bauern behält.", "Ohne diesen Zug würde ...b7-b5 den Bauern c4 decken."],
+    ["Bring den Läufer heraus, bevor die Tür zugeht.", "Er kontrolliert e4, das Feld, das Weiß haben will."],
+    ["Öffne den Weg zum Bauern c4.", "Der Läufer auf f1 kann ihn jetzt nehmen."],
+    ["Schließ die Mauer hinter dem Läufer.", "Der Läufer ist draußen, also kostet dieser Zug nichts."],
+    ["Hol den Bauern zurück.", "Das Material ist gleich, und Weiß kann rochieren."],
+    ["Fessle den Springer, der um e4 kämpft.", "Der a-Bauer ist schon vorgerückt, deshalb kann kaum ein Bauer den Läufer vertreiben."],
+    ["Bring den König in Sicherheit.", "Weiß ist bereit für das Mittelspiel."],
+    ["Rochiere ebenfalls.", "Schwarz hat keine schwachen Punkte, und alle Figuren finden einen Weg heraus."]
+  ],
+  "plans": {
+    "w": ["Bereite e3-e4 vor, mit der Dame auf e2 oder einem Turm auf e1.", "Nutz deinen Raumvorteil im Zentrum.", "Achte auf das Feld b4: Mit einem Bauern kannst du es nicht mehr decken."],
+    "b": ["Behalte e4 mit dem Läufer und den Springern unter Kontrolle.", "Bring den Springer von b8 nach d7.", "Befreie dich mit ...c6-c5 oder ...e6-e5, wenn die Figuren bereit sind."]
+  },
+  "traps": {
+    "b5": { "title": "Der Bauer, den du nicht halten kannst", "text": "Schwarz will c4 mit dem b-Bauern decken. Weiß tauscht auf b5 und nimmt mit dem Springer, denn der Bauer, der zurückschlagen sollte, ist weg.", "fix": "Klammere dich nicht an c4. Bring den Läufer nach f5, während Weiß Zeit braucht, um den Bauern zurückzuholen." },
+    "early": { "title": "Der Läufer kommt einen Zug zu früh", "text": "Der Läufer hat c8 verlassen, also bewacht nichts mehr b7. Weiß tauscht auf d5 und stellt die Dame nach b3, wo sie b7 und d5 zugleich angreift. Schwarz kann nur einen der beiden Bauern decken.", "fix": "Zieh zuerst den Springer nach f6 und nimm auf c4. Danach kann der Läufer ohne Sorge nach f5." }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "Apertura española",
+  "suits": "Para quien disfruta de la presión lenta. Hay más que aprender que en la italiana, pero los mismos planes te sirven durante años.",
+  "moves": [
+    ["Gana espacio en el centro y abre paso al alfil y a la dama.", "El peón controla d5 y f5."],
+    ["Responde en el centro con la misma ambición.", "Las negras conservan una parte igual del centro."],
+    ["Saca un caballo y ataca un peón.", "El caballo ataca e5 y las blancas se acercan al enroque."],
+    ["Defiende el peón con una jugada de desarrollo.", "El caballo de c6 es ahora el guardián de e5."],
+    ["Presiona al caballo que defiende el peón.", "Las blancas aún no ganan el peón, pero las negras tendrán que pensar siempre en ese caballo."],
+    ["Pregúntale al alfil qué quiere.", "El peón ataca el alfil y prepara ...b7-b5 para echarlo."],
+    ["Retrocede sin perder de vista el caballo.", "Desde a4 el alfil sigue presionando c6."],
+    ["Desarrolla y ataca un peón central.", "El caballo ataca e4 y las negras preparan el enroque."],
+    ["Pon primero el rey a salvo.", "Las blancas pueden dejar e4 un momento: si las negras lo toman, lo recuperan con juego activo."],
+    ["Prepara el enroque.", "El alfil deja la última fila y cubre la columna del rey."],
+    ["Defiende el peón central con la torre.", "Ahora que e4 está seguro, las blancas amenazan de verdad cambiar en c6 y tomar en e5."],
+    ["Echa al alfil y acaba con la amenaza.", "El alfil ya no puede tomar en c6."],
+    ["Lleva el alfil a su mejor diagonal.", "Desde b3 mira a f7."],
+    ["Refuerza el centro y libera el último alfil.", "El peón de e5 tiene otro peón detrás, y el caballo de c6 vuelve a estar libre."],
+    ["Prepara el avance del segundo peón central.", "Las blancas quieren d2-d4, y el alfil gana la casilla segura de c2."],
+    ["Pon el rey a salvo.", "Los dos bandos están listos para el medio juego."]
+  ],
+  "plans": {
+    "w": ["Juega h2-h3 para que el alfil negro no llegue a g4, y después d2-d4.", "Lleva el caballo de b1 por d2 y f1 hasta g3 o e3.", "Conserva el alfil de casillas blancas. Es tu mejor atacante."],
+    "b": ["Sostén el peón de e5 y no tengas prisa por cambiarlo.", "Gana espacio en el flanco de dama con ...c7-c5, a menudo después de llevar el caballo a a5.", "Coloca el otro alfil en b7, donde ataca e4."]
+  },
+  "traps": {
+    "noah": { "title": "El alfil atrapado", "text": "Las blancas retoman en d4 con la dama. Los peones negros ganan tiempo contra ella, y luego ...c5-c4 encierra al alfil de b3. No le queda ninguna casilla.", "fix": "Cuando haya peones negros en a6 y b5, comprueba que tu alfil de b3 tenga salida. Aquí no retomes en d4 con la dama." },
+    "pawn": { "title": "El peón de e5 aún no es gratis", "text": "Las blancas cambian en c6 y toman en e5. Parece un peón, pero la dama en d4 ataca a la vez el caballo y el peón de e4, y las negras lo recuperan.", "fix": "Después del cambio en c6, enroca primero. Con el rey a salvo y la columna e en tu poder, e5 es un objetivo real." },
+    "early": { "title": "Enrocar una jugada antes de tiempo", "text": "Ahora que la torre defiende e4, la amenaza sobre e5 es real. Las blancas cambian en c6 y ganan el peón. Si la dama toma después en e4, la torre se lleva la dama.", "fix": "Con negras, juega ...b7-b5 antes de enrocar. Así termina la amenaza." }
+  }
+}

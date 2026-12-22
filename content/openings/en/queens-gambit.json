@@ -1,0 +1,29 @@
+{
+  "name": "Queen's Gambit",
+  "suits": "For players who like a firm centre and a clear plan. You offer a side pawn to win the centre, and you can nearly always win it back.",
+  "moves": [
+    ["Take the centre with the queen's pawn.", "The queen protects this pawn from the start, so it is hard to attack."],
+    ["Stop the second pawn from joining it.", "Black controls e4, so White cannot simply play e2-e4."],
+    ["Attack the centre pawn from the side.", "If Black takes, the centre is yours. If not, d5 stays under pressure."],
+    ["Support the centre pawn.", "Black holds d5 with a pawn. The price is that the bishop on c8 is shut in."],
+    ["Develop and press on the centre.", "The knight attacks d5 for the second time."],
+    ["Develop and protect the centre.", "The knight adds a guard to d5 and prepares to castle."],
+    ["Pin the knight that guards the centre.", "The bishop leaves before e2-e3 shuts it in, and the knight on f6 is less free."],
+    ["Break the pin.", "The bishop stands between the queen and the pin, and Black can castle."],
+    ["Support the centre and free the other bishop.", "Now c4 can be protected if Black takes it."],
+    ["Bring the king to safety.", "Black is ready for the fight in the centre."],
+    ["Develop the last knight.", "The knight looks at e5, a good square for later."],
+    ["Ask the bishop to decide.", "It must exchange on f6 or step back, and Black's king has an escape square."],
+    ["Keep the pin.", "White does not want to give the bishop for the knight without need."],
+    ["Find a new diagonal for the bishop.", "The bishop on c8 goes to b7, where the e6 pawn no longer blocks it."]
+  ],
+  "plans": {
+    "w": ["Exchange on d5 at a good moment and put a rook on the c-file.", "Play the bishop to d3 or e2 and castle.", "Press on the queenside, or use the e5 square for a knight."],
+    "b": ["Put the bishop on b7 and the knight on d7.", "Free your game with ...c7-c5 when the pieces are ready.", "Exchange a pair of minor pieces. With less space, that helps you."]
+  },
+  "traps": {
+    "greedy": { "title": "Holding on to the extra pawn", "text": "Black takes on c4 and tries to keep the pawn with ...b7-b5. The a-pawn breaks up the chain, and then the queen on f3 attacks the rook on a8. Black loses a piece.", "fix": "As Black, let the c4 pawn go and develop. As White, stay calm: after e2-e3 the bishop wins it back." },
+    "elephant": { "title": "The pinned knight that takes", "text": "The knight on f6 looks pinned, so d5 looks free. Black takes with the knight all the same and gives up the queen, because the check on b4 wins the queen back. Black ends up with an extra piece.", "fix": "Before you use a pin, look for checks. Play e2-e3 first; then the check on b4 does no harm." },
+    "centre": { "title": "Defending with the knight instead of a pawn", "text": "If Black guards d5 with the knight and takes back with it, there is no black pawn left in the centre. White gains time by attacking the knight and develops freely.", "fix": "As Black, support d5 with a pawn, on e6 or c6." }
+  }
+}

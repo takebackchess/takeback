@@ -1,0 +1,81 @@
+{
+ "steps": [
+  "Weiß besetzt das Zentrum und bringt einen Springer heraus. Der schwarze Bauer auf f5 bewacht e4, öffnet aber auch die Diagonale von h5 zum König auf e8. Merk dir diese Diagonale.",
+  "Es geht um das Feld e4. Der weiße Springer blickt darauf, und der schwarze Springer auf f6 tat es auch. Weiß gibt den Läufer für diesen Springer, und ein Wächter von e4 ist weg. Schwarz schlägt mit dem Läufer zurück und hält die Bauern vor dem König zusammen.",
+  {
+   "ask": "Der Springer, der das Zentrum bewachte, ist weg. Wie nutzt Weiß das sofort?",
+   "hint": "Ein Bauer kann zwei Felder vorrücken und den Bauern auf f5 herausfordern.",
+   "right": "Der Bauer besetzt das Zentrum und öffnet Linien für die Figuren. Schlägt Schwarz, nimmt der weiße Springer zurück und steht gut in der Brettmitte.",
+   "tries": [
+    "Sicher, aber bescheiden. Du hast gerade einen Läufer gegeben, um den schwarzen Griff ums Zentrum zu lockern, und nach 6... O-O hast du nichts davon."
+   ]
+  },
+  "Weiß hat beide Springer im Zentrum. Der auf e5 macht zudem der Dame den Weg von d1 nach h5 frei. Schwarz rochiert. Das ist meist sicher, aber sieh, wie viele weiße Figuren diese Ecke erreichen können.",
+  "Der Läufer kommt dazu und blickt durch den Springer auf e4 nach h7. Ein Computer würde hier protestieren: Schwarz konnte 9... Bxe5 10. dxe5 Nc6 antworten und den Bauern e5 gewinnen. Stattdessen entwickelt Schwarz den anderen Läufer.",
+  "Die Dame kommt und greift h7 an. Die Idee: mit Schach auf f6 schlagen, den Bauern von g7 weglocken und auf h7 mattsetzen. Mit 10... Bxe5 hielte Schwarz stand. Auch der Damenzug nach e7 wirkt vernünftig, denn er deckt h7 auf der Reihe, falls der Bauer g7 zieht. Aber er nimmt dem König den letzten Ausweg.",
+  {
+   "ask": "Dame, Läufer und beide Springer stehen nahe beim schwarzen König, und er hat kein Fluchtfeld. Es gibt ein erzwungenes Matt, wenn auch ein langes. Welcher Zug zwingt den König ins Freie?",
+   "hint": "Nur der König deckt h7. Was passiert, wenn er dort etwas schlagen muss?",
+   "right": "Weiß gibt die Dame für einen Bauern. Der König muss schlagen, und von nun an ist jeder weiße Zug ein Schach, bis zum allerletzten. Schwarz bekommt keinen freien Zug mehr, und die Mehrdame hilft nicht.",
+   "tries": [
+    "Das war der Plan, aber Schwarz ist vorbereitet. Nach 11... gxf6 deckt die Dame auf e7 das Feld h7 auf der Reihe, und der Springer auf e5 ist angegriffen.",
+    "Der Springer greift die Dame an, aber der Bauer schlägt einfach: 11... hxg6. Deine eigene Dame ist auch angegriffen, und ein Matt gibt es nicht."
+   ]
+  },
+  {
+   "ask": "Dein Läufer blickt auf den König auf h7, nur dein eigener Springer auf e4 steht dazwischen. Zieh ihn dorthin, wo es am meisten wehtut.",
+   "hint": "Lass auch den Springer Schach geben. Dann geben zwei Figuren zugleich Schach.",
+   "right": "Doppelschach: Springer und Läufer greifen den König an. Mit einem Zug kann man nicht zwei Figuren schlagen oder zwei Linien schließen, also muss der König ziehen. Geht er mit 12... Kh8 in die Ecke zurück, ist 13. Ng6# matt.",
+   "tries": [
+    "Der Läufer gibt Schach, aber nach 12... Kh6 greift der König deinen Springer an, und Schwarz hat einfach eine Dame mehr.",
+    "Ein Schach, aber der König geht mit 12... Kg8 zurück nach Hause, und der Angriff ist vorbei."
+   ]
+  },
+  {
+   "ask": "Der König steht auf h6. Gib weiter Schach, und zwar so, dass ihm nur ein Feld bleibt.",
+   "hint": "Der Springer auf f6 bewacht schon h5 und h7. Nimm den anderen.",
+   "right": "Der Springer auf f6 bleibt und bewacht h5 und h7, der andere gibt Schach. Der einzige Zug des Königs führt nach vorn, nach g5, noch weiter weg von den eigenen Figuren.",
+   "tries": [
+    "Das richtige Feld, aber der falsche Springer. Der auf f6 hielt den König von h5 fern, und jetzt geht 13... Kh5."
+   ]
+  },
+  {
+   "ask": "Auch Bauern können Schach geben. Welcher treibt den König weiter nach vorn?",
+   "hint": "Nimm den Bauern vor dem Turm auf h1. Der Turm deckt ihn.",
+   "right": "Der Turm auf h1 deckt den Bauern, der König kann ihn also nicht schlagen. Wieder bleibt nur ein Feld: f4.",
+   "tries": [
+    "Auch das gewinnt erzwungen: 14... Kh4 15. g3+ Kh3 16. Bf1+ Bg2 17. Nf2#. In der Partie kam es anders."
+   ]
+  },
+  "Noch ein Bauernschach, noch ein erzwungener Schritt. Der König steht jetzt auf f3, mitten zwischen den weißen Figuren. Die schwarze Dame, die Türme und der Läufer sind noch auf dem Brett und können nur zusehen.",
+  {
+   "ask": "Der König steht auf f3, das Matt ist nah, und es gibt mehr als einen Weg. Findest du das Schach aus der Partie?",
+   "hint": "Der Läufer auf d3 kann von e2 aus Schach geben.",
+   "right": "Der Läufer ist vom König gedeckt, also muss der schwarze König nach g2. Ehrlich gesagt: 16. O-O oder 16. Kf1 hätte einen Zug schneller mattgesetzt.",
+   "tries": [
+    "Schneller als in der Partie. Du drohst Matt auf h2, und Schwarz kann es nicht verhindern: 16... gxf6 17. Nh2#. In der Partie dauerte es etwas länger.",
+    "Dieser stille Zug gewinnt sogar schneller als die Partie: Der König bewacht g2, und das Matt auf h2 folgt, zum Beispiel 16... gxf6 17. Nh2#.",
+    "Etwas zu früh. Nach 16... Kg2 hat der König ein Feld, und das Netz hat ein Loch."
+   ]
+  },
+  {
+   "ask": "Der schwarze König ist bis nach g1 gewandert. Matt in einem Zug, und das Schach kommt nicht von der Figur, die du ziehst.",
+   "hint": "Dein Turm auf a1 blickt die erste Reihe entlang. Was steht ihm im Weg?",
+   "right": "Der König tritt zur Seite, und der Turm auf a1 setzt auf der ersten Reihe matt. Auch die lange Rochade wäre matt gewesen. Der schwarze König ist von g8 bis g1 gewandert, und seit dem Damenopfer hatte Schwarz keinen einzigen freien Zug.",
+   "tries": [
+    "Auch die Rochade ist matt! Der Turm kommt nach d1 und gibt auf der ersten Reihe Schach. In der Partie machte der König den letzten Zug."
+   ]
+  }
+ ],
+ "takeaways": [
+  "Prüfe zuerst die Schachs. Auf ein Schach gibt es wenige Antworten, also kannst du viel weiter rechnen.",
+  "Bei einem Doppelschach muss der König ziehen. Etwas anderes hilft nicht.",
+  "Wenn du einen König jagst, lass die Figur stehen, die die Fluchtfelder bewacht, und gib mit einer anderen Schach."
+ ],
+ "notes": {
+  "21": "Weiß gibt die Dame, um den König herauszuziehen. Ab hier ist jeder weiße Zug ein Schach.",
+  "25": "Der Springer auf f6 bleibt und bewacht h5 und h7, der andere gibt Schach.",
+  "29": "Die Bauern jagen mit. Der König hat jedes Mal nur ein Feld.",
+  "35": "Der König zieht weg, und der Turm auf a1 setzt auf der ersten Reihe matt."
+ }
+}

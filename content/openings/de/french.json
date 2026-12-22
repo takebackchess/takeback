@@ -1,0 +1,30 @@
+{
+  "name": "Französische Verteidigung",
+  "suits": "Für Geduldige. Du überlässt Weiß Raum, baust eine feste Mauer und greifst dann die weiße Mauer an.",
+  "moves": [
+    ["Nimm Raum im Zentrum und öffne dem Läufer und der Dame den Weg.", "Als Nächstes will Weiß d2-d4 spielen."],
+    ["Bereite dich darauf vor, dem Bauern im Zentrum zu begegnen.", "Der Bauer stützt ...d7-d5. Der Preis: Der Läufer auf c8 ist eine Weile eingesperrt."],
+    ["Nimm das ganze Zentrum.", "Weiß hat zwei Bauern nebeneinander, mehr Raum gibt es am Anfang nicht."],
+    ["Greif den Bauern sofort an.", "Weiß muss entscheiden, was mit e4 geschieht: vorrücken, decken oder tauschen."],
+    ["Rück vor und gewinn Raum.", "Der Bauer auf e5 nimmt deinem Springer das Feld f6, braucht aber ab jetzt selbst Schutz."],
+    ["Greif die Basis der Bauernkette an.", "Der Bauer d4 trägt e5. Genau dort setzt du an."],
+    ["Stütz die Basis.", "Auch nach einem Tausch bleibt ein weißer Bauer auf d4."],
+    ["Entwickle und drück auf d4.", "Das ist der zweite Angreifer gegen den Bauern d4."],
+    ["Entwickle und deck d4.", "Der Springer schützt auch e5."],
+    ["Drück zugleich auf d4 und b2.", "Die Dame macht es Weiß schwer, den Läufer von c1 zu ziehen."],
+    ["Bereite Raumgewinn am Damenflügel vor.", "Weiß will b2-b4, um deinen Bauern zu verdrängen."],
+    ["Führe den Springer dorthin, wo du Druck machst.", "f6 ist nicht zu haben, also geht der Springer über h6 nach f5 und greift von dort wieder d4 an."],
+    ["Rück den Flügelbauern vor.", "Weiß will wissen, was mit c5 geschieht."],
+    ["Tausch, bevor Weiß die Stellung schließt.", "Der Bauer d4 bleibt ein Ziel."],
+    ["Schlag mit dem Bauern zurück.", "Weiß behält die Kette, aber der Bauer c3, der sie stützte, ist weg."],
+    ["Stell den Springer auf sein bestes Feld.", "Drei Figuren greifen jetzt d4 an, und Weiß ist an die Deckung gebunden."]
+  ],
+  "plans": {
+    "w": ["Deck d4 so oft, wie Schwarz es angreift.", "Nutz deinen Raum am Königsflügel: Dort haben deine Figuren Platz.", "Tausch nicht alles. Im Endspiel kann die Kette schwach werden."],
+    "b": ["Drück mit jeder Figur, die du hast, auf d4.", "Bring deinen schlechten Läufer über d7 nach b5 und tausch ihn.", "Spreng später die Spitze der Kette mit ...f7-f6."]
+  },
+  "traps": {
+    "d4": { "title": "Der Bauer d4 kostet die Dame", "text": "d4 sieht schlecht gedeckt aus. Schwarz schlägt zweimal, und dann gibt der Läufer Schach auf b5. Die Dame auf d4 ist verloren, weil die weiße Dame sie jetzt sieht.", "fix": "Zieh zuerst den Läufer nach d7. Dann gibt es kein Schach auf b5, und die Drohung gegen d4 ist echt." },
+    "ne4": { "title": "Der Springer ohne Rückweg", "text": "Weiß rückt den e-Bauern vor und greift den Springer an. Springt er nach e4, tauscht Weiß ihn ab, und der schwarze Bauer, der auf e4 übrig bleibt, ist abgeschnitten und schwach.", "fix": "Zieh den Springer nach d7 zurück. Von dort stützt er ...c7-c5, deinen Hauptplan." }
+  }
+}

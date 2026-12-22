@@ -1,0 +1,33 @@
+{
+  "name": "Apertura escocesa",
+  "suits": "Para quien quiere un tablero abierto desde el principio. Las piezas chocan enseguida: menos que memorizar y más que mirar.",
+  "moves": [
+    ["Gana espacio en el centro y abre paso al alfil y a la dama.", "El peón controla d5 y f5."],
+    ["Responde en el centro con la misma ambición.", "Las negras toman una parte igual del centro."],
+    ["Saca un caballo y ataca un peón.", "El caballo ataca e5."],
+    ["Defiende el peón con una jugada de desarrollo.", "El caballo protege e5."],
+    ["Abre el centro de inmediato.", "Las blancas atacan e5 por segunda vez y abren líneas para los dos alfiles."],
+    ["Toma el peón.", "Si las negras sostienen e5 con otras jugadas, quedan apretadas. Por eso lo normal es tomar."],
+    ["Retoma con el caballo.", "El caballo está bien en el centro y las blancas tienen más espacio."],
+    ["Desarrolla y ataca el peón central.", "El caballo ataca e4, que todavía no tiene defensa."],
+    ["Defiende el peón con una jugada de desarrollo.", "El caballo protege e4 y sale a jugar."],
+    ["Clava el caballo que defiende el peón.", "El caballo de c3 ya no puede moverse, así que e4 vuelve a estar en peligro."],
+    ["Antes que nada, cambia los caballos.", "En cuanto algo tape a la dama, el caballo de d4 quedaría suelto. El cambio resuelve el problema."],
+    ["Retoma hacia el centro.", "El peón de c6 apoya ...d7-d5."],
+    ["Defiende el peón y prepara el enroque.", "El alfil protege e4. Solo era posible después del cambio en c6."],
+    ["Contraataca en el centro.", "Las negras abren la posición antes de que las blancas terminen de colocarse."],
+    ["Cambia el peón.", "Las blancas no quieren que las empujen con ...d5xe4 o ...d5-d4."],
+    ["Retoma con el peón c.", "Las negras vuelven a tener un peón fuerte en el centro."],
+    ["Pon el rey a salvo.", "La columna e está abierta: el rey no debe quedarse en medio."],
+    ["Enroca también.", "Los dos bandos se han desarrollado y la posición está más o menos igualada."]
+  ],
+  "plans": {
+    "w": ["Pon el alfil en g5 para clavar el caballo de f6.", "Ataca los peones centrales negros con las piezas y, más adelante, con c2-c4.", "Usa las columnas abiertas para tus torres: e1 es una buena primera casilla."],
+    "b": ["Apoya el peón de d5 con ...c7-c6.", "Juega con actividad: la torre va a e8 y el alfil puede ir a g4.", "Cambia en c3 solo si de verdad estropea los peones blancos."]
+  },
+  "traps": {
+    "blocked": { "title": "El alfil que tapa a la dama", "text": "La dama de d1 defiende el caballo de d4. Si pones ya el alfil en d3, se interpone, y las negras simplemente se llevan el caballo.", "fix": "Cambia primero los caballos en c6 y después lleva el alfil a d3." },
+    "f2": { "title": "Un caballo que cuesta la partida", "text": "Tomas el caballo de c6, pero las negras no retoman. La dama va a f6 y amenaza mate en f2. Si salvas tu caballo, se acabó.", "fix": "Mira la amenaza antes de contar piezas. Defiende f2 con la dama, desde d2 o f3. Las negras recuperan el caballo y la partida sigue." },
+    "dark": { "title": "Agujeros junto al rey", "text": "Las negras mueven el peón g, pero el alfil de g7 no puede sostener las casillas negras. Las blancas llegan a entregar la dama: el caballo y el alfil dan mate por su cuenta.", "fix": "Con negras, no juegues aquí ...g7-g6 con un caballo en e7. Cambia caballos en d4 o juega ...d7-d6." }
+  }
+}

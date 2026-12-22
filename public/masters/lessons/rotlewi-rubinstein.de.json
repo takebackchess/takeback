@@ -1,0 +1,83 @@
+{
+ "steps": [
+  "Beide Seiten wollen dasselbe: Die d- und c-Bauern kämpfen ums Zentrum. Die Stellung ist fast ein Spiegelbild. In solchen Stellungen zählt jeder einzelne Zug.",
+  "Noch immer fast ein Spiegelbild. Weiß gewinnt mit Bauern auf a3 und b4 Raum und stellt einen Läufer nach b2. Der schwarze Läufer geht nach d6 zurück, von wo er auf h2 blickt. Schwarz rochiert zuerst.",
+  "Zähle die verlorene Zeit von Weiß. Die Dame ging nach d2, und nun steht ein Turm auf d8 auf derselben Linie. Der Läufer ging nach d3, schlug auf c4 und musste nach d3 zurück, als ein Bauer ihn angriff. Schwarz hat sich in dieser Zeit entwickelt.",
+  "Die Dame zieht zum zweiten Mal. Schwarz tauscht die Springer auf e5, und nun sieh dir seine Läufer an: einer auf b7, einer auf e5, beide zielen auf den rochierten König. Die weißen Figuren stehen ordentlich, drohen aber nichts.",
+  "Weiß schiebt den f- und den e-Bauern vor, um den Läufer zu vertreiben. Aber Bauern können nicht zurück: Die Diagonale von b6 nach g1 ist jetzt offen, und niemand bewacht sie. Der letzte schwarze Turm kommt nach c8. Alle schwarzen Figuren spielen mit.",
+  {
+   "ask": "Der weiße Bauer ist nach e5 gezogen und greift deinen Springer an. Gibt es etwas mit Schach, bevor du ihn ziehst?",
+   "hint": "Der Läufer auf c7 kann die offene Diagonale nach g1 nutzen.",
+   "right": "Jetzt schneiden beide Läufer durch die weiße Stellung, und der König muss sich in der Ecke verstecken. Der Springer hängt noch, aber sobald der König weicht, bist du wieder am Zug.",
+   "tries": [
+    "Der Springer ist angegriffen, also will man ihn retten. Aber nach 19... Nd5 20. Nxd5 ist der beste Angreifer abgetauscht. Such zuerst nach einem Schach.",
+    "Auch stark: Nach 20. Qxd3 behält Schwarz gefährlichen Angriff. Man kann einfacher beginnen, ohne etwas zu geben."
+   ]
+  },
+  {
+   "ask": "Dein Springer auf f6 muss noch immer ziehen. Wo hilft er beim Angriff auf den König in der Ecke?",
+   "hint": "Schau auf h2. Von wo greift der Springer es an?",
+   "right": "Der Springer zielt auf h2, und die schwarze Dame will nach h4. Weiß kann den Springer nehmen, verliert dann aber den Läufer auf d3: 21. Qxg4 Rxd3, und Schwarz steht viel besser.",
+   "tries": [
+    "Dort sieht der Springer stark aus, aber Weiß schlägt ihn einfach: 21. Bxe4.",
+    "Sicher, aber weg vom König: 21. Nxd5 tauscht deinen Angreifer ab. Geh nach vorn."
+   ]
+  },
+  {
+   "ask": "Weiß greift deinen Läufer auf b7 an. Du hast eine größere Drohung. Welche Figur fehlt noch beim Angriff?",
+   "hint": "Die Dame auf e7 erreicht die h-Linie in einem Zug.",
+   "right": "Es droht Matt auf h2. 22. h3 war zäher, aber auch da gewinnt Schwarz, mit 22... Rxc3. Weiß greift die Dame mit dem g-Bauern an, und jetzt kommt der berühmte Teil.",
+   "tries": [
+    "Ein normaler Tausch, aber er hilft Weiß: 22. Nxe4 bringt seinen Springer zur Verteidigung. Droh zuerst etwas.",
+    "Das gewinnt Material und ist gut für Schwarz, aber nach 22. Qh5 kann Weiß sich wehren. Mit der Dame zuerst wird es für ihn schwerer."
+   ]
+  },
+  {
+   "ask": "Deine Dame ist angegriffen. Ein weißer Springer deckt den Läufer auf e4 und hält damit die ganze Verteidigung. Was tust du?",
+   "hint": "Lass die Dame stehen. Schlag den Verteidiger auf c3.",
+   "right": "Der Turm beseitigt den Verteidiger und lässt die Dame hängen. Nimmt der Läufer den Turm, ist es matt: 23. Bxc3 Bxe4+ 24. Qxe4 Qxh2#. Also schlägt Weiß die Dame.",
+   "tries": [
+    "Der Springer auf c3 schlägt zurück, 23. Nxe4, und schützt den König. Genau dieser Springer muss weg.",
+    "Deine Dame ist angegriffen, und Weiß nimmt sie jetzt einfach: 23. gxh4."
+   ]
+  },
+  {
+   "ask": "Du hast die Dame gegeben. Die weiße Dame auf e2 deckt sowohl e4 als auch h2. Wie überlastest du sie?",
+   "hint": "Der Turm auf d8 kann sie aus nächster Nähe angreifen.",
+   "right": "Auch der Turm bietet sich an. Schlägt die Dame ihn, deckt sie e4 nicht mehr, und bleibt sie stehen, geht sie verloren. Nur dieser Zug gewinnt.",
+   "tries": [
+    "Jetzt kann die Dame zurückschlagen, 24. Qxe4, und sie deckt alles. Erst muss sie weggelockt werden.",
+    "Gutes Feld, falscher Moment. Nach 24. Bxb7 ist dein wichtigster Läufer weg."
+   ]
+  },
+  {
+   "ask": "Die weiße Dame hat den Turm genommen und deckt e4 nicht mehr. Was nun?",
+   "hint": "Dein Läufer auf b7 hat auf diese Diagonale gewartet.",
+   "right": "Jetzt schlägt der Läufer mit Schach, und niemand kann zurückschlagen. Weiß hat Dame, zwei Türme und Läufer gegen Turm, zwei Läufer und Springer und ist verloren.",
+   "tries": [
+    "Weiß nimmt den Springer, 25. Rxf2, und dem Angriff fehlt eine wichtige Figur.",
+    "Einen Zug zu früh: 25. Bxb7 beseitigt den Läufer. Setz ihn zuerst ein."
+   ]
+  },
+  {
+   "ask": "Die weiße Dame auf g2 ist an den König gefesselt und kann die Diagonale nicht verlassen. Welcher stille Zug macht das Matt auf h2 unvermeidlich?",
+   "hint": "Dein Turm auf c3 kann die dritte Reihe entlangziehen.",
+   "right": "Weiß gab auf. Der Turm ist nicht zu schlagen, weil die Dame gefesselt ist, und das Matt lässt sich nur hinauszögern: 26. Bd4 Bxd4 27. Rf2 Bxf2 28. Qxe4 Rxh2#. Alle vier verbliebenen schwarzen Figuren spielen mit.",
+   "tries": [
+    "Du gewinnst die Dame, aber nach 26. Kxg2 ist der Angriff vorbei, und es bleibt noch Arbeit. Es gibt ein erzwungenes Matt.",
+    "Der Turm schlägt, 26. Rxf2, und der Angriff ist vorbei. Such einen stillen Zug."
+   ]
+  }
+ ],
+ "takeaways": [
+  "Zieh in der Eröffnung nicht ohne Grund zweimal mit derselben Figur.",
+  "Bauernzüge vor dem eigenen König öffnen auch dem Gegner Linien.",
+  "Finde die Figur, die die Verteidigung zusammenhält, und beseitige sie oder lenk sie ab."
+ ],
+ "notes": {
+  "38": "Die Bauernzüge haben die Diagonale zum König geöffnet.",
+  "44": "Der Turm beseitigt den Springer, der e4 deckt. Die Dame darf geschlagen werden.",
+  "46": "Der zweite Turm lenkt die Dame von e4 ab.",
+  "50": "Die Dame auf g2 ist gefesselt, und das Matt auf h2 ist nicht zu verhindern."
+ }
+}

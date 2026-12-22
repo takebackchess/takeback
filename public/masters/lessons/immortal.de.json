@@ -1,0 +1,78 @@
+{
+ "steps": [
+  "Das ist das Königsgambit. Weiß bietet den f-Bauern an, um den schwarzen Bauern aus dem Zentrum wegzulocken und die f-Linie zu öffnen. Computer sehen Schwarz leicht im Vorteil, aber beide Seiten müssen gute Züge finden.",
+  "Der Läufer zielt auf f7. Schwarz gibt auf h4 Schach, und der König geht nach f1. Rochieren kann Weiß nicht mehr, aber die schwarze Dame ist früh draußen und lässt sich jagen. Darum dreht sich diese Partie.",
+  "Mit 4... b5 gibt Schwarz einen Bauern, um den Läufer von f7 wegzulocken. Der Springer auf f3 greift die Dame an, und sie geht nach h6, wo sie den Bauern f4 weiter deckt.",
+  "Der schwarze Springer auf h5 will mit Schach nach g3 springen. Weiß zieht den Springer nach h4, und die schwarze Dame antwortet mit einem Doppelangriff auf den Springer h4 und den Läufer b5. Das ruhigere 8. Rg1 war für Weiß besser.",
+  "Der Springer landet auf f5 und bleibt dort. Schwarz greift den Läufer mit einem Bauern an, und Weiß lässt ihn stehen: 11. Rg1 deckt stattdessen den Bauern g4. Schwarz hätte mit 11... h5 zurückschlagen sollen. Wer den Läufer nimmt, gibt Weiß Zeit für die Jagd auf die Dame.",
+  {
+   "ask": "Dir fehlt ein Läufer, aber die schwarze Dame auf g5 hat kaum noch sichere Felder. Wie gewinnst du Zeit?",
+   "hint": "Greife die Dame mit dem Bauern auf h2 an.",
+   "right": "Der Bauer greift die Dame an, und g6 ist ihr einziges sicheres Feld. Jeder Zug, den Schwarz für die Dame braucht, fehlt seinen anderen Figuren.",
+   "tries": [
+    "Entwickeln ist meistens gut, aber hier gibt es Schwarz die nötige Zeit. Nach 12... h5 bricht er deine Bauern auf, und dir fehlt ein Läufer.",
+    "Die Dame steht auf f3 bald gut, aber noch nicht jetzt. Schwarz antwortet 12... h5 und bekommt Platz. Nimm zuerst seiner Dame Felder weg."
+   ]
+  },
+  {
+   "ask": "Die Dame ist nach g6 gegangen. Mach weiter: Welcher Zug lässt Schwarz nicht zu Atem kommen?",
+   "hint": "Derselbe Bauer kann sie noch einmal angreifen.",
+   "right": "Die Dame muss schon wieder ziehen. Sie geht zurück nach g5, mitten unter die weißen Figuren. Der andere Ausweg war, mit 13... Nxh5 einen Springer zu geben.",
+   "tries": [
+    "Jetzt kommt Schwarz selbst zu 13... h5, und die Jagd ist vorbei.",
+    "Zu langsam: 13... h5 greift deine Bauern an und verschafft der Dame Luft."
+   ]
+  },
+  {
+   "ask": "Die Dame auf g5 ist fast gefangen. Du möchtest mit dem Läufer auf f4 schlagen. Wie bereitest du das vor?",
+   "hint": "Bring deine Dame nach f3. Was deckt sie von dort?",
+   "right": "Die Dame unterstützt f4, also droht der Läufer jetzt wirklich, dort zu schlagen, und die schwarze Dame käme nicht mehr heraus.",
+   "tries": [
+    "Das richtige Ziel, aber der Läufer ist noch nicht gedeckt. Nach 14... Qxf4+ schlägt die Dame ihn mit Schach und entkommt.",
+    "Der Bauer läuft an der Dame vorbei, statt beim Fangen zu helfen. Nach 14... g6 ist dein Springer auf f5 angegriffen."
+   ]
+  },
+  "Schwarz stellt den Springer nach g8 zurück, um der Dame einen Weg freizumachen. Sieh dir das Ergebnis an: Weiß hat die Dame, beide Springer und den Läufer im Spiel. Schwarz hat die Dame und einen Läufer, der den Turm auf g1 angreift.",
+  "Weiß kümmert sich nicht um den angegriffenen Turm und stellt den zweiten Springer ins Zentrum, wo er c7 ins Auge fasst. Die schwarze Dame schlägt auf b2 und greift nun auch den anderen Turm an. Ein Computer findet 17. d4 noch stärker, weil es zuerst den Läufer aussperrt.",
+  "Der berühmteste Zug der Partie: Weiß bietet beide Türme an. Schön, aber nicht der beste Zug. 18. d4 hielt einen klaren Vorteil, und nach 18... Qxa1+ 19. Ke2 Qb2 wäre die Partie etwa ausgeglichen. Schwarz nimmt den anderen Turm, und Weiß steht wieder auf Gewinn.",
+  "Der Bauer zieht nach e5 und schneidet die schwarze Dame von der Verteidigung von g7 ab. Sie nimmt den zweiten Turm, steht nun aber weit weg von ihrem König. Der Springer geht nach a6, um c7 zu decken. 20... Ba6 war zäher, auch wenn Weiß dort ebenfalls besser steht.",
+  {
+   "ask": "Dir fehlen zwei Türme und ein Läufer, aber vier deiner Figuren stehen nahe beim König. Es gibt ein Matt in drei Zügen. Fang damit an.",
+   "hint": "Der Bauer auf e5 hat die Dame von g7 abgeschnitten. Welcher Springer nutzt das?",
+   "right": "Der Springer gibt Schach und nimmt einen wichtigen Bauern neben dem König. Schwarz kann nur nach d8: Alles andere bewachen der Läufer auf d6 und der Springer auf d5.",
+   "tries": [
+    "Dieser Springer wird auf d5 gebraucht, wo er e7 bewacht. Nach 21... Kd8 gibt es kein Matt, und dir fehlen zwei Türme.",
+    "Das nimmt dem König d8, ist aber kein Schach. Schwarz bekommt einen freien Zug, zum Beispiel 21... Bc5, und deckt e7."
+   ]
+  },
+  {
+   "ask": "Der Läufer würde auf e7 mattsetzen, aber der Springer auf g8 deckt das Feld. Was tust du dagegen?",
+   "hint": "Gib deine Dame auf einem Feld, auf dem der Springer sie schlagen muss.",
+   "right": "Weiß gibt auch noch die Dame. Der Springer muss schlagen, und dann deckt niemand mehr e7.",
+   "tries": [
+    "Auch das gewinnt: Das Matt folgt bald, zum Beispiel nach 22... b4 23. Qf8#. Es gibt einen kürzeren und berühmteren Weg.",
+    "Das richtige Feld, aber es ist gedeckt. Nach 22... Nxe7 ist der Angriff am Ende. Dieser Springer muss erst weg von g8."
+   ]
+  },
+  {
+   "ask": "Der Springer ist von g8 weg. Beende die Partie.",
+   "hint": "Das Feld e7 ist jetzt frei für deinen Läufer.",
+   "right": "Matt durch drei Leichtfiguren: einen Läufer und zwei Springer. Weiß hat einen Läufer, beide Türme und die Dame gegeben. Schwarz hat noch fast seine ganze Armee, aber die Dame stand zu weit weg, und die anderen kamen kaum ins Spiel.",
+   "tries": [
+    "Zurückschlagen liegt nahe, aber das Matt ist weg, und Schwarz hat einen freien Zug wie 23... Qxa2. Such das Matt in einem Zug."
+   ]
+  }
+ ],
+ "takeaways": [
+  "Bring die Dame nicht zu früh heraus. Jeder Angriff auf sie kostet dich einen Zug.",
+  "Frag dich vor jedem Schlagen, welche Aufgabe die schlagende Figur dann nicht mehr erfüllt.",
+  "Zähle die Figuren in der Nähe des Königs, nicht die auf dem Brett."
+ ],
+ "notes": {
+  "21": "Weiß lässt den Läufer stehen und deckt g4. Der schwarzen Dame gehen die Felder aus.",
+  "35": "Weiß bietet beide Türme an. Schön, aber 18. d4 war stärker.",
+  "37": "Der Bauer schneidet die schwarze Dame von g7 ab.",
+  "43": "Die Dame lenkt den Springer von e7 ab.",
+  "45": "Matt durch einen Läufer und zwei Springer."
+ }
+}

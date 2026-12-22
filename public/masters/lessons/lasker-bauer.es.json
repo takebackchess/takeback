@@ -1,0 +1,79 @@
+{
+ "steps": [
+  "Es la Apertura Bird. El peón de f controla e5, una casilla que las blancas quieren usar después para un caballo. Las negras ponen un peón en el centro y se desarrollan.",
+  "Las blancas colocan los dos alfiles en diagonales largas. El de b2 mira a g7 y el de d3 mira a h7. Son justo los peones que quedarán delante del rey negro tras el enroque.",
+  "Los dos bandos enrocan. Fíjate en los caballos blancos: el de c3 va a e2 para seguir hacia g3 y h5, cerca del rey negro. Las negras juegan en el otro flanco con un peón a c5.",
+  "El otro caballo salta a e5, la casilla que el peón de f vigila desde la primera jugada. Las negras lo cambian. Desaparece un caballo fuerte, pero también un defensor propio.",
+  "Las blancas recapturan con el alfil y ponen la dama en e2, desde donde alcanza h5. Un módulo prefiere 12. fxe5, que expulsa al último caballo. Las negras no sienten el peligro y hacen una jugadita con el peón de a. Era el momento de 13... g6.",
+  {
+   "ask": "Tus alfiles apuntan al rey, pero el caballo de f6 sostiene la defensa. ¿Qué jugada lo desafía y acerca otra pieza?",
+   "hint": "Tu caballo de g3 puede ir adonde ataque a la vez f6 y g7.",
+   "right": "El caballo ataca f6 y g7. Si las negras lo toman, la dama podrá ir a h5, y el defensor de h7 habrá desaparecido.",
+   "tries": [
+    "La idea está en el aire, pero es pronto. El caballo de f6 captura sin más: 14... Nxh7. Antes tiene que desaparecer ese caballo.",
+    "Eliminas el caballo, pero entregas el alfil que mira a g7. Tras 14... Bxf6 el rey negro queda bien protegido."
+   ]
+  },
+  {
+   "ask": "Las negras han tomado tu caballo. Podrías recapturar, pero hay algo más fuerte, con jaque. ¿Qué es?",
+   "hint": "Mira h7. Ahora solo lo defiende el rey.",
+   "right": "Se va el primer alfil. El rey tiene que capturar; si no, las blancas han ganado un peón y recuperarán también el caballo. Después la dama toma en h5 con jaque, y las negras no tienen tiempo de cerrar el paso con un peón.",
+   "tries": [
+    "Es natural y amenaza mate, pero las negras cierran la puerta con 15... f5. Necesitas una jugada que no les dé tiempo.",
+    "El orden equivocado. El caballo de h5 recaptura, 15... Nxg7, y vuelve a defender."
+   ]
+  },
+  "La dama da jaque y el rey vuelve a g8. Las blancas han dado un alfil por un peón. La dama quiere dar mate en h7 o h8, pero sola no puede, y las negras piensan avanzar el peón de f.",
+  {
+   "ask": "Si las negras llegan a mover el peón de f, se acabó el ataque. ¿Cómo dejas al rey al descubierto?",
+   "hint": "Diste un alfil por un peón. El otro puede hacer lo mismo.",
+   "right": "Se va también el segundo alfil, y desaparece el último peón delante del rey. Si las negras rehúsan con 17... f6, las blancas conservan el alfil y el ataque sigue. Las negras toman, y por un momento a las blancas les faltan dos piezas.",
+   "tries": [
+    "La torre hace falta en el ataque, pero ahora las negras tienen tiempo para 17... f6. El alfil queda fuera y el rey puede huir.",
+    "Amenazas mate en g7, pero 17... f6 cierra el paso al alfil y el ataque se detiene."
+   ]
+  },
+  {
+   "ask": "El rey está al descubierto en g7. Llévalo a la columna h antes de que huya al centro.",
+   "hint": "Da jaque con la dama en la columna g, desde una casilla que el alfil de e7 no alcance.",
+   "right": "La dama controla toda la columna g, así que el rey no puede volver a g8. Tiene que ir a la columna h, y allí es donde lo alcanza la torre blanca.",
+   "tries": [
+    "Mira el alfil de e7: 18... Bxg5 captura la dama sin más.",
+    "Amenaza jaque en g3, pero las negras tienen una jugada libre: 18... Rg8, y el rey se escapa a f8. Empieza con un jaque que lo lleve al borde."
+   ]
+  },
+  {
+   "ask": "La dama sola no puede dar mate. ¿Qué pieza se une y cómo llega a la columna h?",
+   "hint": "La torre de f1 puede subir dos casillas y luego ir de lado.",
+   "right": "La torre sube a la tercera fila. La amenaza es jaque en h3 y mate. Las negras solo tienen una defensa: mover el peón de e para que la dama llegue por la fila a h6.",
+   "tries": [
+    "Abre una línea para la torre, pero las negras capturan con 19... exf5 y atacan tu dama. Trae la torre directamente."
+   ]
+  },
+  "Las negras tienen que dar la dama por la torre. Cuenta: las negras tienen dos torres y dos alfiles contra dama, torre y algunos peones. Sería aceptable para ellas si sus dos alfiles no estuvieran sin defensa.",
+  {
+   "ask": "Las negras tienen piezas de sobra, pero dos están sin defensa. Por eso funciona toda la combinación. Busca la jugada de dama.",
+   "hint": "Los alfiles están en b7 y e7. ¿Desde qué casilla ataca la dama a los dos?",
+   "right": "Un ataque doble: los dos alfiles están atacados y solo se salva uno. Cuando calcules un sacrificio, busca al final un doblete tranquilo como este.",
+   "tries": [
+    "Esto lleva a lo mismo: 22... Kg7 23. Qg4+ Kh6 24. Qd7. La mejor casilla de la dama es d7.",
+    "Ganas un peón, pero 22... Bc8 salva el alfil y ataca tu dama. La oportunidad se fue."
+   ]
+  },
+  "Las blancas toman el alfil de b7, llevan la última torre a la columna f y la abren. Dama, torre y peones de más contra dos torres y alfil, con el rey negro aún expuesto: las blancas están ganadas.",
+  "El peón de e6 ahoga a las negras, y las blancas entregan la torre en f6. La idea es una cadena de jaques: la dama va a h8, luego a g7 y al final captura la torre de b7.",
+  "Las blancas tienen dama y peones de más contra torre. Aquí se rindieron las negras: si la torre toma la dama, un peón blanco recaptura y el final de peones se gana con facilidad."
+ ],
+ "takeaways": [
+  "Apunta tus alfiles a los peones que cubren al rey rival y espera a que desaparezcan los defensores.",
+  "La dama necesita ayuda. A menudo es una torre que llega por la tercera fila.",
+  "Las piezas sin defensa invitan al ataque doble. Búscalas en los dos bandos."
+ ],
+ "notes": {
+  "27": "El caballo ataca f6 y g7 y elimina al defensor de h7.",
+  "29": "El primer alfil saca al rey a h7.",
+  "33": "El segundo alfil elimina el último peón delante del rey.",
+  "37": "La torre llega a la columna h pasando por f3.",
+  "43": "La clave de todo: la dama ataca los alfiles de b7 y e7."
+ }
+}

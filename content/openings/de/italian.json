@@ -1,0 +1,29 @@
+{
+  "name": "Italienische Partie",
+  "suits": "Eine gute erste Eröffnung: Deine Figuren kommen schnell heraus, du rochierst früh, und jeder Zug hat einen einfachen Grund.",
+  "moves": [
+    ["Nimm Raum im Zentrum und öffne dem Läufer und der Dame den Weg.", "Der Bauer kontrolliert d5 und f5, Felder, auf denen Schwarz gern Figuren hätte."],
+    ["Antworte im Zentrum mit demselben Anspruch.", "Schwarz hält den Bauern auf und öffnet Linien für Läufer und Dame."],
+    ["Entwickle einen Springer und greif einen Bauern an.", "Der Springer trifft e5, Schwarz muss reagieren, und die Rochade rückt näher."],
+    ["Deck den Bauern mit einem Entwicklungszug.", "Der Springer schützt e5 und kommt zugleich ins Spiel."],
+    ["Richte den Läufer auf den schwächsten Punkt beim König.", "f7 ist nur vom König gedeckt. Der Läufer schaut genau dorthin, und Weiß kann bald rochieren."],
+    ["Stell den Läufer auf die gleiche aktive Diagonale.", "Er schaut auf f2, den schwachen Punkt bei Weiß."],
+    ["Bereite den Vorstoß des zweiten Mittelbauern vor.", "Der Bauer stützt d2-d4. Außerdem bekommt der Läufer das Rückzugsfeld c2, falls er gejagt wird."],
+    ["Entwickle und greif einen Mittelbauern an.", "Der Springer trifft e4, und Schwarz kann als Nächstes rochieren."],
+    ["Deck den Mittelbauern in Ruhe.", "e4 ist sicher, und der Läufer auf c1 kann heraus. Der Vorstoß d3-d4 wartet, bis die Figuren bereit sind."],
+    ["Deck den Bauern und öffne dem letzten Läufer den Weg.", "Der Bauer e5 steht jetzt fest, und der Läufer auf c8 kann ziehen."],
+    ["Bring den König in Sicherheit.", "Der König verlässt das Zentrum, und der Turm kommt ins Spiel."],
+    ["Rochiere ebenfalls.", "Beide Könige stehen sicher, die Eröffnung ist fast vorbei."],
+    ["Stell den Turm hinter den Mittelbauern.", "Der Turm deckt e4, und der Springer von b1 kann über d2 und f1 nach g3 wandern."],
+    ["Schaff dem Läufer ein Rückzugsfeld.", "Greift Weiß ihn mit b2-b4 oder d3-d4 an, geht er nach a7 und behält seine Diagonale."]
+  ],
+  "plans": {
+    "w": ["Führe den Springer von b1 über d2 und f1 nach g3, nah an den schwarzen König.", "Spiel d3-d4, wenn die Figuren bereit sind: Dann gehört das Zentrum dir.", "Wird dein Läufer angegriffen, zieh ihn nach b3 oder c2 zurück und behalte ihn."],
+    "b": ["Halte den Bauern e5 gedeckt: Er trägt dein Zentrum.", "Zieh den Läufer nach a7 zurück, wo ihn die weißen Bauern nicht erreichen.", "Such den Vorstoß ...d6-d5. Geht er, stehst du im Zentrum mindestens gleich."]
+  },
+  "traps": {
+    "shilling": { "title": "Der geschenkte Bauer auf e5", "text": "Schwarz lässt e5 absichtlich ungedeckt. Nimmst du, kommt die Dame nach g5 und greift deinen Springer und den Bauern g2 zugleich an. Nimmst du auch noch auf f7, wirst du sogar vom Springer mattgesetzt.", "fix": "Bevor du einen geschenkten Bauern nimmst, schau, wohin die gegnerische Dame kann. Tausch hier einfach die Springer auf d4, dann stehst du besser." },
+    "legal": { "title": "Eine Fesselung, die nicht hält", "text": "Schwarz zieht den Läufer nach h5 und glaubt, der Springer auf f3 könne nicht weg. Er kann. Nimmt Schwarz die Dame, setzen der Läufer und die beiden Springer matt.", "fix": "Tausch mit Schwarz auf f3, wenn h2-h3 den Läufer angreift. Und mit Weiß merk dir: Ein gefesselter Springer darf ziehen, wenn danach Matt folgt." },
+    "liver": { "title": "Zu früh auf d5 zurückgeschlagen", "text": "Mit Springer g5 und Läufer c4 schaut Weiß schon auf f7. Schlägt der schwarze Springer auf d5, opfert Weiß einen Springer auf f7 und zieht den König ins Zentrum, wo er gejagt wird.", "fix": "Schlag mit Schwarz nicht gleich auf d5 zurück. Greif zuerst den Läufer an, mit dem Springer nach a5." }
+  }
+}

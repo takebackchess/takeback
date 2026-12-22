@@ -1,0 +1,30 @@
+{
+  "name": "French Defence",
+  "suits": "For patient players. You let White take space, build a solid wall and then attack the wall White has built.",
+  "moves": [
+    ["Take space in the centre and open the way for the bishop and the queen.", "White is ready to play d2-d4 next."],
+    ["Prepare to meet the pawn in the centre.", "The pawn supports ...d7-d5. The price is that the bishop on c8 is shut in for a while."],
+    ["Take the whole centre.", "White has two pawns side by side, the most space they can get."],
+    ["Attack the pawn at once.", "White has to decide what to do with e4: push, protect or exchange."],
+    ["Push past and gain space.", "The pawn on e5 takes f6 away from your knight, but it also needs protection from now on."],
+    ["Attack the base of the pawn chain.", "The pawn on d4 holds up e5. That is where you hit."],
+    ["Support the base.", "White keeps a pawn on d4 even after an exchange."],
+    ["Develop and press on d4.", "This is the second attacker of the d4 pawn."],
+    ["Develop and protect d4.", "The knight also guards e5."],
+    ["Press on d4 and b2 together.", "The queen makes it hard for White to move the bishop from c1."],
+    ["Prepare to gain space on the queenside.", "White wants b2-b4 to push your pawn away."],
+    ["Bring the knight round to the pressure point.", "f6 is not available, so the knight goes by h6 to f5, where it attacks d4 again."],
+    ["Push the side pawn forward.", "White asks you to decide what happens to c5."],
+    ["Exchange before White closes the position.", "The d4 pawn stays a target."],
+    ["Take back with the pawn.", "White keeps the chain, but the c3 pawn that supported it is gone."],
+    ["Put the knight on its best square.", "Three pieces now attack d4, and White is tied to protecting it."]
+  ],
+  "plans": {
+    "w": ["Protect d4 as often as Black attacks it.", "Use your space on the kingside: that is where your pieces have room.", "Do not exchange everything. In an endgame the chain can become weak."],
+    "b": ["Keep pressing on d4 with every piece you can.", "Bring out your bad bishop by d7 and b5 and exchange it.", "Later break the chain at the front with ...f7-f6."]
+  },
+  "traps": {
+    "d4": { "title": "The d4 pawn that costs the queen", "text": "White leaves d4 with too few guards, it seems. Black takes twice, and then the bishop gives a check from b5. The queen on d4 is lost, because the white queen now sees it.", "fix": "Play the bishop to d7 first. After that there is no check on b5, and the threat on d4 is real." },
+    "ne4": { "title": "The knight with no way back", "text": "White pushes the e-pawn and attacks the knight. If it jumps to e4, White exchanges it, and the black pawn that is left on e4 is cut off and weak.", "fix": "Bring the knight back to d7. From there it supports ...c7-c5, your main plan." }
+  }
+}

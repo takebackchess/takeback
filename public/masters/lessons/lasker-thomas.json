@@ -1,0 +1,17 @@
+{
+  "steps": [
+    {"ch":"opening","to":4,"marks":["f5e4","h5e8"]},
+    {"ch":"opening","to":10,"marks":["c3e4"]},
+    {"ch":"opening","to":11,"marks":["e2e4"],"task":{"hint":["e4"],"tries":[{"move":"e3","line":["O-O"]}]}},
+    {"ch":"build","to":16,"marks":["d1h5"]},
+    {"ch":"build","to":18,"marks":["d3h7"],"lines":[{"at":17,"moves":["Bxe5","dxe5","Nc6"]}]},
+    {"ch":"build","to":20,"marks":["h5h7","d3h7"],"lines":[{"at":19,"moves":["Bxe5"]}]},
+    {"ch":"combination","to":21,"marks":["h5h7"],"task":{"hint":["h7"],"tries":[{"move":"Nxf6+","line":["gxf6"]},{"move":"Ng6","line":["hxg6"]}]}},
+    {"ch":"combination","to":23,"marks":["f6h7","d3h7"],"task":{"hint":["e4","f6"],"tries":[{"move":"Ng5+","line":["Kh6"]},{"move":"Nd6+","line":["Kg8"]}]}},
+    {"ch":"combination","to":25,"marks":["g4h6"],"task":{"hint":["e5","g4"],"tries":[{"move":"Nfg4+","line":["Kh5"]}]}},
+    {"ch":"finish","to":27,"marks":["h4g5"],"task":{"hint":["h2","h4"],"tries":[{"move":"f4+","good":true,"line":["Kh4","g3+","Kh3","Bf1+","Bg2","Nf2#"]}]}},
+    {"ch":"finish","to":30,"marks":["g3f4"]},
+    {"ch":"finish","to":31,"marks":["e2f3"],"task":{"hint":["d3","e2"],"tries":[{"move":"O-O","good":true,"line":["gxf6","Nh2#"]},{"move":"Kf1","good":true,"line":["gxf6","Nh2#"]},{"move":"Nh2+","line":["Kg2"]}]}},
+    {"ch":"finish","to":35,"marks":["a1g1"],"task":{"hint":["e1","a1"],"tries":[{"move":"O-O-O#","good":true,"line":[]}]}}
+  ]
+}

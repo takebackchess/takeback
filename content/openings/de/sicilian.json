@@ -1,0 +1,30 @@
+{
+  "name": "Sizilianische Verteidigung",
+  "suits": "Für alle, die mit Schwarz gewinnen wollen und scharfes Spiel nicht scheuen. Sie verlangt etwas mehr Vorsicht als 1...e5.",
+  "moves": [
+    ["Nimm Raum im Zentrum und öffne dem Läufer und der Dame den Weg.", "Als Nächstes möchte Weiß d2-d4 spielen und das ganze Zentrum nehmen."],
+    ["Kontrolliere das Zentrum von der Seite.", "Der Bauer bewacht d4. Geht Weiß dorthin, tauschst du einen Flügelbauern gegen einen Mittelbauern."],
+    ["Entwickle und bereite den Vorstoß im Zentrum vor.", "Der Springer stützt d2-d4."],
+    ["Bewach e5 und befreie den Läufer.", "Kommt dein Springer nach f6, kann der weiße e-Bauer ihn nicht mehr so leicht vertreiben."],
+    ["Öffne das Zentrum.", "Weiß will schnelle Entwicklung und offene Linien."],
+    ["Tausch den Flügelbauern gegen einen Mittelbauern.", "Jetzt hast du zwei Mittelbauern gegen einen. Darum geht es im Sizilianer."],
+    ["Schlag mit dem Springer zurück.", "Der Springer steht gut im Zentrum, und Weiß ist in der Entwicklung voraus."],
+    ["Entwickle und greif den Bauern an.", "Weiß muss e4 decken und verstellt dabei den c-Bauern."],
+    ["Deck den Bauern mit einem Entwicklungszug.", "Der Springer schützt e4 und schaut auf d5."],
+    ["Mach dem Läufer Platz auf der langen Diagonale.", "Das ist die Drachenvariante: Von g7 schaut der Läufer über das ganze Brett."],
+    ["Entwickle ruhig und bereite die Rochade vor.", "Eine ruhige Antwort. Schärfer ist die lange Rochade mit Angriff durch den h-Bauern."],
+    ["Stell den Läufer auf die lange Diagonale.", "Er schaut auf d4 und weiter nach b2, und Schwarz kann rochieren."],
+    ["Bring den König in Sicherheit.", "Weiß ist fast fertig entwickelt."],
+    ["Rochiere ebenfalls.", "Der Läufer auf g7 schützt auch deinen König, tausch ihn also nicht leichtfertig."],
+    ["Stütz den Springer im Zentrum.", "Der Läufer deckt d4, wo dein Läufer und bald auch dein Springer drücken."],
+    ["Entwickle und drück auf den Springer im Zentrum.", "Alle deine Figuren arbeiten gegen d4 und den Damenflügel."]
+  ],
+  "plans": {
+    "w": ["Nutz deinen Raum: Spiel f2-f4 und such f4-f5 oder e4-e5.", "Stell einen Springer nach d5, wenn er schwer zu tauschen ist.", "Tausch den Läufer auf g7, wenn du den König angreifst."],
+    "b": ["Stell einen Turm auf die halboffene c-Linie und einen Springer nach c4.", "Rück am Damenflügel vor, mit ...a7-a6 und ...b7-b5.", "Warte auf den richtigen Moment für ...d6-d5. Geht der Zug, ist deine Eröffnung gelungen."]
+  },
+  "traps": {
+    "ng4": { "title": "Der Springerzug, der eine Figur kostet", "text": "Der Springer geht nach g4, um den Läufer auf e3 anzugreifen. Weiß gibt zuerst Schach auf b5. Schwarz stellt den Läufer dazwischen, aber der ist nun an den König gefesselt und deckt g4 nicht mehr. Die weiße Dame nimmt den Springer.", "fix": "Frag dich vor dem Sprung nach g4, ob Weiß ein Schach auf b5 hat. Stell zuerst den Läufer nach g7." },
+    "e5": { "title": "Zu früh vorgestoßen", "text": "Weiß greift den Springer mit dem e-Bauern an, aber Schwarz nimmt den Bauern einfach, und nun ist der weiße Springer auf d4 angegriffen. Er muss ziehen, der Bauer ist weg, und nach dem Damentausch kann der weiße König nicht mehr rochieren.", "fix": "Deck mit Weiß e4 durch den Springer nach c3. Mit Schwarz lauf nicht gleich mit dem Springer weg, sondern prüf erst das Schlagen." }
+  }
+}

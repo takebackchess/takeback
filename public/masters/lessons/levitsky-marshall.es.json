@@ -1,0 +1,67 @@
+{
+ "steps": [
+  "Es la Defensa Francesa. Las negras reciben el centro blanco con peones en e6 y d5 y lo golpean enseguida por el lado con un peón en c5.",
+  "Desaparece una pareja de peones y se abren líneas. Los dos bandos sacan caballos y alfiles y preparan el enroque. Al peón negro de d5 pronto le faltarán vecinos que puedan defenderlo.",
+  "Las blancas toman en c5 y ponen un caballo en d4 delante del peón aislado. Es el plan normal contra un peón así: bloquearlo y luego atacarlo. A cambio, las piezas negras están libres y activas.",
+  "Las blancas cambian en e6, y el peón que recaptura abre la columna f para la torre negra. Recuerda esa columna. El alfil blanco va a h3 y presiona e6, y las negras defienden con la dama en d6 y una torre en e8.",
+  "Las blancas dan un alfil por el caballo de f6, y una torre negra llega a la columna abierta. La dama y el alfil presionan juntos el caballo de c3.",
+  "Las negras toman en c3 y ganan un peón. Tiene un precio: la dama negra deja solo el peón de d5. Un módulo prefiere la tranquila 18... Na5. Las blancas quieren aprovechar la columna e: nadie defiende la torre negra de e8.",
+  {
+   "ask": "Las blancas tomaron en d5 con la torre. Parece gratis, pero capturarla abre la columna e. ¿Qué juegas en su lugar?",
+   "hint": "Lleva el caballo al centro atacando a la dama.",
+   "right": "El caballo ataca a la dama y se acerca al rey blanco. Desde d4 puede saltar a e2 y f3, y las dos jugadas dan jaque. La torre de d5 también sigue atacada.",
+   "tries": [
+    "Es la trampa. El peón de e6 cerraba la columna e: 19... exd5 20. Qxe8+ Rf8 21. Be6+ Kh8 22. Qxf8# es mate.",
+    "Desafías a la torre, pero el peón de e6 cae con jaque: 20. Bxe6+."
+   ]
+  },
+  {
+   "ask": "La dama blanca ataca la torre de e8. ¿Cómo la salvas y refuerzas el ataque con la misma jugada?",
+   "hint": "Pon las dos torres en la columna f abierta.",
+   "right": "Ahora las torres se defienden entre sí y miran juntas a f2. La torre suelta de e8 era la única baza de las blancas. La dama blanca debía ir a 20. Qe4, donde mantiene el equilibrio.",
+   "tries": [
+    "Todavía no se puede. La torre de e8 no tiene defensa: 20... exd5 21. Qxe8+.",
+    "Un peón, pero pierdes una torre: 21. Qxe8+. Mira primero qué ataca la dama de h5."
+   ]
+  },
+  {
+   "ask": "La dama y el alfil blancos están juntos en la columna h. ¿Qué jugada de torre lo aprovecha?",
+   "hint": "Mueve de lado la torre delantera y ataca a la dama.",
+   "right": "La torre ataca a la dama, y detrás está el alfil de h3. La dama tiene que dejar la columna, y entonces cae el alfil.",
+   "tries": [
+    "Esto también es muy fuerte. Las blancas no pueden recapturar: 22. Rxf2 Qe1+ 23. Rf1 Qxf1# es mate. En la partida, Marshall fue antes a por la dama.",
+    "El alfil de h3 controla esa casilla: 22. Bxf5."
+   ]
+  },
+  {
+   "ask": "La dama fue a g5. Un peón defiende el alfil de h3. ¿Puedes capturarlo de todos modos?",
+   "hint": "Si el peón de g recaptura, ¿qué casilla se abre para tu caballo?",
+   "right": "Sí. Si el peón captura, deja de defender f3: 23. gxh3 Nf3+ ataca a la vez al rey y a la dama de g5. Así que las negras han ganado un alfil.",
+   "tries": [
+    "También gana: tras 23. Qe3 llega 23... Nf3+ y tu dama ataca la torre de e5. La jugada de la partida es más sencilla.",
+    "Ganas un peón, pero el alfil se escapa con 23. Bg4. Toma lo más valioso."
+   ]
+  },
+  {
+   "ask": "La torre blanca ataca tu dama. Una retirada tranquila también gana, pero hay una jugada famosa que acaba la partida en el acto. ¿Adónde va la dama?",
+   "hint": "Amenaza mate en h2 desde una casilla donde tres piezas blancas puedan tomar la dama.",
+   "right": "La dama amenaza mate en h2 y se puede capturar de tres maneras. 24. hxg3 Ne2# es mate. 24. fxg3 Ne2+ 25. Kh1 Rxf1# es mate. Lo mejor es 24. Qxg3 Ne2+ 25. Kh1 Nxg3+, pero entonces las negras tienen una pieza de más. Las blancas se rindieron. Un módulo considera casi igual de buenas algunas retiradas tranquilas, pero ninguna termina así la partida.",
+   "tries": [
+    "Ganas una torre, pero tras 24. Qxc5 te quedas sin dama, y los jaques de caballo en e2 y g3 solo dan tablas.",
+    "El peón de g2 aún defiende f3: 24. gxf3. El caballo tiene una casilla mejor.",
+    "El jaque de caballo correcto, una jugada antes de tiempo. Tras 24. Kh1 tu dama sigue atacada."
+   ]
+  }
+ ],
+ "takeaways": [
+  "Antes de tomar una pieza gratis, mira qué línea abre tu jugada.",
+  "Conecta tus torres para que ninguna cuelgue cuando empiece la táctica.",
+  "Una pieza atacada también puede avanzar. Calcula cada captura hasta el final antes de descartar una jugada."
+ ],
+ "notes": {
+  "38": "La torre de d5 es una trampa. En su lugar, el caballo ataca a la dama.",
+  "40": "Las dos torres están en la columna f y se defienden entre sí.",
+  "44": "Si captura el peón de g, el caballo ataca desde f3 al rey y a la dama.",
+  "46": "Tres formas de tomar la dama: dos permiten mate y la tercera pierde una pieza."
+ }
+}

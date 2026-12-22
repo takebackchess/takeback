@@ -1,0 +1,7 @@
+{
+  "centre": { "line": "", "accept": ["e4", "d4"], "marks": "d4d4,e4e4,d5d5,e5e5" },
+  "develop": { "line": "e4 e5", "accept": ["Nf3", "Nc3", "Bc4"], "marks": "g1f3,f1c4" },
+  "once": { "line": "e4 e5 Nf3 Nc6", "accept": ["Bc4", "Bb5", "Nc3"], "marks": "f1f1,b1b1" },
+  "castle": { "line": "e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6", "accept": ["O-O"], "marks": "e1g1,h1f1" },
+  "rooks": { "line": "e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6 Nc3 O-O Be3 Bxe3 fxe3 Bg4", "accept": ["Qd2", "Qe2"], "marks": "a1f1" }
+}

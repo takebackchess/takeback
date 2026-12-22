@@ -1,0 +1,33 @@
+{
+  "name": "Schottische Partie",
+  "suits": "Für alle, die früh ein offenes Brett wollen. Die Figuren treffen sofort aufeinander: weniger auswendig lernen, mehr hinschauen.",
+  "moves": [
+    ["Nimm Raum im Zentrum und öffne dem Läufer und der Dame den Weg.", "Der Bauer kontrolliert d5 und f5."],
+    ["Antworte im Zentrum mit demselben Anspruch.", "Schwarz nimmt sich einen gleichen Anteil am Zentrum."],
+    ["Entwickle einen Springer und greif einen Bauern an.", "Der Springer trifft e5."],
+    ["Deck den Bauern mit einem Entwicklungszug.", "Der Springer schützt e5."],
+    ["Öffne sofort das Zentrum.", "Weiß greift e5 ein zweites Mal an und öffnet Linien für beide Läufer."],
+    ["Schlag den Bauern.", "Hält Schwarz e5 mit anderen Zügen, wird die Stellung eng. Deshalb wird meist geschlagen."],
+    ["Schlag mit dem Springer zurück.", "Der Springer steht gut im Zentrum, und Weiß hat mehr Raum."],
+    ["Entwickle und greif den Mittelbauern an.", "Der Springer trifft e4, das noch ungedeckt ist."],
+    ["Deck den Bauern mit einem Entwicklungszug.", "Der Springer schützt e4 und kommt ins Spiel."],
+    ["Fessle den Springer, der den Bauern deckt.", "Der Springer auf c3 kann nicht mehr ziehen, also ist e4 wieder in Gefahr."],
+    ["Tausch zuerst die Springer.", "Sobald etwas die Dame verstellt, hinge der Springer auf d4. Der Tausch löst das Problem."],
+    ["Schlag zum Zentrum hin zurück.", "Der Bauer auf c6 stützt ...d7-d5."],
+    ["Deck den Bauern und bereite die Rochade vor.", "Der Läufer schützt e4. Das ging erst nach dem Tausch auf c6."],
+    ["Schlag im Zentrum zurück.", "Schwarz öffnet die Stellung, bevor Weiß fertig ist."],
+    ["Tausch den Bauern.", "Weiß will sich nicht mit ...d5xe4 oder ...d5-d4 zurückdrängen lassen."],
+    ["Schlag mit dem c-Bauern zurück.", "Schwarz hat wieder einen starken Bauern im Zentrum."],
+    ["Bring den König in Sicherheit.", "Die e-Linie ist offen, der König darf nicht in der Mitte bleiben."],
+    ["Rochiere ebenfalls.", "Beide Seiten sind entwickelt, die Stellung ist etwa ausgeglichen."]
+  ],
+  "plans": {
+    "w": ["Stell den Läufer nach g5 und fessle den Springer auf f6.", "Greif die schwarzen Mittelbauern mit den Figuren an, später auch mit c2-c4.", "Nutz die offenen Linien für deine Türme: e1 ist ein gutes erstes Feld."],
+    "b": ["Stütz den Bauern d5 mit ...c7-c6.", "Spiel aktiv: Der Turm gehört nach e8, der Läufer kann nach g4.", "Tausch auf c3 nur, wenn es den weißen Bauern wirklich schadet."]
+  },
+  "traps": {
+    "blocked": { "title": "Der Läufer verstellt die Dame", "text": "Die Dame auf d1 deckt den Springer auf d4. Stellst du den Läufer sofort nach d3, steht er im Weg, und Schwarz nimmt einfach den Springer.", "fix": "Tausch zuerst die Springer auf c6, dann stell den Läufer nach d3." },
+    "f2": { "title": "Ein Springer, der die Partie kostet", "text": "Du schlägst den Springer auf c6, aber Schwarz schlägt nicht zurück. Die Dame geht nach f6 und droht Matt auf f2. Rettest du deinen Springer, ist es vorbei.", "fix": "Schau zuerst auf die Drohung und zähl dann die Figuren. Deck f2 mit der Dame von d2 oder f3 aus. Schwarz holt den Springer zurück, und die Partie geht weiter." },
+    "dark": { "title": "Löcher beim König", "text": "Schwarz zieht den g-Bauern, aber der Läufer auf g7 kann die schwarzen Felder nicht halten. Weiß gibt sogar die Dame: Springer und Läufer setzen allein matt.", "fix": "Spiel mit Schwarz hier kein ...g7-g6, wenn der Springer auf e7 steht. Tausch die Springer auf d4 oder spiel ...d7-d6." }
+  }
+}

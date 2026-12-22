@@ -1,0 +1,30 @@
+{
+  "name": "Defensa siciliana",
+  "suits": "Para quien quiere ganar con negras y no teme el juego agudo. Pide un poco más de cuidado que 1...e5.",
+  "moves": [
+    ["Gana espacio en el centro y abre paso al alfil y a la dama.", "Las blancas querrían jugar d2-d4 enseguida y quedarse con todo el centro."],
+    ["Controla el centro desde el lado.", "El peón vigila d4. Si las blancas avanzan ahí, cambias un peón lateral por uno central."],
+    ["Desarrolla y prepara el avance central.", "El caballo apoya d2-d4."],
+    ["Vigila e5 y libera el alfil.", "Cuando tu caballo llegue a f6, el peón e blanco ya no podrá echarlo tan fácilmente."],
+    ["Abre el centro.", "Las blancas quieren desarrollo rápido y líneas abiertas."],
+    ["Cambia el peón lateral por uno central.", "Ahora tienes dos peones centrales contra uno. De eso trata la siciliana."],
+    ["Retoma con el caballo.", "El caballo está bien en el centro y las blancas van por delante en desarrollo."],
+    ["Desarrolla y ataca el peón.", "Las blancas tienen que defender e4, y con eso tapan su peón c."],
+    ["Defiende el peón con una jugada de desarrollo.", "El caballo protege e4 y mira a d5."],
+    ["Haz sitio al alfil en la gran diagonal.", "Es la variante del dragón: desde g7 el alfil mira por todo el tablero."],
+    ["Desarrolla con calma y prepara el enroque.", "Una respuesta tranquila. Lo más agudo es enrocar al otro lado y atacar con el peón h."],
+    ["Pon el alfil en la gran diagonal.", "Mira a d4 y más allá, a b2, y las negras pueden enrocar."],
+    ["Pon el rey a salvo.", "Las blancas casi han terminado su desarrollo."],
+    ["Enroca también.", "El alfil de g7 también protege a tu rey, así que no lo cambies a la ligera."],
+    ["Apoya el caballo del centro.", "El alfil defiende d4, donde presionan tu alfil y pronto tu caballo."],
+    ["Desarrolla y presiona el caballo central.", "Todas tus piezas trabajan contra d4 y el flanco de dama."]
+  ],
+  "plans": {
+    "w": ["Usa tu espacio: juega f2-f4 y busca f4-f5 o e4-e5.", "Pon un caballo en d5 cuando sea difícil cambiarlo.", "Cambia el alfil de g7 si atacas al rey."],
+    "b": ["Pon una torre en la columna c semiabierta y un caballo en c4.", "Avanza los peones del flanco de dama con ...a7-a6 y ...b7-b5.", "Espera el momento de ...d6-d5. Si funciona, la apertura ha sido un éxito."]
+  },
+  "traps": {
+    "ng4": { "title": "El salto que pierde una pieza", "text": "El caballo va a g4 para atacar el alfil de e3. Las blancas dan primero jaque en b5. Las negras tapan con el alfil, pero ahora está clavado contra el rey y no defiende g4. La dama blanca se lleva el caballo.", "fix": "Antes de saltar a g4, pregúntate si las blancas tienen jaque en b5. Lleva primero el alfil a g7." },
+    "e5": { "title": "Avanzar demasiado pronto", "text": "Las blancas atacan el caballo con el peón e, pero las negras simplemente lo toman, y ahora el atacado es el caballo blanco de d4. Tiene que moverse, el peón se ha perdido y, tras el cambio de damas, el rey blanco no puede enrocar.", "fix": "Con blancas, defiende e4 con el caballo a c3. Con negras, no huyas con el caballo antes de mirar la captura." }
+  }
+}

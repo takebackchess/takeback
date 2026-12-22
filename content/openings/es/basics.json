@@ -1,0 +1,41 @@
+{
+  "name": "Cómo jugar cualquier apertura",
+  "suits": "Cinco ideas que valen en todas las partidas, cada una con una jugada en el tablero. Empieza por aquí; las aperturas con nombre vienen después.",
+  "steps": {
+    "centre": {
+      "title": "Pon un peón en el centro",
+      "text": "Las cuatro casillas rodeadas son el centro. Desde ahí una pieza llega a los dos flancos, y un peón en el centro mantiene lejos a las piezas rivales.",
+      "ask": "Pon uno de los dos peones centrales blancos en una casilla rodeada.",
+      "good": "Ahora el peón controla dos casillas del campo negro y ha abierto el camino a un alfil o a la dama.",
+      "hint": "Avanza dos casillas el peón de rey o el de dama."
+    },
+    "develop": {
+      "title": "Saca tus piezas",
+      "text": "Una pieza en su casilla inicial no hace nada. Primero salen los caballos y los alfiles, hacia el centro. La dama espera: si sale pronto, la persiguen.",
+      "ask": "Saca un caballo o el alfil.",
+      "good": "Una pieza más en juego. Mejor aún si la jugada ataca algo: el caballo de f3 mira al peón de e5.",
+      "hint": "Las flechas muestran dos buenas jugadas."
+    },
+    "once": {
+      "title": "Cada jugada, una pieza nueva",
+      "text": "El caballo de f3 ya está bien colocado. Si lo mueves otra vez, regalas un tiempo a las negras. En las diez primeras jugadas intenta mover cada pieza una sola vez, salvo que ganes algo o tengas que salvar algo.",
+      "ask": "Mueve una pieza que siga en su casilla inicial.",
+      "good": "Ya ha salido una segunda pieza, y el caballo conserva su buena casilla de f3.",
+      "hint": "El alfil de f1 y el caballo de b1 todavía no se han movido."
+    },
+    "castle": {
+      "title": "Enroca pronto",
+      "text": "Las líneas se abren en el centro, así que es mal sitio para el rey. El enroque lo pone a salvo y mete una torre en juego, todo en una jugada.",
+      "ask": "Enroca: mueve el rey dos casillas hacia la torre.",
+      "good": "El rey está detrás de tres peones, y la torre ya está más cerca del centro.",
+      "hint": "Mueve el rey de e1 a g1. La torre salta sola al otro lado."
+    },
+    "rooks": {
+      "title": "Conecta las torres",
+      "text": "Cuando entre tus torres solo queda la dama, la apertura casi ha terminado. Súbela una casilla: las torres se defenderán entre sí y podrán ocupar cualquier columna abierta.",
+      "ask": "Saca la dama de la primera fila, una casilla hacia delante.",
+      "good": "Ya no hay nada entre las torres. La apertura ha terminado, y ahora puedes hacer un plan.",
+      "hint": "La dama puede ir a d2 o a e2."
+    }
+  }
+}

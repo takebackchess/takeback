@@ -1,0 +1,30 @@
+{
+  "name": "Slav Defence",
+  "suits": "A solid answer to the Queen's Gambit. You hold the centre and still get your bishop out.",
+  "moves": [
+    ["Take the centre with the queen's pawn.", "The queen protects it from the start."],
+    ["Stop the second pawn from joining it.", "Black controls e4."],
+    ["Attack the centre pawn from the side.", "White wants you to give up d5."],
+    ["Support the centre without shutting in the bishop.", "If White takes on d5, you take back with a pawn. The bishop on c8 stays free."],
+    ["Develop towards the centre.", "The knight looks at e5."],
+    ["Develop and protect d5.", "The knight also controls e4."],
+    ["Develop and press on d5.", "White attacks d5 a second time."],
+    ["Take the side pawn now.", "White needs time to win it back, and you use that time to bring out the bishop."],
+    ["Stop Black from keeping the pawn.", "Without this move ...b7-b5 would protect c4."],
+    ["Bring the bishop out before the door closes.", "It controls e4, the square White wants."],
+    ["Open the way to the c4 pawn.", "The bishop on f1 can now take it."],
+    ["Close the wall behind the bishop.", "With the bishop outside, this move costs nothing."],
+    ["Win the pawn back.", "Material is level, and White is ready to castle."],
+    ["Pin the knight that fights for e4.", "Since the a-pawn has moved, no pawn can chase the bishop easily."],
+    ["Bring the king to safety.", "White is ready for the middlegame."],
+    ["Castle as well.", "Black has no weak points and all the pieces have a way out."]
+  ],
+  "plans": {
+    "w": ["Prepare e3-e4 with the queen on e2 or a rook on e1.", "Use your extra space in the centre.", "Watch the b4 square: you can no longer guard it with a pawn."],
+    "b": ["Keep control of e4 with the bishop and the knights.", "Bring the knight from b8 to d7.", "Free yourself with ...c6-c5 or ...e6-e5 when the pieces are ready."]
+  },
+  "traps": {
+    "b5": { "title": "The pawn you cannot keep", "text": "Black tries to protect c4 with the b-pawn. White exchanges on b5 and takes with the knight, because the pawn that should take back is gone.", "fix": "Do not hold on to c4. Bring the bishop to f5 while White spends time winning the pawn back." },
+    "early": { "title": "The bishop comes out one move too soon", "text": "The bishop has left c8, so nothing guards b7. White exchanges on d5 and brings the queen to b3, where it attacks b7 and d5 together. Black can protect only one of them.", "fix": "Play the knight to f6 first and take on c4. Then the bishop can go to f5 safely." }
+  }
+}

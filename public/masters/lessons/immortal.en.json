@@ -1,0 +1,78 @@
+{
+ "steps": [
+  "This is the King's Gambit. White offers the f-pawn to pull Black's pawn away from the centre and to open the f-file. Engines slightly prefer Black here, but both sides have to find good moves.",
+  "The bishop aims at f7. Black gives a check on h4, and the king steps to f1. White can no longer castle, but the black queen is out early and can be chased. That is what this game turns on.",
+  "Black gives a pawn with 4... b5 to pull the bishop away from f7. The knight on f3 attacks the queen, and she steps to h6, where she still protects the pawn on f4.",
+  "Black's knight on h5 is ready to jump to g3 with check. White moves the knight to h4 and the black queen answers with a double attack: she looks at the knight on h4 and at the bishop on b5. The calmer 8. Rg1 was better for White.",
+  "The knight lands on f5 and stays there. Black attacks the bishop with a pawn, and White lets it go: 11. Rg1 guards the pawn on g4 instead. Black should have hit back with 11... h5. By taking the bishop he gives White time to go after the queen.",
+  {
+   "ask": "You are a bishop down, but the black queen on g5 has very few safe squares. How do you gain time?",
+   "hint": "Attack the queen with the pawn on h2.",
+   "right": "The pawn attacks the queen, and g6 is her only safe square. Every move Black spends on the queen is a move his other pieces don't get.",
+   "tries": [
+    "Developing is usually good, but it gives Black the time he needs. After 12... h5 he breaks up your pawns, and you are a bishop down.",
+    "The queen will be good on f3, but not yet. Black answers 12... h5 and gets room. First take squares away from his queen."
+   ]
+  },
+  {
+   "ask": "The queen went to g6. Keep going: which move doesn't let Black breathe?",
+   "hint": "The same pawn can attack her again.",
+   "right": "The queen has to move again. She goes back to g5, right into the middle of White's pieces. Giving a knight with 13... Nxh5 was the other way out.",
+   "tries": [
+    "Now Black gets in 13... h5 himself, and the hunt is over.",
+    "Too slow: 13... h5 attacks your pawns and gives the queen air."
+   ]
+  },
+  {
+   "ask": "The queen on g5 is almost trapped. You would like to take on f4 with the bishop. How do you prepare it?",
+   "hint": "Bring your queen to f3. What does she protect from there?",
+   "right": "The queen supports f4, so now the bishop really threatens to take there, and the black queen would have no way out.",
+   "tries": [
+    "The right target, but the bishop has no support yet. After 14... Qxf4+ the queen takes it with check and escapes.",
+    "The pawn runs past the queen instead of helping to catch her. After 14... g6 it is your knight on f5 that is attacked."
+   ]
+  },
+  "Black puts the knight back on g8 to free a path for the queen. Look at the result: White has the queen, both knights and the bishop in play. Black has the queen and one bishop, which attacks the rook on g1.",
+  "White ignores the attack on the rook and puts the second knight in the centre, where it eyes c7. The black queen takes on b2 and now attacks the other rook as well. An engine finds 17. d4 even stronger, because it shuts out the bishop first.",
+  "The most famous move of the game: White offers both rooks. It is beautiful, but not the best. 18. d4 kept a clear advantage, and after 18... Qxa1+ 19. Ke2 Qb2 the game would have been about level. Black takes the other rook, and now White is winning again.",
+  "The pawn goes to e5 and cuts the black queen off from the defence of g7. She takes the second rook, but she is far from her king now. The knight goes to a6 to guard c7. 20... Ba6 would have held out longer, though White is better there too.",
+  {
+   "ask": "You are two rooks and a bishop down, but four of your pieces are close to the king. There is a mate in three. Start it.",
+   "hint": "The pawn on e5 has cut the queen off from g7. Which knight can use that?",
+   "right": "The knight gives check and takes the last useful pawn next to the king. Black can only go to d8: the bishop on d6 and the knight on d5 cover everything else.",
+   "tries": [
+    "That knight is needed on d5, where it guards e7. After 21... Kd8 there is no mate, and you are two rooks down.",
+    "It takes d8 from the king, but it is not check. Black gets a free move, for example 21... Bc5, and covers e7."
+   ]
+  },
+  {
+   "ask": "The bishop would give mate on e7, but the knight on g8 guards that square. What can you do about it?",
+   "hint": "Give your queen on a square where the knight has to take her.",
+   "right": "White gives the queen as well. The knight has to take her, and then nobody guards e7.",
+   "tries": [
+    "This wins too: mate follows soon, for example after 22... b4 23. Qf8#. There is a shorter and more famous way.",
+    "The right square, but it is guarded. After 22... Nxe7 the attack runs out. That knight has to leave g8 first."
+   ]
+  },
+  {
+   "ask": "The knight has left g8. Finish the game.",
+   "hint": "The square e7 is free for your bishop now.",
+   "right": "Mate by three light pieces: a bishop and two knights. White has given a bishop, both rooks and the queen. Black still has almost his whole army, but the queen was too far away, and the others hardly got into the game.",
+   "tries": [
+    "Taking back feels natural, but the mate is gone and Black has a free move such as 23... Qxa2. Look for mate in one."
+   ]
+  }
+ ],
+ "takeaways": [
+  "Don't bring the queen out too early. Every time she is attacked, you lose a move.",
+  "Before you take something, ask what the piece that takes stops doing.",
+  "Count the pieces near the king, not the pieces on the board."
+ ],
+ "notes": {
+  "21": "White lets the bishop go and guards g4. The black queen is short of squares.",
+  "35": "White offers both rooks. Beautiful, but 18. d4 was stronger.",
+  "37": "The pawn cuts the black queen off from g7.",
+  "43": "The queen pulls the knight away from e7.",
+  "45": "Mate by a bishop and two knights."
+ }
+}

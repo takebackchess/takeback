@@ -1,0 +1,42 @@
+'use client';
+
+import { useEffect, useId, useRef, type ReactNode } from 'react';
+
+type Props = {
+  verdict: ReactNode;
+  /** on the verdict line */
+  verdictTestid?: string;
+  /** on the ruled block */
+  testid?: string;
+  /** the verdict's colour, if any */
+  tone?: string;
+  /** the figures and detail under the verdict, inside the rules */
+  children?: ReactNode;
+  /** one primary next action first, then a quiet way back */
+  actions?: ReactNode;
+  className?: string;
+  /** false keeps the page where it is (a streak's board stays put under its miss) */
+  scroll?: boolean;
+};
+
+/** Every result after a drill or run has this shape (D13): the verdict line, its figures between two ink rules, then
+ *  the actions. Once up, the block takes focus (a group named by the verdict, so a screen reader says the verdict) and
+ *  the result scrolls into view below the sticky nav, without smooth scrolling, so reduced motion holds. */
+export default function ResultBlock({ verdict, verdictTestid, testid, tone = '', children, actions, className = '', scroll = true }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const block = useRef<HTMLDivElement>(null);
+  const id = useId();
+  useEffect(() => {
+    block.current?.focus({ preventScroll: true });
+    if (scroll) box.current?.scrollIntoView({ block: 'nearest' });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, as it comes up
+  return (
+    <div ref={box} className={`scroll-mt-16 scroll-mb-4 space-y-4 ${className}`}>
+      <div ref={block} tabIndex={-1} role="group" aria-labelledby={id} data-testid={testid} className="space-y-2 border-y-[1.5px] border-ink py-4 outline-none">
+        <p id={id} data-testid={verdictTestid} className={`text-title font-semibold tabular-nums ${tone}`}>{verdict}</p>
+        {children}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-x-5 gap-y-3">{actions}</div>}
+    </div>
+  );
+}

@@ -1,0 +1,31 @@
+{
+  "name": "Ruy Lopez",
+  "suits": "For players who like slow pressure. It has more to learn than the Italian Game, but the same plans serve you for years.",
+  "moves": [
+    ["Take space in the centre and open the way for the bishop and the queen.", "The pawn controls d5 and f5."],
+    ["Answer in the centre with the same claim.", "Black keeps an equal share of the centre."],
+    ["Bring out a knight and attack a pawn.", "The knight hits e5 and White gets closer to castling."],
+    ["Defend the pawn with a developing move.", "The knight on c6 is now the guard of e5."],
+    ["Put pressure on the knight that guards the pawn.", "White does not win the pawn yet, but Black now has to think about that knight all the time."],
+    ["Ask the bishop what it wants.", "The pawn attacks the bishop and prepares ...b7-b5, which can push it away."],
+    ["Step back and keep looking at the knight.", "On a4 the bishop still presses on c6."],
+    ["Develop and attack a centre pawn.", "The knight hits e4, and Black gets ready to castle."],
+    ["Bring the king to safety first.", "White can leave e4 for a moment: if Black takes it, White wins the pawn back with active play."],
+    ["Get ready to castle.", "The bishop leaves the back rank and covers the king's file."],
+    ["Protect the centre pawn with the rook.", "Now that e4 is safe, White really threatens to exchange on c6 and take on e5."],
+    ["Push the bishop away and end the threat.", "The bishop can no longer take on c6."],
+    ["Move the bishop to its best diagonal.", "From b3 it looks at f7."],
+    ["Protect the centre and free the last bishop.", "The e5 pawn has a pawn behind it and the knight on c6 is free again."],
+    ["Prepare to push the second centre pawn.", "White wants d2-d4, and the bishop gets c2 as a safe square."],
+    ["Bring the king to safety.", "Both sides are ready for the middlegame."]
+  ],
+  "plans": {
+    "w": ["Play h2-h3 to keep Black's bishop away from g4, then push d2-d4.", "Bring the knight from b1 by d2 and f1 to g3 or e3.", "Keep the light-squared bishop. It is your best attacker."],
+    "b": ["Hold the e5 pawn and do not hurry to exchange it.", "Gain space on the queenside with ...c7-c5, often after the knight goes to a5.", "Place the other bishop on b7, where it attacks e4."]
+  },
+  "traps": {
+    "noah": { "title": "The trapped bishop", "text": "White takes back on d4 with the queen. Black's pawns gain time on the queen, and then ...c5-c4 locks the bishop in on b3. It has no square left.", "fix": "When Black has pawns on a6 and b5, check that your bishop on b3 still has a way out. Here, do not take back on d4 with the queen." },
+    "pawn": { "title": "The e5 pawn is not free yet", "text": "White exchanges on c6 and takes on e5. It looks like a pawn, but the queen on d4 attacks the knight and the e4 pawn together, and Black wins the pawn back.", "fix": "After the exchange on c6, castle first. Once your king is safe and the e-file is yours, e5 is a real target." },
+    "early": { "title": "Castling one move too early", "text": "Now that the rook protects e4, the threat on e5 is real. White exchanges on c6 and wins the pawn. If the queen then takes on e4, the rook takes the queen.", "fix": "As Black, play ...b7-b5 before you castle. It ends the threat." }
+  }
+}

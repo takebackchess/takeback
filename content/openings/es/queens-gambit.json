@@ -1,0 +1,29 @@
+{
+  "name": "Gambito de dama",
+  "suits": "Para quien prefiere un centro firme y un plan claro. Ofreces un peón lateral a cambio del centro, y casi siempre puedes recuperarlo.",
+  "moves": [
+    ["Ocupa el centro con el peón de dama.", "La dama lo defiende desde el principio, así que cuesta atacarlo."],
+    ["Impide que el segundo peón se ponga a su lado.", "Las negras controlan e4, y las blancas no pueden jugar e2-e4 sin más."],
+    ["Ataca el peón central desde el lado.", "Si las negras toman, el centro es tuyo. Si no, d5 sigue bajo presión."],
+    ["Apoya el peón central.", "Las negras sostienen d5 con un peón. El precio: el alfil de c8 queda encerrado."],
+    ["Desarrolla y presiona el centro.", "El caballo ataca d5 por segunda vez."],
+    ["Desarrolla y defiende el centro.", "El caballo protege d5 y acerca el enroque."],
+    ["Clava el caballo que defiende el centro.", "El alfil sale antes de que e2-e3 lo encierre, y el caballo de f6 tiene menos libertad."],
+    ["Rompe la clavada.", "El alfil se coloca entre la dama y el caballo, y las negras pueden enrocar."],
+    ["Apoya el centro y libera el otro alfil.", "Si las negras toman en c4, el alfil ya puede retomar."],
+    ["Pon el rey a salvo.", "Las negras están listas para luchar por el centro."],
+    ["Desarrolla el último caballo.", "Mira a e5, una buena casilla para más adelante."],
+    ["Obliga al alfil a decidir.", "Tiene que cambiarse en f6 o retirarse, y el rey negro gana una casilla de escape."],
+    ["Mantén la clavada.", "Las blancas no quieren dar el alfil por el caballo sin necesidad."],
+    ["Busca una nueva diagonal para el alfil.", "El alfil de c8 va a b7, donde el peón de e6 ya no lo tapa."]
+  ],
+  "plans": {
+    "w": ["Cambia en d5 en buen momento y pon una torre en la columna c.", "Lleva el alfil a d3 o e2 y enroca.", "Presiona en el flanco de dama o usa la casilla e5 para un caballo."],
+    "b": ["Pon el alfil en b7 y el caballo en d7.", "Libera tu juego con ...c7-c5 cuando las piezas estén listas.", "Cambia un par de piezas menores. Con menos espacio, eso te ayuda."]
+  },
+  "traps": {
+    "greedy": { "title": "Aferrarse al peón de más", "text": "Las negras toman en c4 y quieren conservar el peón con ...b7-b5. El peón a rompe la cadena, y la dama en f3 ataca la torre de a8. Las negras pierden una pieza.", "fix": "Con negras, suelta el peón de c4 y desarróllate. Con blancas, calma: después de e2-e3 el alfil lo recupera." },
+    "elephant": { "title": "El caballo clavado que toma", "text": "El caballo de f6 parece clavado, así que d5 parece gratis. Las negras toman igualmente y entregan la dama, porque el jaque en b4 la recupera. Al final las negras tienen una pieza de más.", "fix": "Antes de aprovechar una clavada, busca los jaques. Juega primero e2-e3 y el jaque en b4 no hará daño." },
+    "centre": { "title": "Defender con el caballo y no con un peón", "text": "Si las negras defienden d5 con el caballo y retoman con él, no queda ningún peón negro en el centro. Las blancas ganan tiempo atacando el caballo y se desarrollan con libertad.", "fix": "Con negras, apoya d5 con un peón, en e6 o en c6." }
+  }
+}

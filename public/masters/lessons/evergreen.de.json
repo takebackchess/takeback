@@ -1,0 +1,75 @@
+{
+ "steps": [
+  "Beide Seiten folgen demselben Plan: ein Bauer ins Zentrum, ein Springer, dann ein Läufer, der auf den schwachen Bauern neben dem gegnerischen König zielt: f7 für Weiß, f2 für Schwarz.",
+  "4. b4 ist das Evans-Gambit. Weiß gibt einen Bauern, um Zeit zu gewinnen: Schlägt der Läufer, kommt ein Bauer nach c3, greift ihn an und bereitet d4 vor. Die Frage ist immer dieselbe: Ist die Zeit den Bauern wert?",
+  "Weiß rochiert und lässt die Bauern laufen. Er hat zwei Bauern weniger, aber sein König steht sicher, und die Linien im Zentrum öffnen sich. Die Dame unterstützt den Läufer gegen f7, und die schwarze Dame kommt zur Deckung heraus.",
+  {
+   "ask": "Die schwarze Dame ist gerade nach f6 gekommen. Wie gewinnst du mit einem Zug Zeit und Raum?",
+   "hint": "Greife die Dame mit einem Bauern an.",
+   "right": "Der Bauer greift die Dame an und ist tabu: 9... Nxe5 10. Re1 fesselt den Springer auf der e-Linie und gewinnt ihn. Der schwarze König steht noch in der Mitte, deshalb ist diese Linie so wichtig.",
+   "tries": [
+    "Das greift die Dame an, aber 9... Qg6 ist ein gutes Feld für sie, und sie zielt nun auf e4. Ein Bauer kann sie vertreiben und zugleich Raum gewinnen.",
+    "Du holst einen Bauern zurück, aber der Läufer verlässt die Diagonale nach f7, und Schwarz entwickelt mit 9... Nge7 den Springer."
+   ]
+  },
+  "Weiß stellt einen Turm auf die Königslinie und einen Läufer nach a3. Beide blicken auf e7, wo der schwarze Springer den König schützt. Schwarz gibt mit 11... b5 einen Bauern zurück, um Turm und Läufer schnell ins Spiel zu bringen.",
+  "Die schwarzen Läufer zielen von b6 und b7 auf den weißen König. Das sieht gefährlich aus, aber Schwarz hat etwas vergessen: 14... O-O hätte den König in Sicherheit gebracht. Nun bleibt er in der Mitte, und Weiß steht klar besser.",
+  "Der Springer kommt nach e4, nah an d6 und f6. Die schwarze Dame geht nach f5, und der Läufer schlägt auf d3. Jetzt kann der Springer wegspringen und einen Angriff auf die Dame aufdecken, also zieht sie wieder, nach h5.",
+  "Weiß gibt einen Springer, um die Deckung des Königs aufzureißen. Ehrlich gesagt: Das ruhige 17. Rad1 war viel stärker, und nach dem Opfer ist die Partie etwa ausgeglichen. Der schwarze Turm bekommt die g-Linie. Siehst du die Drohung? Der Bauer g2 ist gefesselt, also kann die Dame auf f3 schlagen.",
+  {
+   "ask": "Schwarz bedroht deinen Springer auf f3. Eine deiner Figuren steht noch zu Hause. Bring sie auf die Linie, auf der sie dem Bauern d7 gegenübersteht.",
+   "hint": "Der Turm auf a1 hat noch nicht gezogen.",
+   "right": "Weiß bringt die letzte Figur ins Spiel und lässt den Springer hängen. Das ist eine tiefe Falle, kein erzwungener Gewinn: Nach 19... Bd4 hält Schwarz das Gleichgewicht. Aber der natürlichste Zug, das Schlagen des Springers, verliert.",
+   "tries": [
+    "Du nimmst einen Springer, aber Schwarz nimmt auch einen, mit größerer Drohung: Der Bauer g2 ist gefesselt, und 19... Qxf3 zielt auf Matt auf g2.",
+    "Ein guter Zug, einem Computer gefällt er sogar etwas besser als der in der Partie. Schwarz kann mit 19... Qh3 20. g3 Rxg3+ 21. hxg3 Qxg3+ scharf spielen. Anderssen fand einen Zug mit tieferer Idee."
+   ]
+  },
+  {
+   "ask": "Schwarz hat den Springer genommen und droht Matt auf g2. Für einen stillen Zug ist keine Zeit. Was nun?",
+   "hint": "Nimm den Turm auf der Königslinie.",
+   "right": "Schach, also muss die Mattdrohung warten. Schwarz hätte mit 20... Kd8 weglaufen sollen, aber auch da gewinnt Weiß: 21. Rxd7+ Kc8 22. Rd8+ Kxd8 23. Be2+ deckt den Turm auf d1 auf und gewinnt die Dame.",
+   "tries": [
+    "Du nimmst einen Springer, aber es ist kein Schach, und 20... Qxg2# ist matt. Wenn ein Matt droht, verschaffen dir nur Schachs Zeit.",
+    "Das deckt g2, aber Schwarz entkommt mit 20... Qxf6 und steht auf Gewinn. Du hast Schachs. Schau sie dir zuerst an."
+   ]
+  },
+  {
+   "ask": "Das Matt auf g2 droht noch immer. Du hast ein Matt in vier Zügen, und es beginnt mit einem großen Opfer.",
+   "hint": "Deine Dame und der Turm auf d1 blicken beide auf d7.",
+   "right": "Die Dame zerrt den König auf die d-Linie, wo Turm und Läufer warten. Geht der König stattdessen nach f8, ist es auf e7 sofort matt.",
+   "tries": [
+    "Kein Schach, also setzt Schwarz zuerst matt: 21... Qxg2#."
+   ]
+  },
+  {
+   "ask": "Der König steht auf d7, auf einer Linie mit deinem Turm. Nur dein Läufer steht dazwischen. Wohin mit ihm?",
+   "hint": "Gib auch mit dem Läufer Schach und nimm dem König e6.",
+   "right": "Doppelschach von Turm und Läufer. Der König muss ziehen und hat nur zwei Felder: Auf c6 ist er sofort matt, auf e8 einen Zug später.",
+   "tries": [
+    "Das greift die Dame an, aber der König entwischt mit 22... Kc8, und du hast zu viel geopfert, um dich mit einer Dame zu begnügen. Finde ein Schach, dem er nicht entkommt.",
+    "Auch ein Doppelschach, aber der König kommt heraus: 22... Ke6. Der Läufer muss dieses Feld bewachen."
+   ]
+  },
+  {
+   "ask": "Der König ist zurück auf e8. Matt in zwei Zügen, und jeder Zug muss ein Schach sein.",
+   "hint": "Stell den Läufer neben den König. Der Turm deckt ihn.",
+   "right": "Der Turm deckt den Läufer, der König kann also nicht schlagen. Er kann nach d8 oder f8, und die Antwort ist beide Male dieselbe.",
+   "tries": [
+    "Der Turm auf b8 deckt dieses Feld: 23... Rxd8. Dann entscheidet die Drohung auf g2 die Partie für Schwarz."
+   ]
+  },
+  "Matt. Der Läufer von a3 schlägt auf e7, der Bauer auf f6 deckt ihn und nimmt g7, und der andere Läufer nimmt e8. Schwarz fehlte ein einziger Zug, um selbst mattzusetzen, und er bekam ihn nie."
+ ],
+ "takeaways": [
+  "Rochiere, bevor du selbst angreifst. Ein König in der Mitte kostet mehr als einen Bauern.",
+  "Wenn dir ein Matt droht, prüfe zuerst jedes Schach.",
+  "Bevor du eine angebotene Figur nimmst, frag dich, was der Gegner danach mit Schach tun kann."
+ ],
+ "notes": {
+  "33": "Weiß öffnet Linien zum König. Das ruhige 17. Rad1 war stärker.",
+  "37": "Ein stiller Zug mit einer tiefen Falle. Den Springer auf f3 zu nehmen verliert.",
+  "41": "Die Dame zieht den König auf die d-Linie, vor den Turm.",
+  "47": "Matt. Der Bauer auf f6 deckt den Läufer."
+ }
+}

@@ -1,0 +1,19 @@
+{
+  "steps": [
+    {"ch":"opening","to":4,"marks":["f1f7"]},
+    {"ch":"opening","to":7,"marks":["h4e1"]},
+    {"ch":"opening","to":12,"marks":["f3h4"]},
+    {"ch":"build","to":16,"marks":["g5h4","g5b5"],"lines":[{"at":14,"moves":["Rg1"]}]},
+    {"ch":"build","to":22,"marks":["f5"],"lines":[{"at":21,"moves":["h5"]}]},
+    {"ch":"build","to":23,"marks":["h4g5"],"task":{"hint":["h2","g5"],"tries":[{"move":"Nc3","line":["h5"]},{"move":"Qf3","line":["h5"]}]}},
+    {"ch":"build","to":25,"marks":["h5g6"],"task":{"hint":["h4","g6"],"tries":[{"move":"Nc3","line":["h5"]},{"move":"Qf3","line":["h5"]}]}},
+    {"ch":"build","to":27,"marks":["c1f4"],"task":{"hint":["d1","f3"],"tries":[{"move":"Bxf4","line":["Qxf4+"]},{"move":"h6","line":["g6"]}]}},
+    {"ch":"build","to":32,"marks":["c5g1"]},
+    {"ch":"build","to":34,"marks":["d5c7","b2a1"],"lines":[{"at":32,"moves":["d4"]}]},
+    {"ch":"combination","to":36,"marks":["d6"],"lines":[{"at":34,"moves":["d4"]},{"at":35,"moves":["Qxa1+","Ke2","Qb2"]}]},
+    {"ch":"combination","to":40,"marks":["e5","a1g7","a6c7"],"lines":[{"at":39,"moves":["Ba6"]}]},
+    {"ch":"finish","to":41,"marks":["g7e8"],"task":{"hint":["f5","g7"],"tries":[{"move":"Nc7+","line":["Kd8"]},{"move":"Bc7","line":["Bc5"]}]}},
+    {"ch":"finish","to":43,"marks":["g8f6","d6e7"],"task":{"hint":["f3","f6"],"tries":[{"move":"Qxf7","good":true,"line":["b4","Qf8#"]},{"move":"Be7+","line":["Nxe7"]}]}},
+    {"ch":"finish","to":45,"marks":["e7d8"],"task":{"hint":["d6","e7"],"tries":[{"move":"Nxf6","line":["Qxa2"]}]}}
+  ]
+}

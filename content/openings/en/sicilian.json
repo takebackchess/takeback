@@ -1,0 +1,30 @@
+{
+  "name": "Sicilian Defence",
+  "suits": "For players who want to win with Black and do not mind a sharp game. It asks for a little more care than 1...e5.",
+  "moves": [
+    ["Take space in the centre and open the way for the bishop and the queen.", "White would like to play d2-d4 next and own the centre."],
+    ["Control the centre from the side.", "The pawn guards d4. If White pushes there, you exchange a side pawn for a centre pawn."],
+    ["Develop and prepare the push in the centre.", "The knight supports d2-d4."],
+    ["Guard e5 and free the bishop.", "White's e-pawn can no longer walk on with tempo when your knight comes to f6."],
+    ["Open the centre.", "White wants quick development and open lines."],
+    ["Exchange the side pawn for a centre pawn.", "Now you have two centre pawns against one. That is what the Sicilian is about."],
+    ["Take back with the knight.", "The knight stands well in the centre, and White is ahead in development."],
+    ["Develop and attack the pawn.", "White has to protect e4, and that blocks the c-pawn."],
+    ["Protect the pawn with a developing move.", "The knight guards e4 and looks at d5."],
+    ["Make room for the bishop on the long diagonal.", "This is the Dragon: from g7 the bishop looks across the whole board."],
+    ["Develop quietly and prepare to castle.", "A calm answer. Sharper players castle on the other side and attack with the h-pawn."],
+    ["Put the bishop on the long diagonal.", "It looks at d4 and through to b2, and Black can castle."],
+    ["Bring the king to safety.", "White has nearly finished developing."],
+    ["Castle as well.", "The bishop on g7 also guards your king, so do not exchange it lightly."],
+    ["Support the knight in the centre.", "The bishop guards d4, where your bishop and soon your knight are pressing."],
+    ["Develop and press on the centre knight.", "All your pieces work against d4 and the queenside."]
+  ],
+  "plans": {
+    "w": ["Use your space: push f2-f4 and look for f4-f5 or e4-e5.", "Put a knight on d5 when it cannot be exchanged easily.", "Exchange the bishop on g7 if you attack the king."],
+    "b": ["Put a rook on the half-open c-file and a knight on c4.", "Push the queenside pawns with ...a7-a6 and ...b7-b5.", "Wait for the right moment for ...d6-d5. If it works, your opening is a success."]
+  },
+  "traps": {
+    "ng4": { "title": "The knight jump that loses a piece", "text": "The knight goes to g4 to attack the bishop on e3. White gives a check on b5 first. Black blocks with the bishop, but now that bishop is pinned to the king and cannot protect g4. The white queen takes the knight.", "fix": "Before you jump to g4, ask whether White has a check on b5. Play the bishop to g7 first." },
+    "e5": { "title": "Pushing too early", "text": "White attacks the knight with the e-pawn, but Black simply takes the pawn, and now White's own knight on d4 is attacked. White has to move it and is a pawn down, and after the exchange of queens the white king cannot castle.", "fix": "As White, protect e4 with the knight to c3. As Black, do not run with the knight before you have looked at the capture." }
+  }
+}

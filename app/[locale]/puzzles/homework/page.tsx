@@ -1,0 +1,85 @@
+'use client';
+
+import { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import Link from '@/components/LocaleLink';
+import PuzzleBoard from '@/components/puzzle/PuzzleBoard';
+import { Button, PageHeader } from '@/components/ui';
+import DrillHeader from '@/components/puzzle/DrillHeader';
+import { useFormat, useT } from '@/components/i18n/I18nProvider';
+import { getHomework, nextAfter, nextIndex, recordHomework, recordShown, removeHomework, summary, type HomeworkSet } from '@/lib/share/sets';
+import { dueDay, homeworkBranch, homeworkNotes } from '@/lib/share/homework';
+
+const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
+const LINK = 'inline-flex min-h-11 items-center link'; // 44px tall: a tap target on a phone
+
+/** Plays a homework set: each open position in turn, first tries (and shown solutions) recorded for the coach's next snapshot. */
+function Play() {
+  const t = useT();
+  const fmt = useFormat();
+  const id = useSearchParams().get('set') ?? '';
+  const [set, setSet] = useState<HomeworkSet | null | undefined>(undefined);
+  const [at, setAt] = useState<number | undefined>();
+  const [removed, setRemoved] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    getHomework(id).then((s) => { if (alive) { setSet(s ?? null); setAt(s ? nextIndex(s) : undefined); } }, () => alive && setSet(null));
+    return () => { alive = false; };
+  }, [id]);
+
+  if (set === undefined) return <main className={MAIN}>{t('home.loading')}</main>;
+  if (!set || removed) return (
+    <main className={MAIN}>
+      <PageHeader title={t('puzzles.homework')} lead={t(removed ? 'homework.removed' : 'homework.notHere')} />
+      <Link href="/puzzles" className={LINK}>{t('homework.back')}</Link>
+    </main>
+  );
+
+  const s = summary(set);
+  const pos = set.positions[at ?? 0];
+  // the coach's tree: other lines followed, refuted tries shown with the coach's refutation, comments move by move
+  const tree = {
+    branch: (uci: string, played: string[]) => {
+      const b = homeworkBranch(pos, played, uci);
+      return b && 'refuted' in b ? { refuted: b.refuted, say: t('homework.refuted', { line: b.san }) } : b;
+    },
+    note: (played: string[], n: number) => {
+      const notes = homeworkNotes(pos, played, n);
+      return notes.length > 0 && <p data-testid="homework-move-note"><span className="font-medium">{t('homework.note')}</span> <bdi>{notes.join(' ')}</bdi></p>;
+    },
+  };
+  const record = async (f: (id: string, at: number) => Promise<void>) => {
+    if (at === undefined) return;
+    await f(set.id, at).catch(() => {});
+    const fresh = await getHomework(set.id);
+    if (fresh) setSet(fresh);
+  };
+  const onDone = (r: { solved: boolean }) => record((id, k) => recordHomework(id, k, r.solved));
+  // the next open position after this one, round the set; none but this one: done (Next always moves on, so the
+  // "next puzzle after three wrong tries" setting can't leave you on the same board)
+  const next = () => setAt(nextAfter(set, at!));
+  const due = set.due && t('puzzles.homeworkDue', { date: fmt.day(dueDay(set.due)) });
+  return (
+    <main className={MAIN}>
+      <DrillHeader title={<bdi>{set.title}</bdi>} lead={<>{due && <span className="block" data-testid="homework-due">{due}</span>}{t('shared.homeworkLine', { firstTry: s.firstTry, solved: s.solved, total: s.total })}</>}
+        actions={<Button variant="quiet" className="text-danger" onClick={() => {
+          if (window.confirm(t('homework.removeConfirm', { title: set.title }))) void removeHomework(set.id).then(() => setRemoved(true), () => {});
+        }}>{t('homework.remove')}</Button>} />
+      {at === undefined ? (
+        <div className="max-w-[40rem] space-y-3">
+          <p role="status" data-testid="homework-done" className="text-title font-semibold">{t('homework.done', { firstTry: s.firstTry, total: s.total })}</p>
+          <Link href="/puzzles" className={LINK}>{t('homework.back')}</Link>
+        </div>
+      ) : (
+          <PuzzleBoard lead={<p className="text-ink-soft tabular-nums">{t('homework.position', { n: at + 1, total: s.total })}</p>} key={`${set.id}:${at}`} id={`homework:${set.id}:${at}`} start={pos} onDone={(r) => void onDone(r)} onNext={next} onShown={() => void record(recordShown)}
+            tree={tree} alsoText={(best) => t('homework.also', { best })}
+            review={pos.comment && <p data-testid="homework-comment"><span className="font-medium">{t('homework.note')}</span> <bdi>{pos.comment}</bdi></p>} />
+      )}
+    </main>
+  );
+}
+
+export default function HomeworkPage() {
+  return <Suspense fallback={<main className={MAIN}>{useT()('home.loading')}</main>}><Play /></Suspense>;
+}

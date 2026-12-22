@@ -1,0 +1,67 @@
+{
+ "steps": [
+  "This is the French Defence. Black meets the white centre with pawns on e6 and d5 and hits it at once from the side with a pawn on c5.",
+  "A pair of pawns leaves the board and the lines open up. Both sides bring out knights and bishops and get ready to castle. Black's pawn on d5 will soon have no neighbour left that could protect it.",
+  "White takes on c5 and puts a knight on d4 in front of the lonely pawn. That is the normal plan against such a pawn: block it, then attack it. In return Black's pieces are free and active.",
+  "White trades on e6, and the pawn that takes back opens the f-file for Black's rook. Remember that file. White's bishop goes to h3 and presses on e6, and Black defends with everything: the queen on d6, a rook on e8.",
+  "White gives a bishop for the knight on f6, and a black rook lands on the open file. Queen and bishop now both press against the knight on c3.",
+  "Black takes on c3 and wins a pawn there. It costs something: the black queen leaves the pawn on d5 alone. An engine prefers the quiet 18... Na5. White now plans to use the pin on the e-file: Black's rook on e8 has nobody behind it.",
+  {
+   "ask": "White took on d5 with the rook. The rook looks free, but taking it opens the e-file. What do you play instead?",
+   "hint": "Move the knight to the centre with an attack on the queen.",
+   "right": "The knight attacks the queen and comes close to the white king. From d4 it can jump to e2 and f3, and both of those are checks. The rook on d5 is still attacked too.",
+   "tries": [
+    "This is the trap. The pawn on e6 was closing the e-file: 19... exd5 20. Qxe8+ Rf8 21. Be6+ Kh8 22. Qxf8# is mate.",
+    "You challenge the rook, but the pawn on e6 falls with check: 20. Bxe6+."
+   ]
+  },
+  {
+   "ask": "White's queen attacks the rook on e8. How do you save it and make your attack stronger with the same move?",
+   "hint": "Put both rooks on the open f-file.",
+   "right": "Now the rooks protect each other and both look at f2. The loose rook on e8 was the one thing that worked for White. White's queen should have gone to 20. Qe4, where she holds the balance.",
+   "tries": [
+    "Still not possible. The rook on e8 has no protection: 20... exd5 21. Qxe8+.",
+    "A pawn, but you lose a rook: 21. Qxe8+. First look at what the queen on h5 attacks."
+   ]
+  },
+  {
+   "ask": "White's queen and bishop stand close together on the h-file. Which rook move uses that?",
+   "hint": "Swing the front rook sideways and attack the queen.",
+   "right": "The rook attacks the queen, and behind her stands the bishop on h3. The queen has to leave the file, and then the bishop is attacked.",
+   "tries": [
+    "This is very strong too. White can't take back: 22. Rxf2 Qe1+ 23. Rf1 Qxf1# is mate. In the game Marshall went after the queen first.",
+    "The bishop on h3 guards that square: 22. Bxf5."
+   ]
+  },
+  {
+   "ask": "The queen moved to g5. The bishop on h3 is protected by a pawn. Can you take it anyway?",
+   "hint": "If the g-pawn takes back, which square opens for your knight?",
+   "right": "Yes. If the pawn takes, it no longer guards f3: 23. gxh3 Nf3+ hits the king and the queen on g5 at once. So Black has won a bishop.",
+   "tries": [
+    "Also winning: after 23. Qe3 there is 23... Nf3+ and your queen attacks the rook on e5. The game move is simpler.",
+    "You win a pawn, but the bishop gets away with 23. Bg4. Take the bigger thing."
+   ]
+  },
+  {
+   "ask": "White's rook attacks your queen. A quiet retreat also wins, but there is a famous move that ends the game on the spot. Where does the queen go?",
+   "hint": "Threaten mate on h2, on a square where three white pieces can take the queen.",
+   "right": "The queen threatens mate on h2 and can be taken three ways. 24. hxg3 Ne2# is mate. 24. fxg3 Ne2+ 25. Kh1 Rxf1# is mate. The best is 24. Qxg3 Ne2+ 25. Kh1 Nxg3+, but then Black is a whole piece up. White resigned. An engine finds quiet queen moves about as good, but none that ends the game like this.",
+   "tries": [
+    "You win a rook, but after 24. Qxc5 your queen is gone, and the knight checks on e2 and g3 only lead to a draw.",
+    "The pawn on g2 still guards f3: 24. gxf3. The knight has a better square.",
+    "The right knight check, one move too early. After 24. Kh1 your queen is still attacked."
+   ]
+  }
+ ],
+ "takeaways": [
+  "Before you take a free piece, look at which line your move opens.",
+  "Connect your rooks, so that neither of them hangs when the tactics start.",
+  "An attacked piece can still move forward. Check every capture to the end before you rule a move out."
+ ],
+ "notes": {
+  "38": "The rook on d5 is a trap. The knight attacks the queen instead.",
+  "40": "Both rooks stand on the f-file and protect each other.",
+  "44": "If the g-pawn takes, the knight forks king and queen from f3.",
+  "46": "Three ways to take the queen: two allow mate, and the third loses a piece."
+ }
+}

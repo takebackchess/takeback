@@ -1,0 +1,75 @@
+{
+ "steps": [
+  "Both sides follow the same plan: a pawn in the centre, a knight, then a bishop that aims at the weak pawn next to the enemy king, f7 for White and f2 for Black.",
+  "4. b4 is the Evans Gambit. White gives a pawn to win time: when the bishop takes it, a pawn goes to c3, attacks the bishop and prepares d4. The question is always the same. Is the time worth the pawn?",
+  "White castles and lets the pawns go. He is two pawns down, but his king is safe and the lines in the centre are opening. The queen joins the bishop against f7, and Black's queen comes out to guard it.",
+  {
+   "ask": "Black's queen has just come out to f6. How do you gain time and space in one move?",
+   "hint": "Push a pawn at the queen.",
+   "right": "The pawn attacks the queen, and it is safe: 9... Nxe5 10. Re1 pins the knight on the e-file and wins it. Black's king is still in the middle, and that is why this file matters.",
+   "tries": [
+    "It attacks the queen, but 9... Qg6 is a good square for her, and e4 becomes her target. A pawn can chase her and take space too.",
+    "You win a pawn back, but the bishop leaves the diagonal to f7, and Black gets his knight out with 9... Nge7."
+   ]
+  },
+  "White brings a rook to the king's file and a bishop to a3. Both look at e7, where Black's knight shields the king. Black gives a pawn back with 11... b5 to bring his own rook and bishop out quickly.",
+  "Black's bishops point at White's king from b6 and b7. That looks dangerous, but Black has forgotten something: 14... O-O was the moment to put the king away. Now it stays in the middle, and White is clearly better.",
+  "The knight comes to e4, close to d6 and f6. The black queen goes to f5, and the bishop takes on d3. Now the knight can jump away and uncover an attack on the queen, so she moves again, to h5.",
+  "White gives a knight to tear open the king's cover. An honest note: the quiet 17. Rad1 was much stronger, and after the sacrifice the game is about level. Black gets the g-file for the rook. Do you see what he threatens? The pawn on g2 is pinned, so the queen can take on f3.",
+  {
+   "ask": "Black threatens your knight on f3. One of your pieces is still at home. Bring it to the file where it faces the pawn on d7.",
+   "hint": "The rook on a1 hasn't moved yet.",
+   "right": "White brings the last piece in and lets the knight hang. It is a deep trap, not a forced win: after 19... Bd4 Black holds the balance. But the most natural move, taking the knight, loses.",
+   "tries": [
+    "You take a knight, but Black takes one too, with a bigger threat: the pawn on g2 is pinned, and 19... Qxf3 aims at mate on g2.",
+    "A sound move, an engine even likes it a little more than the one played. Black can make the game sharp with 19... Qh3 20. g3 Rxg3+ 21. hxg3 Qxg3+. Anderssen found something with a deeper point."
+   ]
+  },
+  {
+   "ask": "Black took the knight and threatens mate on g2. You have no time for a quiet move. What now?",
+   "hint": "Use the rook on the king's file.",
+   "right": "Check, so the mate threat has to wait. Black should have run with 20... Kd8, but White wins there as well: 21. Rxd7+ Kc8 22. Rd8+ Kxd8 23. Be2+ uncovers the rook on d1 and wins the queen.",
+   "tries": [
+    "You take a knight, but it isn't check, and 20... Qxg2# is mate. When mate is threatened, only checks give you time.",
+    "It covers g2, but Black gets away with 20... Qxf6 and is winning. You have checks. Look at those first."
+   ]
+  },
+  {
+   "ask": "Mate on g2 is still threatened. There is a mate in four for you, and it starts with a big sacrifice.",
+   "hint": "Your queen and the rook on d1 both look at d7.",
+   "right": "The queen drags the king onto the d-file, where the rook and the bishop are waiting. If the king steps to f8 instead, it is mate on e7 at once.",
+   "tries": [
+    "Not a check, so Black mates first: 21... Qxg2#."
+   ]
+  },
+  {
+   "ask": "The king is on d7, in line with your rook. Only your bishop stands between them. Where should it go?",
+   "hint": "Give check with the bishop too, and take e6 from the king.",
+   "right": "Double check from the rook and the bishop. The king has to move, and it has only two squares: on c6 it is mated at once, and on e8 one move later.",
+   "tries": [
+    "This attacks the queen, but the king slips out with 22... Kc8, and you have given too much to settle for a queen. Find a check that he can't walk away from.",
+    "Also a double check, but it leaves the king a way out: 22... Ke6. The bishop has to guard that square."
+   ]
+  },
+  {
+   "ask": "The king is back on e8. Mate in two, and every move has to be a check.",
+   "hint": "Put the bishop next to the king. The rook protects it.",
+   "right": "The rook protects the bishop, so the king can't take. It can go to d8 or f8, and the answer is the same on both.",
+   "tries": [
+    "The rook on b8 guards that square: 23... Rxd8. Then the threat on g2 decides the game for Black."
+   ]
+  },
+  "Mate. The bishop from a3 takes on e7, the pawn on f6 protects it and covers g7, and the other bishop covers e8. Black was one move away from giving mate himself, and never got that move."
+ ],
+ "takeaways": [
+  "Castle before you start your own attack. A king in the middle costs more than a pawn.",
+  "When you are threatened with mate, look at every check first.",
+  "Before you take a piece that is offered, ask what the opponent can do next with check."
+ ],
+ "notes": {
+  "33": "White opens lines to the king. The quiet 17. Rad1 was stronger.",
+  "37": "A quiet move with a deep trap. Taking the knight on f3 loses.",
+  "41": "The queen pulls the king onto the d-file, in line with the rook.",
+  "47": "Mate. The pawn on f6 protects the bishop."
+ }
+}

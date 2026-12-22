@@ -1,0 +1,41 @@
+{
+  "name": "So spielst du jede Eröffnung",
+  "suits": "Fünf Ideen, die in jeder Partie gelten, jede mit einem Zug auf dem Brett. Fang damit an; Eröffnungen mit Namen kommen danach.",
+  "steps": {
+    "centre": {
+      "title": "Stell einen Bauern ins Zentrum",
+      "text": "Die vier umkreisten Felder sind das Zentrum. Von dort erreicht eine Figur beide Flügel, und ein Bauer im Zentrum hält gegnerische Figuren fern.",
+      "ask": "Stell einen der beiden weißen Mittelbauern auf ein umkreistes Feld.",
+      "good": "Jetzt kontrolliert der Bauer zwei Felder in der schwarzen Hälfte, und ein Läufer oder die Dame hat freie Bahn.",
+      "hint": "Zieh den e-Bauern oder den d-Bauern zwei Felder vor."
+    },
+    "develop": {
+      "title": "Bring deine Figuren heraus",
+      "text": "Eine Figur auf ihrem Ausgangsfeld tut nichts. Zuerst kommen Springer und Läufer, in Richtung Zentrum. Die Dame wartet: Kommt sie früh heraus, wird sie gejagt.",
+      "ask": "Bring einen Springer oder den Läufer heraus.",
+      "good": "Eine Figur mehr ist im Spiel. Noch besser ist ein Zug, der dabei etwas angreift: Der Springer auf f3 schaut auf den Bauern e5.",
+      "hint": "Die Pfeile zeigen zwei gute Züge."
+    },
+    "once": {
+      "title": "Jeder Zug eine neue Figur",
+      "text": "Der Springer auf f3 steht schon gut. Ziehst du ihn noch einmal, schenkst du Schwarz einen Zug. Versuch in den ersten zehn Zügen, jede Figur nur einmal zu ziehen, außer du gewinnst etwas oder musst etwas retten.",
+      "ask": "Zieh eine Figur, die noch auf ihrem Ausgangsfeld steht.",
+      "good": "Eine zweite Figur ist draußen, und der Springer hat sein gutes Feld f3 behalten.",
+      "hint": "Der Läufer auf f1 und der Springer auf b1 haben noch nicht gezogen."
+    },
+    "castle": {
+      "title": "Rochiere früh",
+      "text": "Im Zentrum öffnen sich die Linien, dort ist der König schlecht aufgehoben. Die Rochade bringt ihn in Sicherheit und einen Turm ins Spiel, beides in einem Zug.",
+      "ask": "Rochiere: Zieh den König zwei Felder in Richtung Turm.",
+      "good": "Der König steht hinter drei Bauern, und der Turm ist dem Zentrum schon näher.",
+      "hint": "Zieh den König von e1 nach g1. Der Turm springt von selbst auf die andere Seite."
+    },
+    "rooks": {
+      "title": "Verbinde die Türme",
+      "text": "Steht nur noch die Dame zwischen deinen Türmen, ist die Eröffnung fast vorbei. Zieh sie ein Feld vor, dann decken die Türme einander und können jede offene Linie besetzen.",
+      "ask": "Zieh die Dame von der Grundreihe ein Feld nach vorn.",
+      "good": "Zwischen den Türmen steht nichts mehr. Die Eröffnung ist fertig, jetzt kannst du einen Plan machen.",
+      "hint": "Die Dame kann nach d2 oder e2."
+    }
+  }
+}

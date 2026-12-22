@@ -1,0 +1,30 @@
+{
+  "name": "Defensa Caro-Kann",
+  "suits": "Para quien busca seguridad con negras. Tus peones quedan sanos y el alfil sale antes de que se cierre la puerta.",
+  "moves": [
+    ["Gana espacio en el centro y abre paso al alfil y a la dama.", "Las blancas están listas para jugar d2-d4."],
+    ["Prepárate para plantar cara al peón en el centro.", "El peón apoya ...d7-d5 y, a diferencia de la francesa, deja libre el alfil de c8."],
+    ["Ocupa todo el centro.", "Las blancas tienen dos peones juntos."],
+    ["Ataca el peón de inmediato.", "Las blancas tienen que decidir qué hacen con e4."],
+    ["Defiende el peón con una jugada de desarrollo.", "Las blancas dejan el peón donde está y se desarrollan."],
+    ["Cambia en el centro.", "Las negras ceden el punto d5 a cambio de un desarrollo fácil."],
+    ["Retoma con el caballo.", "El caballo está bien en el centro."],
+    ["Saca el alfil y ataca el caballo.", "El alfil sale antes de que ...e7-e6 cierre la puerta. Esa es toda la idea de la apertura."],
+    ["Aparta el caballo y ataca el alfil.", "Las blancas ganan un tiempo, porque el alfil también tiene que irse."],
+    ["Retrocede sin dejar la diagonal.", "En g6 el alfil está seguro de momento y mira hacia c2."],
+    ["Amenaza con atrapar el alfil.", "El peón quiere llegar a h5, donde atacaría el alfil."],
+    ["Prepara una casilla de retirada.", "El alfil ya puede retroceder a h7."],
+    ["Desarrolla y mira a e5.", "Desde e5 el caballo podría atacar otra vez el alfil."],
+    ["Desarrolla y vigila e5.", "Así el caballo blanco no puede instalarse ahí."],
+    ["Empuja el alfil hacia atrás y gana espacio.", "El peón de h5 aprieta tu flanco de rey, pero más tarde puede ser débil."],
+    ["Retrocede una vez más.", "En h7 el alfil está seguro. Después vienen ...e7-e6 y las demás piezas."]
+  ],
+  "plans": {
+    "w": ["Cambia los alfiles de casillas blancas en d3 y desarróllate rápido.", "Enroca largo y usa tu espacio.", "Busca un caballo en e5 o una ruptura en el centro."],
+    "b": ["Termina el desarrollo con ...e7-e6 y el caballo a f6.", "Juega ...c6-c5 cuando tus piezas estén listas.", "Busca una posición tranquila. Tus peones están sanos, así que los cambios te convienen."]
+  },
+  "traps": {
+    "smothered": { "title": "Mate en la sexta jugada", "text": "Las blancas ponen la dama en e2, algo que parece raro. Si las negras sacan el otro caballo sin pensar, el caballo blanco salta a d6 y da mate: el peón de e7 está clavado y no puede tomar.", "fix": "Cuando la dama blanca esté frente a tu rey, pregúntate qué puede hacer aún el peón de e7. Avánzalo a e6 o lleva el caballo de d7 a f6, para que d6 quede defendida." },
+    "h4": { "title": "El alfil sin salida", "text": "Las blancas avanzan el peón e y después el peón h. Si cierras la puerta con ...e7-e6, los peones blancos persiguen el alfil hasta g6, y ahí lo atrapa el peón h.", "fix": "Cuando las blancas jueguen h2-h4 contra el alfil de f5, responde primero con ...h7-h5 o ...h7-h6. Así el alfil tiene una casilla." }
+  }
+}

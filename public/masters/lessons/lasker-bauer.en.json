@@ -1,0 +1,79 @@
+{
+ "steps": [
+  "This is Bird's Opening. The f-pawn takes control of e5, a square White would like to use for a knight later. Black puts a pawn in the centre and develops.",
+  "White places both bishops on long diagonals. The one on b2 looks at g7, and the one on d3 looks at h7. Those are exactly the pawns that will stand in front of the black king after castling.",
+  "Both sides castle. Now watch White's knights: the one from c3 goes to e2 so that it can travel on to g3 and h5, towards the black king. Black plays on the other side with a pawn to c5.",
+  "The other knight jumps to e5, the square the f-pawn has been guarding since move one. Black trades it off. That removes a strong knight, but it also takes one of Black's own defenders away from the king's side.",
+  "White takes back with the bishop and places the queen on e2, where she can reach h5. An engine prefers 12. fxe5, which chases the last knight away. Black doesn't feel the danger and plays a small move with the a-pawn. This was the moment for 13... g6.",
+  {
+   "ask": "Your bishops point at the king, but the knight on f6 holds Black together. Which move challenges it and brings one more piece closer?",
+   "hint": "Your knight on g3 can go where it attacks both f6 and g7.",
+   "right": "The knight attacks f6 and g7. If Black takes it, the queen can come to h5, and the defender of h7 has gone.",
+   "tries": [
+    "The idea is in the air, but it is too early. The knight on f6 simply takes, 14... Nxh7. That knight has to disappear first.",
+    "You remove the knight, but you give the bishop that looks at g7. After 14... Bxf6 Black's king is well covered."
+   ]
+  },
+  {
+   "ask": "Black took your knight. You could take back, but there is something stronger, with check. What is it?",
+   "hint": "Look at h7. Only the king guards it now.",
+   "right": "The first bishop goes. The king has to take, because otherwise White has simply won a pawn and will win back the knight too. Then the queen takes on h5 with check, so Black has no time for a pawn move that closes the way.",
+   "tries": [
+    "Natural, and it threatens mate, but Black shuts the door with 15... f5. You need a move that gives him no time.",
+    "The wrong order. The knight on h5 takes back, 15... Nxg7, and is a defender again."
+   ]
+  },
+  "The queen checks, and the king goes back to g8. White has given a bishop for a pawn. The queen is ready to give mate on h7 or h8, but on her own she needs help, and Black threatens to push the f-pawn.",
+  {
+   "ask": "If Black gets to move his f-pawn, the attack is over. How do you keep the king in the open?",
+   "hint": "You gave one bishop for a pawn. The other one can do the same.",
+   "right": "The second bishop goes, and the last pawn in front of the king is gone. If Black refuses with 17... f6, White keeps the bishop and the attack goes on. Black takes, and White is two pieces down for a moment.",
+   "tries": [
+    "The rook belongs in the attack, but now Black has time for 17... f6. The bishop is shut out, and the king can run.",
+    "You threaten mate on g7, but 17... f6 blocks the bishop, and the attack stops."
+   ]
+  },
+  {
+   "ask": "The king is in the open on g7. Drive it to the h-file before it can run to the centre.",
+   "hint": "Check with the queen on the g-file, on a square the bishop on e7 can't reach.",
+   "right": "The queen covers the whole g-file, so the king can't go back to g8. It has to step to the h-file, and that is where White's rook can reach it.",
+   "tries": [
+    "Look at the bishop on e7: 18... Bxg5 just takes the queen.",
+    "It threatens a check on g3, but Black gets a free move: 18... Rg8, and his king slips away to f8. Start with a check that drives it to the edge."
+   ]
+  },
+  {
+   "ask": "The queen alone can't give mate. Which piece joins in, and how does it get to the h-file?",
+   "hint": "The rook on f1 can go up two squares and then sideways.",
+   "right": "The rook lift. The threat is check on h3 with mate. Black has only one defence: moving the e-pawn, so that his queen can come to h6 along the rank.",
+   "tries": [
+    "It opens a line for the rook, but Black takes with 19... exf5 and wins time by attacking your queen. Bring the rook in directly."
+   ]
+  },
+  "Black has to give the queen for the rook. Now count: Black has two rooks and two bishops against a queen, a rook and some pawns. That would be fine for Black if his two bishops weren't standing unprotected.",
+  {
+   "ask": "Black has enough pieces, but two of them stand unprotected. This is why the whole combination works. Find the queen move.",
+   "hint": "The bishops are on b7 and e7. From which square does the queen attack both?",
+   "right": "A fork: both bishops are attacked and only one can be saved. When you calculate a sacrifice, look for a quiet double attack like this at the end of it.",
+   "tries": [
+    "This leads to the same thing: 22... Kg7 23. Qg4+ Kh6 24. Qd7. The queen's best square is d7.",
+    "You win a pawn, but 22... Bc8 saves the bishop and attacks your queen. The chance is gone."
+   ]
+  },
+  "White takes the bishop on b7, brings his last rook to the f-file and opens it. A queen, a rook and extra pawns against two rooks and a bishop, with the black king still exposed: White is winning.",
+  "The pawn on e6 cuts Black off, and White gives the rook on f6. The point is a chain of checks: the queen goes to h8, then g7, and picks up the rook on b7 at the end.",
+  "White has a queen and extra pawns against a rook. Black resigned here: after a rook takes the queen, a white pawn takes back, and White wins the pawn ending easily."
+ ],
+ "takeaways": [
+  "Point your bishops at the pawns in front of the enemy king, and wait until the defenders are gone.",
+  "The queen needs a partner. A rook that swings over the third rank is often the one.",
+  "Pieces that nobody protects invite a double attack. Look for them on both sides."
+ ],
+ "notes": {
+  "27": "The knight attacks f6 and g7 and removes the defender of h7.",
+  "29": "The first bishop pulls the king out to h7.",
+  "33": "The second bishop removes the last pawn in front of the king.",
+  "37": "The rook comes to the h-file by way of f3.",
+  "43": "The point of it all: the queen attacks the bishops on b7 and e7."
+ }
+}

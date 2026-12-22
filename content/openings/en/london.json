@@ -1,0 +1,30 @@
+{
+  "name": "London System",
+  "suits": "For players with little time to study: you set up the same way against almost everything and then play chess.",
+  "moves": [
+    ["Take the centre with the queen's pawn.", "The queen protects it from the start."],
+    ["Stop the second pawn from joining it.", "Black controls e4."],
+    ["Bring the bishop out before the pawns shut it in.", "This is the point of the London: the bishop leaves first, and only then comes e2-e3."],
+    ["Develop towards the centre.", "The knight controls e4 and prepares to castle."],
+    ["Support the centre pawn.", "The pawn on d4 is firm, and the other bishop can come out."],
+    ["Attack the centre from the side.", "Black wants to exchange a side pawn for your centre pawn."],
+    ["Build the triangle.", "Pawns on c3, d4 and e3 protect each other. If one is exchanged, another takes its place."],
+    ["Develop and press on the centre.", "The knight attacks d4 again."],
+    ["Develop without blocking the c-pawn.", "The knight protects f3 and e4 and keeps b1 free for a rook."],
+    ["Support the centre and open the way to castle.", "The bishop on f8 can now come out."],
+    ["Bring out the other knight.", "It looks at e5, the square every London player wants."],
+    ["Offer to exchange the strong bishop.", "Your bishop on f4 is the best piece you have so far, so Black wants to remove it."],
+    ["Step back and let Black do the exchanging.", "If Black exchanges on g3, you take back with the h-pawn, and the rook on h1 gets an open file."],
+    ["Bring the king to safety.", "Black is nearly developed."],
+    ["Aim the second bishop at the king.", "It looks at h7. Together with a knight on e5 this becomes an attack."],
+    ["Give the last bishop a diagonal.", "The bishop goes to b7 and watches e4."]
+  ],
+  "plans": {
+    "w": ["Put a knight on e5 and support it with f2-f4.", "Castle, then bring the queen to f3 or e2.", "If the centre stays closed, attack the king. If not, play e3-e4."],
+    "b": ["Exchange the dark-squared bishops when you can.", "Put the queen on b6 or c7 and press on the queenside.", "Do not let the white knight sit on e5: exchange it or push it away with ...f7-f6."]
+  },
+  "traps": {
+    "b2": { "title": "The pawn on b2", "text": "The queen takes on b2, far from home, and your knight takes on d5. It threatens a check on c7 that attacks the king and the rook at the same time.", "fix": "As Black, do not take on b2 while the knight on c3 can jump. As White, look at what the knight can do before you defend b2." },
+    "fork": { "title": "Two bishops, one pawn", "text": "Black offers a pawn exchange on e5. If you take, the pawn that takes back attacks one bishop, and with its next step it attacks the other. While you save them, the bishop on g7 takes on b2 and then the rook.", "fix": "Do not exchange on e5. Step back with the bishop from f4 to g3, and the pawn on d4 keeps the centre closed." }
+  }
+}

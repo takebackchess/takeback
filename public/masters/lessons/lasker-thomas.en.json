@@ -1,0 +1,81 @@
+{
+ "steps": [
+  "White takes the centre and brings out a knight. Black's pawn on f5 guards e4, but it also opens the diagonal from h5 to the king on e8. Remember that diagonal.",
+  "The fight is about the square e4. White's knight looks at it, and so did Black's knight on f6. White gives the bishop for that knight, so one guard of e4 is gone. Black takes back with the bishop and keeps the pawns in front of the king together.",
+  {
+   "ask": "The knight that guarded the centre is gone. How does White use that at once?",
+   "hint": "A pawn can go two squares and challenge the pawn on f5.",
+   "right": "The pawn takes the centre and opens lines for the pieces. If Black takes, White's knight takes back and stands well in the middle of the board.",
+   "tries": [
+    "Safe but modest. You just gave a bishop to loosen Black's hold on the centre, and after 6... O-O you have nothing to show for it."
+   ]
+  },
+  "White has both knights in the centre. The one on e5 also gets out of the way of the queen, who can now travel from d1 to h5. Black castles. That is usually safe, but look how many white pieces can reach that corner.",
+  "The bishop joins in and looks through the knight on e4 at h7. An engine would complain here: Black could answer 9... Bxe5 10. dxe5 Nc6 and win the pawn on e5. Black develops the other bishop instead.",
+  "The queen arrives and attacks h7. The idea is to take on f6 with check, chase the pawn away from g7 and then give mate on h7. With 10... Bxe5 Black would hold. The queen move to e7 also looks sensible, because it guards h7 along the rank if the pawn on g7 moves. But it takes away the king's last way out.",
+  {
+   "ask": "Your queen, bishop and both knights are close to the black king, and it has nowhere to go. There is a forced mate, though it is long. Which move forces the king into the open?",
+   "hint": "Only the king guards h7. What happens if he has to take something there?",
+   "right": "White gives the queen for a pawn. The king has to take, and from now on every white move will be a check until the very last one. Black never gets a free move, so his extra queen can't help.",
+   "tries": [
+    "This was the plan, but Black is ready for it. After 11... gxf6 the queen on e7 guards h7 along the rank, and the knight on e5 is attacked.",
+    "It attacks the queen, but the pawn just takes: 11... hxg6. Your own queen is attacked too, and there is no mate."
+   ]
+  },
+  {
+   "ask": "Your bishop looks at the king on h7, and only your own knight on e4 stands between them. Move it to the square where it hurts most.",
+   "hint": "Let the knight give check as well. Then two pieces check at once.",
+   "right": "Double check: the knight and the bishop both attack the king. You can't take two pieces or block two lines with one move, so the king has to go. If it goes back to the corner with 12... Kh8, then 13. Ng6# is mate.",
+   "tries": [
+    "The bishop gives check, but after 12... Kh6 the king attacks your knight and Black is simply a queen up.",
+    "A check, but the king walks back home with 12... Kg8 and the attack is over."
+   ]
+  },
+  {
+   "ask": "The king is on h6. Keep checking so that it has only one square to go to.",
+   "hint": "The knight on f6 already guards h5 and h7. Use the other one.",
+   "right": "The knight on f6 stays and guards h5 and h7, while the other one gives check. The king's only move is forward, to g5, further away from its own pieces.",
+   "tries": [
+    "The right square, but the wrong knight. The one on f6 kept the king off h5, and now 13... Kh5 is possible."
+   ]
+  },
+  {
+   "ask": "Pawns can give check too. Which one drives the king further up the board?",
+   "hint": "Use the pawn in front of the rook on h1. The rook protects it.",
+   "right": "The rook on h1 protects the pawn, so the king can't take it. Again there is only one square: f4.",
+   "tries": [
+    "This wins by force as well: 14... Kh4 15. g3+ Kh3 16. Bf1+ Bg2 17. Nf2#. The game went another way."
+   ]
+  },
+  "Another pawn check, another forced step. The king is on f3 now, in the middle of White's own pieces. Black's queen, rooks and bishop are all still on the board and can only watch.",
+  {
+   "ask": "The king is on f3 and mate is close. There is more than one way to finish. Can you find the check that was played?",
+   "hint": "The bishop on d3 can give check from e2.",
+   "right": "The bishop is protected by the king, so Black must step to g2. An honest note: 16. O-O or 16. Kf1 would have mated one move sooner.",
+   "tries": [
+    "Faster than the game. You threaten mate on h2, and Black can't stop it: 16... gxf6 17. Nh2#. The players went a slightly longer way.",
+    "This quiet move wins even faster than the game: the king guards g2, and mate on h2 follows, for example 16... gxf6 17. Nh2#.",
+    "A little too soon. After 16... Kg2 the king has a square and the net has a hole."
+   ]
+  },
+  {
+   "ask": "The black king has walked all the way to g1. Mate in one, and it is not a check from the piece you move.",
+   "hint": "Your rook on a1 looks along the first rank. What stands in its way?",
+   "right": "The king steps aside and the rook on a1 gives mate along the first rank. Castling long would have been mate as well. Black's king travelled from g8 to g1, and since the queen sacrifice Black has not had a single free move.",
+   "tries": [
+    "Castling is mate too! The rook arrives on d1 and checks along the first rank. In the game the king made the last move."
+   ]
+  }
+ ],
+ "takeaways": [
+  "Look at checks first. A check leaves few answers, so you can calculate much further.",
+  "In a double check the king has to move. Nothing else helps.",
+  "When you chase a king, keep the piece that guards the escape squares where it is and check with another one."
+ ],
+ "notes": {
+  "21": "White gives the queen to pull the king out. Every white move from here on is a check.",
+  "25": "The knight on f6 stays to guard h5 and h7, and the other one gives check.",
+  "29": "Pawns join the hunt. The king has only one square each time.",
+  "35": "The king moves away and the rook on a1 gives mate on the first rank."
+ }
+}

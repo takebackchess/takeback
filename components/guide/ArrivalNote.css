@@ -1,0 +1,5 @@
+/* A page with a board gives the note its own top edge, so the board keeps its place on the first screen. A page with
+   the low head (.head-compact) has only 1rem to give: the rest comes off the board. */
+#main:has(> .arrival-slim) main { padding-block-start: 0.25rem; }
+#main:has(> .arrival-slim) main:has(> .head-compact) { --board-above: 13rem; }
+.arrival-slim { block-size: 2.75rem; }

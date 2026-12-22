@@ -1,0 +1,79 @@
+{
+ "steps": [
+  "White takes space, and Black does it another way: he lets White build and puts his bishop on g7, where it looks through the whole centre.",
+  "Black castles and strikes at the centre with a pawn on d5. When he takes on c4, the white queen takes back. She stands in the open now, and Black can win time by attacking her.",
+  "White has a fine pawn centre, but look at the king: it is still on e1, and the bishop on f1 hasn't moved. Black attacks the queen with a knight and pins the other white knight with the bishop on g4.",
+  {
+   "ask": "White moved a bishop a second time and left the king in the middle. Find a move that looks impossible: it puts a knight where it can be taken.",
+   "hint": "The knight on b6 can go to the edge and attack the queen and the knight on c3.",
+   "right": "If White takes, 12. Nxa4 Nxe4 hits the queen on c5 and the bishop on g5 at once, and the e-file opens against the king. The knight on c3 was holding e4 together. White plays the queen back instead.",
+   "tries": [
+    "You damage White's pawns, but 12. gxf3 also supports his centre, and the good bishop is gone. There is a stronger idea.",
+    "You attack the queen, but she steps back with 12. Qa3 and nothing has changed. Use the fact that the king is still in the middle."
+   ]
+  },
+  "The queen steps back to a3, and Black takes on c3. The knight that guarded the pawn on e4 is gone. White will have to take back with a pawn.",
+  {
+   "ask": "What did the trade on c3 change? Something in the centre has lost its protection.",
+   "hint": "Look at the pawn on e4. The bishop on g5 can take on e7 in return, but count what happens next.",
+   "right": "Black takes the pawn and attacks the bishop and c3. White can win a pawn back on e7, but then the e-file is open, and White's king is standing on it.",
+   "tries": [
+    "Too polite. White trades with 14. Bxf6, and your best knight is gone.",
+    "After 14. gxf3 the pawn on e4 is protected again. Take what is free now."
+   ]
+  },
+  "The bishop takes on e7 and attacks the rook on f8. Black isn't in a hurry to save it: the queen goes to b6, and the rook will use the open file as soon as it is needed.",
+  {
+   "ask": "White is one move away from castling. Your knight on e4 can do damage first. Where?",
+   "hint": "There is a pawn on c3, and the rook on d1 is a knight's move away from it.",
+   "right": "Another knight that can be taken, and again it is a bad idea: after 16. Qxc3 Rfe8 the bishop on e7 is pinned to the king, and Black gets the piece back with an attack.",
+   "tries": [
+    "The right file, but White escapes with 16. O-O. Now the king is safe and your chance is smaller.",
+    "After 16. gxf3 your knight is attacked and White gets time. Take something more valuable."
+   ]
+  },
+  "White attacks the queen with the bishop. Black answers with a check from the rook, and the king has to step aside. White can't castle any more. But the black queen is still attacked, and so is the knight on c3.",
+  {
+   "ask": "Your queen and your knight are both attacked. Only one move keeps the advantage, and it lets White take the queen. Which piece blocks the attack on f7 and starts one of its own?",
+   "hint": "The bishop on g4 can step in the way of the bishop on c4.",
+   "right": "Black offers the queen. Taking the bishop loses to a beautiful mate: 18. Bxe6 Qb5+ 19. Kg1 Ne2+ 20. Kf1 Ng3+ 21. Kg1 Qf1+ 22. Rxf1 Ne2#. White's best was 18. Qxc3 Qxc5, and Black is a good deal better.",
+   "tries": [
+    "It attacks White's queen in return, but 18. Bxf7+ comes first, with check, and White gets away.",
+    "You take a rook, White takes a queen: 18. Bxb6. You need more for her than that."
+   ]
+  },
+  {
+   "ask": "White took your queen. You don't take back yet. Which capture comes with check?",
+   "hint": "The bishop on e6 looks at c4.",
+   "right": "Now the king is caught between the bishop on c4 and the knight on c3. The two of them give check after check, and each time Black picks something up.",
+   "tries": [
+    "Taking back is natural, but 19. Qxc3 wins the knight, and you are left without a queen. Checks first."
+   ]
+  },
+  "This is a windmill. The knight jumps with check, and when it moves away, the bishop gives check too. On the way Black takes the pawn on d4, goes back to c3 to attack the rook, and only then takes the bishop on b6. That capture attacks the queen on a3 as well.",
+  "Black wins the rook on d1 and two more pawns. For the queen he now has a rook, two bishops and pawns, and all his pieces work together. White's rook on h1 has hardly played.",
+  "White trades rooks and checks, but the black king is safe behind the bishop on f8. White's queen is alone. Black has no weak points she could attack, and he takes his time.",
+  "The hunt starts. The king was attacked by the bishop on c5, and the corner was no better: 36. Kh1 Ng3+ 37. Kh2 Nf1+ 38. Kh3 Bxg2# is mate. Every black move is a check from now on.",
+  "Two bishops, a knight and a rook drive the king along the first rank. Each check leaves it only one or two squares. The white queen stands on b8 and can't help.",
+  {
+   "ask": "The king is on c1. Finish the game: mate in one.",
+   "hint": "The rook on a2 can go to a square that your bishop on b3 protects.",
+   "right": "Mate. The bishop on b3 protects the rook, and the other bishop and the knight cover the squares around the king. White still has the queen, but she never got back into the game.",
+   "tries": [
+    "That is mate too. Fischer ended the game with the rook.",
+    "A check, but after 41... Ra1+ 42. Kd2 the king gets out. There is mate in one."
+   ]
+  }
+ ],
+ "takeaways": [
+  "Castle before the centre opens. White was one move too late.",
+  "Ask what each enemy piece protects. If it is pulled away, something falls.",
+  "A queen is worth a lot, but several pieces that work together can be worth more."
+ ],
+ "notes": {
+  "22": "The knight attacks the queen. If White takes it, the pawn on e4 falls.",
+  "34": "Black lets the queen go. The bishop and the knight get more for her.",
+  "46": "The windmill is over, and Black takes the bishop on b6 as well.",
+  "82": "Mate. The bishop on b3 protects the rook."
+ }
+}

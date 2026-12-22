@@ -1,0 +1,77 @@
+{
+ "steps": [
+  "Las primeras jugadas. El peón blanco ocupa el centro y abre paso a la dama y a un alfil. El caballo sale y ataca el peón de e5.",
+  "Las negras defienden e5 con un peón y las blancas lo atacan otra vez con 3. d4. El alfil va a g4 y clava el caballo, pero eso no salva el peón: tras 4... dxe5 5. Qxd8+ Kxd8 6. Nxe5 las blancas tienen un peón de más. Por eso las negras entregan antes el alfil por el caballo.",
+  "La dama blanca captura y ya está en juego. El alfil sale a c4 y los dos apuntan a f7, un peón que solo defiende el rey. La amenaza era Qxf7#. El caballo negro sale a f6 y le corta el paso a la dama.",
+  {
+   "ask": "El caballo de f6 le corta a tu dama el camino hacia f7. Busca una jugada de dama que ataque dos cosas a la vez.",
+   "hint": "Mira los peones de b7 y f7. ¿Desde qué casilla ve la dama los dos?",
+   "right": "La dama ataca b7 y, junto con el alfil, otra vez f7. Las negras tienen una jugada y dos puntos débiles, y no pueden cubrir ambos.",
+   "tries": [
+    "El rey captura sin más: 7... Kxf7. Las blancas pueden ganar otro peón con 8. Qb3+ Ke8 9. Qxb7, pero las negras protegen la torre con 9... Nbd7. Dos peones son poco por un alfil.",
+    "Una jugada sana de desarrollo, pero no amenaza nada de inmediato. Las negras responden 7... Be7 y ya pueden enrocar."
+   ]
+  },
+  "Las negras defienden f7 con la dama, que ahora estorba a su propio alfil. Las blancas podían tomar en b7, pero tras 8. Qxb7 Qb4+ se cambian las damas: 9. Qxb4 Bxb4+. Al módulo ese peón de más le gusta incluso un poco más. Morphy prefiere conservar las damas y sacar otra pieza. Con el peón en c6 la dama negra defiende b7.",
+  "El alfil clava el caballo de f6: si se mueve, el alfil captura la dama. Cuenta las piezas en juego: las blancas tienen cuatro y las negras dos. Las negras deberían desarrollarse, pero gastan una jugada en expulsar el alfil con un peón.",
+  {
+   "ask": "El peón de b5 ataca tu alfil. El rey negro sigue en el centro y la mayoría de las piezas negras no se han movido. ¿Hay algo mejor que retirarse?",
+   "hint": "¿Qué pieza puede tomar en b5 para que después el alfil capture allí con jaque al rey de e8?",
+   "right": "Las blancas dan un caballo por dos peones: 10... cxb5 11. Bxb5+. A cambio abren líneas hacia un rey que no ha enrocado, y aquí eso vale más. Además, el alfil captura con jaque y las negras no tienen tiempo de desarrollarse.",
+   "tries": [
+    "El alfil está a salvo, pero el ataque se acabó. Las negras ganan tiempo para jugadas como 10... Qb4, que ofrece el cambio de damas.",
+    "La idea es buena, pero la pieza no. Tras 10... cxb5 11. Nxb5 no hay jaque, y las negras tienen tiempo para 11... Qb4+ y cambian las damas."
+   ]
+  },
+  "Las negras cubren el jaque con el caballo. Ahora los dos caballos negros están clavados: el de d7 al rey y el de f6 a la dama. Una pieza clavada parece defender, pero apenas puede moverse.",
+  {
+   "ask": "El caballo de d7 no puede moverse. Una sola jugada trae otro atacante contra él y pone a salvo a tu rey. ¿Cuál?",
+   "hint": "La columna abierta lleva de d1 directamente a d7. ¿Con qué jugada se mueven a la vez una torre y el rey?",
+   "right": "El enroque hace dos trabajos: el rey deja el centro y la torre llega a la columna abierta, frente a d7. El rey negro y el alfil de f8 siguen sin moverse.",
+   "tries": [
+    "La torre está en la columna correcta, pero tu rey sigue en e1. Las negras lo aprovechan: 12... Qb4+ obliga a cambiar damas. Las blancas siguen mejor, pero el ataque pierde su pieza más fuerte.",
+    "Así cambias tu mejor atacante por un caballo que no podía moverse. Tras 12... Qxd7 las negras se libran de la clavada y las blancas solo tienen dos peones por la pieza entregada."
+   ]
+  },
+  {
+   "ask": "Las negras han puesto una torre detrás del caballo de d7. Tú tienes otra torre que puede sumarse pronto. ¿Cómo mantienes la presión?",
+   "hint": "Toma en d7 con la pieza que puedes reemplazar y deja en su sitio el alfil que clava.",
+   "right": "Las blancas dan una torre por un caballo. Lo que recapture en d7 queda otra vez clavado por el alfil, y la otra torre blanca está lista para ir a d1.",
+   "tries": [
+    "Las blancas siguen muy por delante, pero 13... Qxf6 libera a la dama negra de la clavada. Hay una forma de mantenerlo todo atado.",
+    "Demasiados cambios. Tras 13... Rxd7 14. Rxd7 Qxd7 casi todos los atacantes han desaparecido y las negras respiran."
+   ]
+  },
+  {
+   "ask": "La torre recapturó y ahora está clavada ella. ¿Qué pieza blanca sigue sin hacer nada y dónde debe estar?",
+   "hint": "Mira la torre de la esquina, en h1.",
+   "right": "Ahora participan todas las piezas blancas. La torre de d7 está clavada, atacada dos veces, y no puede huir. En el otro flanco, el alfil y la torre negros no han hecho ni una jugada.",
+   "tries": [
+    "Demasiado pronto. Tras 14... Qxd7 15. Qb8+ Qd8 las negras aguantan, porque aún no tienes nada en la columna d.",
+    "Las blancas siguen ganando tras 14... Qxf6, pero la dama negra escapa de la clavada. Una de tus piezas aún no ha participado."
+   ]
+  },
+  "Las negras salen de una clavada y ofrecen el cambio de damas. Las blancas prefieren tomar en d7 con jaque. Recapturar con la dama resistía más, aunque las blancas también ganan: 15... Qxd7 16. Qb8+ Ke7 17. Qxe5+. Las negras toman con el caballo y permiten un final precioso.",
+  {
+   "ask": "Las negras tienen muchas más piezas, pero hay mate en dos. Un solo guardián se interpone entre tu torre y d8. ¿Cómo lo apartas?",
+   "hint": "El caballo de d7 también vigila b8. Dale allí algo que tenga que capturar.",
+   "right": "Las blancas entregan la dama. Capturarla es la única jugada legal de las negras, y saca al caballo de la columna d.",
+   "tries": [
+    "Tras 16... fxe6 ya no hay damas y las negras tienen más piezas que tú. Aquí hay mate en dos.",
+    "El rey captura, 16... Kxd7, y sale de la red. Necesitas la torre en la columna d para la última jugada."
+   ]
+  },
+  "Jaque mate con las dos últimas piezas blancas. El alfil de g5 protege la torre y también controla e7. Las negras aún tienen dama, torre, alfil y caballo, pero ninguno puede ayudar a un rey que nunca salió del centro."
+ ],
+ "takeaways": [
+  "En la apertura, saca una pieza nueva casi en cada jugada y enroca pronto.",
+  "Si el rey rival está atrapado en el centro, abre líneas hacia él, aunque cueste un peón o una pieza.",
+  "Una pieza clavada defiende mal. Atácala una y otra vez hasta que caiga."
+ ],
+ "notes": {
+  "19": "Las blancas dan un caballo por dos peones para abrir líneas mientras el rey negro sigue en el centro.",
+  "25": "La torre toma el caballo clavado. Lo que recaptura queda clavado de nuevo y entra la segunda torre.",
+  "31": "La dama saca al caballo de d7 y abre la columna d para la torre.",
+  "33": "Mate con las dos últimas piezas blancas. El alfil de g5 protege la torre y controla e7."
+ }
+}

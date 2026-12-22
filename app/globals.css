@@ -1,0 +1,748 @@
+@import "tailwindcss";
+@import "@lichess-org/chessground/assets/chessground.base.css";
+@import "@lichess-org/chessground/assets/chessground.cburnett.css";
+
+/* D13 "Wall chart" (2026-12-13): the app reads like a tournament results sheet on the hall wall. Paper and ink
+   with one hall green (the top bar, actions, links); yellow means only "where you are" (the round you are on, the
+   current row, the last move); red means only "missed, or rushed", and the coach's red pen after a miss and in a
+   review. Ruled lines and 2px corners, no shadows, no background pattern. Sofia Sans for text; its extra-condensed
+   cut for scores, clocks and headlines. Contrast (WCAG 2), checked with docs/design/contrast-check.mjs: every text
+   colour >= 4.5:1 on paper, surface and surface-2 in both schemes. */
+:root {
+  --paper: #f5f6f1;
+  --surface: #ffffff; /* a sheet: a box, a field, a result cell */
+  --eval-white: #ffffff; /* the eval bar and graph: White's share */
+  --eval-black: color-mix(in srgb, #10231a 78%, #ffffff); /* Black's share: dark, as on Lichess */
+  --surface-2: #e6eae1; /* a header strip, a hover */
+  --ink: #10231a;
+  --ink-soft: #536259;
+  --rule: #c5cec5; /* a ruled line, a box's edge */
+  --rule-strong: #74877b; /* a heavier line, a bar in a chart */
+  --rule-soft: #dde3db; /* table row separators only */
+  --hall: #1d5a3c; /* the top bar and the one filled button, the same in both schemes */
+  --on-hall: #ffffff;
+  --accent: #1d5a3c; /* links, focus, the current page, found */
+  --accent-ink: #ffffff; /* text on the accent */
+  --now: #ffe14a; /* where you are: the round on the board, the current row. Nothing else is yellow. */
+  --on-now: #10231a;
+  --on-now-danger: #b3261a; /* a miss in the yellow cell: the light scheme's red in both */
+  /* A plate: the filled ground of the one primary button of a view. */
+  --plate: var(--hall);
+  --on-plate: var(--on-hall);
+  --danger: #b3261a; /* missed, or rushed; and the red pen */
+  --on-danger: #ffffff;
+  /* Mistake classes (blunder uses --danger): >= 4.5:1 on --paper, --surface and --surface-2. */
+  /* Board colours, light-dark(light scheme, dark scheme). Book (the default) is newsprint: the light square
+     near the paper, a mid grey for the dark one with a crisp 1px hatch; diagram is its bolder variant.
+     Coordinates: ink on both squares in light (15.0 / 8.1); in dark ink on the light square (11.0) and #f0ede6
+     on the dark one (4.6, which is why the night dark square can't get lighter: the hatch is darker instead).
+     The last-move ring: red 7.7 / 4.1 in light, printed black 11.0 / 3.3 in dark. Diagram: ink on the base
+     9.8 / 7.2. The others put white coordinates on the dark square and #1c2024 on the light one, >= 4.5:1 in
+     every pair: wood 5.6 / 10.8 light, 6.7 / 8.3 dark. */
+  /* Book, the default: the hall's roll-up board, cream and green, no hatch. */
+  --board-book-l: #edeadb;
+  --board-book-d: #3f7d5c;
+  --board-book-h: transparent;
+  --board-diagram-l: light-dark(#eeece6, #cfcbc1);
+  --board-diagram-d: light-dark(#c4c0b7, #aaa498); /* the base under the hatching */
+  --board-diagram-h: light-dark(#7d786f, #6f6a61); /* the 45-degree hatch lines */
+  --board-wood-l: light-dark(#e6cfa5, #cdb58c);
+  --board-wood-d: light-dark(#8b5e3c, #7a5335);
+  --board-slate-l: light-dark(#dfe4e8, #c4cbd2); /* 12.8 / 10.0 */
+  --board-slate-d: light-dark(#5d6d7e, #4f5d6b); /* 5.3 / 6.8 */
+  --board-green-l: light-dark(#eeeed2, #d2d2b4); /* 13.9 / 10.6 */
+  --board-green-d: light-dark(#4e7837, #41652e); /* 5.2 / 6.7 */
+  --board-blue-l: light-dark(#dce6f2, #c2cddb); /* 13.0 / 10.2 */
+  --board-blue-d: light-dark(#3d6494, #34557e); /* 6.1 / 7.7 */
+  --board-paper-l: light-dark(#f7f7f7, #d9d9d9); /* 15.3 / 11.6 */
+  --board-paper-d: light-dark(#595959, #4a4a4a); /* 7.0 / 8.9 */
+  --sq-light: var(--board-book-l);
+  --sq-dark: var(--board-book-d);
+  --sq-hatch: var(--board-book-h);
+  /* Hatch tiles: a 1px diagonal of whole pixels, every 3 or 4px; used as masks, so the colour comes from CSS. */
+  --tile-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='3' shape-rendering='crispEdges'%3E%3Cpath d='M0 2h1v1H0zM1 1h1v1H1zM2 0h1v1H2z'/%3E%3C/svg%3E");
+  --tile-4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M0 3h1v1H0zM1 2h1v1H1zM2 1h1v1H2zM3 0h1v1H3z'/%3E%3C/svg%3E");
+  --hatch-tile: var(--tile-3);
+  --hatch-step: 3px;
+  /* The last move: the yellow over the square (no ring), opaque: at 55% it turned olive on the green square. */
+  --mark: #a87f00; /* a gold dot or tint (a likely leak, a best run) */
+  --hl-last: rgb(255 225 74 / 0.5); /* a hovered destination */
+  --hl-selected: rgb(255 225 74 / 0.75);
+  --hl-dest: rgb(16 35 26 / 0.32);
+  --last-move-fill: var(--now);
+  --last-move-ring: none;
+  --check: #b3261a;
+  --arrow: #10231a; /* chessground's brush, in ink: green would vanish on the squares */
+  /* Coordinates: green on the cream square, white on the green one. */
+  --coord-on-light: #2c6146;
+  --coord-on-dark: #ffffff;
+  /* Sofia Sans for text and controls; Sofia Sans Extra Condensed (.font-num, font-display) for scores, clocks and
+     headlines. The old serif, section and nameplate stacks point at the text face. */
+  --font-stack: var(--font-body), system-ui, sans-serif;
+  --serif-stack: var(--font-stack);
+  --nameplate-stack: var(--font-stack);
+  --num-stack: var(--font-x), var(--font-body), system-ui, sans-serif;
+  --display-stack: var(--num-stack);
+  --display-weight: 700;
+  --section-stack: var(--font-stack);
+  --section-weight: 700;
+  /* Room outside the board's frame for coordinates: none, they sit inside the edge squares. */
+  --coord-pad: 0px;
+  color-scheme: light;
+}
+
+/* Dark follows the device unless Settings chose a theme: <html data-theme="light|dark">, set before
+   paint by the script in the [locale] layout. The two blocks hold the same values. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e1712;
+    --surface: #17231c;
+    --surface-2: #213229;
+    --ink: #e7ede4;
+    --ink-soft: #9db0a4;
+    --rule: #2f4036;
+    --rule-strong: #5d7567;
+    --rule-soft: #1f2d25;
+    --accent: #7bcba0;
+    --accent-ink: #0e1712;
+    --danger: #ff7a6b;
+    --on-danger: #0e1712;
+    --mark: #c39a2e; /* ochre, not the yellow of --now: a gold dot is never "where you are" */
+    --hl-dest: rgb(10 10 14 / 0.45);
+    --eval-white: color-mix(in srgb, var(--ink) 85%, var(--surface)); /* the eval's White stays light, Black dark */
+    --eval-black: var(--paper);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0e1712;
+  --surface: #17231c;
+  --surface-2: #213229;
+  --ink: #e7ede4;
+  --ink-soft: #9db0a4;
+  --rule: #2f4036;
+  --rule-strong: #5d7567;
+  --rule-soft: #1f2d25;
+  --accent: #7bcba0;
+  --accent-ink: #0e1712;
+  --danger: #ff7a6b;
+  --on-danger: #0e1712;
+  --mark: #c39a2e;
+  --hl-dest: rgb(10 10 14 / 0.45);
+  --eval-white: color-mix(in srgb, var(--ink) 85%, var(--surface)); /* the eval's White stays light, Black dark */
+  --eval-black: var(--paper);
+  color-scheme: dark;
+}
+
+/* The board colours chosen in Settings: <html data-board>, set before paint; none is book. */
+:root[data-board="diagram"] { --sq-light: var(--board-diagram-l); --sq-dark: var(--board-diagram-d); --sq-hatch: var(--board-diagram-h); --hatch-tile: var(--tile-4); --hatch-step: 4px; }
+/* The coloured boards keep their tinted squares: a blue tint for the last move, green arrows, a red check,
+   and coordinates that alternate dark-on-light and light-on-dark. */
+:root[data-board="wood"],
+:root[data-board="slate"],
+:root[data-board="green"],
+:root[data-board="blue"],
+:root[data-board="paper"] {
+  --hl-last: light-dark(rgb(36 64 142 / 0.26), rgb(157 180 245 / 0.30));
+  --hl-selected: light-dark(rgb(36 64 142 / 0.45), rgb(157 180 245 / 0.50));
+  --last-move-fill: var(--hl-last);
+  --last-move-ring: none;
+  --sq-hatch: transparent;
+  --check: #e70000;
+  --arrow: #15781b;
+  --coord-on-light: #1c2024;
+  --coord-on-dark: #ffffff;
+}
+:root[data-board="wood"] { --sq-light: var(--board-wood-l); --sq-dark: var(--board-wood-d); }
+:root[data-board="slate"] { --sq-light: var(--board-slate-l); --sq-dark: var(--board-slate-d); }
+:root[data-board="green"] { --sq-light: var(--board-green-l); --sq-dark: var(--board-green-d); }
+:root[data-board="paper"] { --sq-light: var(--board-paper-l); --sq-dark: var(--board-paper-d); }
+/* On blue squares the blue last-move tint would vanish: amber instead. */
+:root[data-board="blue"] {
+  --sq-light: var(--board-blue-l);
+  --sq-dark: var(--board-blue-d);
+  --hl-last: light-dark(rgb(214 160 0 / 0.42), rgb(240 190 60 / 0.40));
+  --hl-selected: light-dark(rgb(214 160 0 / 0.62), rgb(240 190 60 / 0.60));
+}
+
+/* Tailwind's dark: variant follows the same choice. */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+  &:where([data-theme="dark"] *) {
+    @slot;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-rule-strong: var(--rule-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-rule: var(--rule);
+  --color-rule-soft: var(--rule-soft);
+  --color-accent: var(--accent);
+  --color-hall: var(--hall);
+  --color-on-hall: var(--on-hall);
+  --color-now: var(--now);
+  --color-on-now: var(--on-now);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-plate: var(--plate);
+  --color-on-plate: var(--on-plate);
+  --font-sans: var(--font-stack);
+  --font-serif: var(--serif-stack);
+  --font-display: var(--display-stack);
+  --font-nameplate: var(--nameplate-stack);
+  --font-num: var(--num-stack);
+  /* Three weights (400 / 500 / 600): bold lands on 600. */
+  --font-weight-bold: 600;
+  /* Corners: 2px everywhere, as a ruled sheet. */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+  /* Scale 13 / 15 / 17 / 20, then the condensed display steps: section 32, headline 52, display 80, poster 96. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.625rem;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.75rem;
+  --text-headline: 3.25rem;
+  --text-headline--line-height: 3.125rem;
+  --text-section: 2rem;
+  --text-section--line-height: 2.125rem;
+  --text-display: 5rem;
+  --text-display--line-height: 4.75rem;
+  --text-poster: 6rem;
+  --text-poster--line-height: 5.5rem;
+
+  /* Motion: one ease, three durations (150 / 300 / 600 ms, as --dur-fast / --dur-base / --dur-slow). */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-fade-in: fade-in var(--dur-slow) var(--ease-out) both;
+  --animate-draw: draw var(--dur-slow) var(--ease-out) both;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  /* For an SVG stroke with pathLength="1" stroke-dasharray="1" stroke-dashoffset="1". */
+  @keyframes draw {
+    to { stroke-dashoffset: 0; }
+  }
+}
+
+:root {
+  --dur-fast: 150ms;
+  --dur-base: 300ms;
+  --dur-slow: 600ms;
+}
+
+/* The area pictures (components/art/Art.tsx): one line weight, ink-soft lines, square tones, one accent. */
+.art {
+  --art-line: var(--ink-soft);
+  --art-sq-light: var(--surface);
+  --art-sq-dark: color-mix(in srgb, var(--ink) 13%, var(--paper));
+  --art-pc-w: var(--paper);
+  --art-pc-b: var(--ink-soft);
+  --art-pc-b-detail: var(--paper);
+  fill: none;
+  stroke: var(--art-line);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .art { --art-pc-w: var(--ink); --art-pc-b: var(--paper); --art-pc-b-detail: var(--ink-soft); }
+}
+:root[data-theme="dark"] .art { --art-pc-w: var(--ink); --art-pc-b: var(--paper); --art-pc-b-detail: var(--ink-soft); }
+.art [class^="a-"], .art [class*=" a-"] { transform-box: fill-box; }
+.art .no-stroke { stroke: none; }
+.art .thin { stroke-width: 1.25; }
+.art .faint { stroke: color-mix(in srgb, var(--art-line) 55%, transparent); }
+.art .dash { stroke-dasharray: 2 4; }
+.art .paper { fill: var(--paper); }
+.art .sq-light { fill: var(--art-sq-light); }
+.art .sq-dark { fill: var(--art-sq-dark); }
+.art .future { fill: none; stroke: color-mix(in srgb, var(--art-line) 45%, transparent); stroke-width: 1.25; }
+.art .ink-fill { fill: var(--art-line); }
+.art .acc-fill { fill: var(--accent); }
+.art .acc-line { stroke: var(--accent); }
+.art .acc-soft { fill: color-mix(in srgb, var(--accent) 30%, var(--paper)); }
+/* Pieces keep their colour in both schemes: white is the light fill, black the dark one. */
+.art .pc-light { fill: var(--art-pc-w); }
+.art .pc-light .dot { fill: var(--art-line); stroke: none; }
+.art .pc-dark { fill: var(--art-pc-b); }
+.art .pc-dark .det { stroke: var(--art-pc-b-detail); }
+.art .pc-dark .dot { fill: var(--art-pc-b-detail); stroke: none; }
+.art .dots { fill: color-mix(in srgb, var(--art-line) 60%, transparent); stroke: none; }
+.art .label, .art .label text { fill: var(--art-line); stroke: none; font: 600 8px/1 var(--font-stack); }
+
+.art-play .a-draw { stroke-dasharray: 1; animation: art-draw 900ms var(--ease-out) var(--d, 0ms) both; }
+.art-play .a-fade { animation: fade-in var(--dur-base) var(--ease-out) var(--d, 0ms) both; }
+.art-play .a-pop { transform-origin: center; animation: art-pop var(--dur-slow) var(--ease-out) var(--d, 0ms) both; }
+.art-play .a-grow { transform-origin: bottom; animation: art-grow var(--dur-slow) var(--ease-out) var(--d, 0ms) both; }
+.art-play .a-slide { animation: art-slide var(--dur-slow) var(--ease-out) 200ms both; }
+.art-play .a-turn { transform-origin: left center; animation: art-turn 900ms var(--ease-out) var(--d, 0ms) both; }
+.art-play .a-drop { animation: art-drop var(--dur-slow) var(--ease-out) var(--d, 0ms) both; }
+@keyframes art-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes art-pop { from { opacity: 0; transform: scale(0.3); } }
+@keyframes art-grow { from { transform: scaleY(0); } }
+@keyframes art-slide { from { transform: translate(-5px, 11px); } }
+@keyframes art-turn { from { transform: scaleX(0.45) skewY(-10deg); opacity: 0.6; } }
+@keyframes art-drop { from { opacity: 0; transform: translateY(-22px); } }
+
+/* CountUp (components/motion/CountUp.tsx): the real number stays in the DOM, invisible, while a
+   pseudo-element shows the counting copy over it. */
+.count-up { -webkit-text-fill-color: transparent; }
+.count-up::after {
+  content: attr(data-n);
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  -webkit-text-fill-color: currentColor;
+}
+
+/* The home demo's answer arrow (a chessground line, about 2 board units long) draws on. */
+.demo-solved cg-container svg line { animation: arrow-draw var(--dur-slow) var(--ease-out) both; stroke-dasharray: 3; }
+@keyframes arrow-draw {
+  from { stroke-dashoffset: 3; opacity: 0; }
+  25% { opacity: 1; }
+  to { stroke-dashoffset: 0; }
+}
+/* Reduced motion: every animation and transition jumps to its end state, so entrances render finished.
+   JS animations (BoardField) check the same query themselves. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer base {
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-stack);
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  /* Scores, clocks and headlines: the extra-condensed cut. Lining figures; proportional, so a clock reads as a word. */
+  .font-num, .font-display { font-family: var(--num-stack); font-variant-numeric: lining-nums; letter-spacing: 0; }
+  ::selection { background: var(--now); color: var(--on-now); }
+  html { caret-color: var(--accent); scrollbar-color: var(--rule-strong) var(--paper); }
+  /* A column's measure. */
+  p {
+    max-inline-size: 70ch;
+  }
+
+  h1,
+  h2 {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  /* Controls, figures, tables and small labels in the sans, figures tabular (utilities such as font-serif win). */
+  button,
+  input,
+  select,
+  textarea,
+  label,
+  table,
+  nav,
+  .text-xs,
+  .text-sm,
+  .tabular-nums {
+    font-family: var(--font-stack);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  a, button, summary {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  a {
+    color: inherit;
+    transition: color var(--dur-fast), background-color var(--dur-fast), border-color var(--dur-fast);
+  }
+  :is(a, button, summary):hover:not(:disabled, [aria-disabled='true']) {
+    text-decoration-thickness: 2px;
+  }
+  button {
+    transition: color var(--dur-fast), background-color var(--dur-fast), border-color var(--dur-fast), filter var(--dur-fast);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Headings, results and regions focused from code (tabindex -1, never tabbed to) take focus for screen readers only:
+   no ring. Unlayered like the rule above, which an outline-none utility can't beat. */
+[tabindex="-1"]:not(a, button, input, select, textarea):focus-visible {
+  outline: none;
+}
+
+/* One plain hairline under a page header (the name is from the old newspaper double rule). In a layer, so a pb-*
+   utility wins. */
+@layer components {
+  .rule-double {
+    position: relative;
+    padding-block-end: 0.75rem;
+    border-block-end: 1.5px solid var(--ink);
+  }
+}
+
+/* A stat strip right under a page header (components/ui/Stat.tsx) takes a hairline, not its heavy rule: three heavy
+   lines in a row read as a printing fault. Unlayered, so it beats the border-t-[3px] utility. */
+.rule-double + .stat-row,
+.rule-double + * > .stat-row:first-child {
+  border-top-width: 1px;
+}
+
+/* The page title, set in the display face with its double rule below. Unlayered, so the font-bold it carries gives
+   way. */
+h1.text-headline,
+h1.text-display,
+h1.text-poster,
+h1.rule-double,
+.rule-double h1 {
+  font-family: var(--display-stack);
+  font-weight: var(--display-weight);
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+/* The one section head (components/ui/SectionHead.tsx): Caslon Text at the section size (28px), one hairline above,
+   nothing else. h2.text-section is the same head written by hand. Unlayered, so a font-semibold gives way. */
+/* .group-head: a group's name in a sheet or a form (Sheet.tsx GroupRow, settings GroupHead) takes the same face,
+   without the hairline: its group draws its own rule. */
+.section-head,
+h2.text-section,
+.group-head {
+  font-family: var(--section-stack);
+  font-weight: var(--section-weight);
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: 0;
+}
+/* The hairline, in a layer so a utility can still move it. A head in a row (its own controls beside it, or a side-head
+   grid): the rule spans the row, drawn by the row. A head opening a box (BOX, components/ui/Panel.tsx) has the box's
+   edge above it instead. */
+@layer components {
+  .section-head,
+  h2.text-section,
+  :is(.flex, .grid):has(> .section-head, > h2.text-section) {
+    border-block-start: 1px solid var(--rule);
+    padding-block-start: 0.5rem;
+  }
+  :is(.flex, .grid) > :is(.section-head, h2.text-section),
+  .box > :first-child:is(.section-head, h2.text-section),
+  .box > :first-child > :first-child:is(.section-head, h2.text-section),
+  .box > :first-child:has(> :first-child:is(.section-head, h2.text-section)) {
+    border-block-start: 0;
+    padding-block-start: 0;
+  }
+  /* The first head under a page header (.rule-double) or a tab strip (.tabs, components/ui/Tabs.tsx, the profile's
+     strip): the rule above is its rule, or two lines print 32-48px apart. */
+  :is(:is(.rule-double, .tabs) + *, :is(.rule-double, .tabs) + * > :first-child,
+    :is(.rule-double, .tabs) + * > :first-child > :first-child,
+    :is(.rule-double, .tabs) + * > :first-child > :first-child > :first-child):is(
+    .section-head, h2.text-section, :is(.flex, .grid):has(> .section-head, > h2.text-section)) {
+    border-block-start: 0;
+    padding-block-start: 0;
+  }
+  /* Columns side by side under a page header (/masters, /plan): the first head of every column, not only the first
+     column's, or the heads sit at two heights. Only while the grid has its columns (md:/lg:grid-cols-*). */
+  @media (width >= 48rem) {
+    :is(.rule-double + [class*="md:grid-cols-"] > * > *, .rule-double + [class*="md:grid-cols-"] > * > :first-child > *,
+      .rule-double + [class*="md:grid-cols-"] > * > :first-child > :first-child > *):first-child:is(
+      .section-head, h2.text-section, :is(.flex, .grid):has(> .section-head, > h2.text-section)) {
+      border-block-start: 0;
+      padding-block-start: 0;
+    }
+  }
+  @media (width >= 64rem) {
+    :is(.rule-double + [class*="lg:grid-cols-"] > * > *, .rule-double + [class*="lg:grid-cols-"] > * > :first-child > *,
+      .rule-double + [class*="lg:grid-cols-"] > * > :first-child > :first-child > *):first-child:is(
+      .section-head, h2.text-section, :is(.flex, .grid):has(> .section-head, > h2.text-section)) {
+      border-block-start: 0;
+      padding-block-start: 0;
+    }
+  }
+}
+
+/* A list right under a section head takes the head's hairline as its own: its top rule would print a second one, the
+   head boxed between two rules. A deliberately heavy rule (border-t-[3px], the home page's columns) stays. Unlayered,
+   so it beats the border-t utility. */
+:is(.section-head, h2.text-section) + :is(ul, ol):not([class*="border-t-["]):not(.box) {
+  border-block-start-width: 0;
+}
+
+/* A label in true small caps: written in sentence case, its lowercase set in the serif's small capitals, so the first
+   letter stays a capital (never uppercase text). Old-style figures, as small caps set them; tables and stats keep
+   lining tabular ones. */
+/* Was the newspaper's small-caps label; now a plain medium-weight label in sentence case (never uppercase). */
+@utility smallcaps {
+  font-family: var(--font-stack);
+  font-weight: 500;
+}
+
+/* The one look of a link or a quiet action: ink, underlined, medium (a thicker line on hover: base layer). Add
+   text-danger when it deletes. Small print keeps its own grey and takes only `underline`; a whole-row link is ROW_LINK. */
+@utility link {
+  font-weight: 500;
+  color: var(--link, var(--ink));
+  text-decoration-line: underline;
+  text-underline-offset: 4px;
+}
+
+/* A note: a hint under a field, a coach tip, a caption, muted helper text. Plain text; the colour (text-ink-soft at
+   the call site) marks it as an aside. */
+@utility note {
+  font-style: normal;
+}
+
+/* Figurine notation (components/chess/San.tsx): the piece letter of a move is painted over by a figurine drawn for
+   text (not the board's pieces, whose detail fills in at 14-18px): outlines at about a text stem's weight, the king
+   by its cross, the queen by its three points, the bishop by its slit mitre. A 0.9em box sitting on the baseline,
+   the piece about a capital high. The letter stays in the text for screen readers and copying. Forced colours drop
+   the painting and show the letter. */
+.fig {
+  display: inline-block;
+  inline-size: 0.74em; /* the drawings' 14 x 17 box */
+  block-size: 0.9em;
+  overflow: hidden; /* also puts the box's baseline at its bottom edge, which sits on the line's baseline */
+  vertical-align: baseline;
+  line-height: 1;
+  -webkit-text-fill-color: transparent;
+  background-color: currentColor;
+  -webkit-mask: var(--fig) center / contain no-repeat;
+  mask: var(--fig) center / contain no-repeat;
+}
+@media (forced-colors: active) {
+  .fig { display: inline; overflow: visible; -webkit-text-fill-color: currentColor; background: none; -webkit-mask: none; mask: none; }
+}
+.fig-K { --fig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 1 14 17'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 17.25H13.5V15H4.5ZM5.4 15L4.4 10.8C4.1 9.6 6.2 8.9 9 8.9S13.9 9.6 13.6 10.8L12.6 15M9 5.6V8.9M7.3 7.1H10.7'/%3E%3C/g%3E%3C/svg%3E"); }
+.fig-Q { --fig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 1 14 17'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 17.25H13.5V15H4.5ZM5.4 15L3.9 8.6L6.7 11.3L9 7.4L11.3 11.3L14.1 8.6L12.6 15'/%3E%3Cg fill='%23000' stroke='none'%3E%3Ccircle cx='3.8' cy='7.5' r='1.15'/%3E%3Ccircle cx='9' cy='6.2' r='1.15'/%3E%3Ccircle cx='14.2' cy='7.5' r='1.15'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); }
+.fig-R { --fig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 1 14 17'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 17.25H13.5V15H4.5ZM5.9 15V9.6H12.1V15M4.9 9.6V5.9H7.3V7.5H10.7V5.9H13.1V9.6Z'/%3E%3C/g%3E%3C/svg%3E"); }
+.fig-B { --fig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 1 14 17'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 17.25H13.5V15H4.5ZM6.3 15C4.7 12.9 5.6 10.2 9 8C12.4 10.2 13.3 12.9 11.7 15M10.3 10.6L8.3 12.6'/%3E%3Ccircle cx='9' cy='6.1' r='1.25' fill='%23000' stroke='none'/%3E%3C/g%3E%3C/svg%3E"); }
+.fig-N { --fig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 1 14 17'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 17.25H13.5V15H4.5ZM6.3 15C6.3 12.9 8.4 12.1 8.9 10.7L6.2 12.2C5.4 12.6 4.6 12.1 4.6 11.3L4.8 10.6L7.9 7.3L8.3 5.6L9.7 6.8C12.4 7.3 13.8 10 12.7 15'/%3E%3C/g%3E%3C/svg%3E"); }
+/* The board's edge: one 1px rule, like a box. box-shadow, not border or padding, so chessground's own size
+   measurement is untouched. */
+.board-frame { box-shadow: 0 0 0 1px var(--rule-strong); }
+/* chessground sizes its squares to whole pixels, so they can stop short of the wrap: frame the squares themselves. */
+.board-frame.cg-wrap { box-shadow: none; }
+.board-frame cg-container { box-shadow: 0 0 0 1px var(--rule-strong); }
+
+/* The squares; replaces chessground.brown.css. Light squares are painted over the dark colour. The hatch is a
+   layer of its own above them, under the highlights and pieces: --sq-hatch through the pixel tile, cut to the dark
+   squares. A fine engraved hatch on book, a bolder one on diagram, none (transparent) on the coloured boards. */
+cg-board,
+.board-swatch {
+  background-color: var(--sq-dark);
+  background-image: conic-gradient(transparent 0 90deg, var(--sq-light) 90deg 180deg, transparent 180deg 270deg, var(--sq-light) 270deg);
+  background-size: var(--sq-tile) var(--sq-tile);
+  --sq-tile: 25%;
+}
+cg-board::before,
+.board-swatch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: var(--sq-hatch);
+  --dark-sq: conic-gradient(#000 0 90deg, transparent 90deg 180deg, #000 180deg 270deg, transparent 270deg);
+  -webkit-mask: var(--hatch-tile) 0 0 / var(--hatch-step) var(--hatch-step), var(--dark-sq) 0 0 / var(--sq-tile) var(--sq-tile);
+  -webkit-mask-composite: source-in;
+  mask: var(--hatch-tile) 0 0 / var(--hatch-step) var(--hatch-step), var(--dark-sq) 0 0 / var(--sq-tile) var(--sq-tile);
+  mask-composite: intersect;
+}
+/* The review's eval graph and bar: White's share is the plain surface (drawn over this), Black's a solid tint of
+   ink. No pattern (D13). */
+.eval-ground { position: relative; background-color: var(--eval-black); }
+
+/* Arrows: chessground draws its green brush with a stroke attribute, which CSS overrides. */
+cg-container svg [stroke="#15781B" i] { stroke: var(--arrow); }
+cg-container svg marker#arrowhead-g path { fill: var(--arrow); }
+
+/* Move highlights: the last move outlined in red on the book boards (a tint on the others), a red tint for
+   the selection, ink dots for destinations. */
+cg-board square.move-dest {
+  background: radial-gradient(var(--hl-dest) 22%, transparent 0);
+}
+cg-board square.oc.move-dest {
+  background: radial-gradient(transparent 0%, transparent 80%, var(--hl-dest) 80%);
+}
+cg-board square.premove-dest {
+  background: radial-gradient(rgba(20, 30, 85, 0.5) 22%, transparent 0);
+}
+cg-board square.oc.premove-dest {
+  background: radial-gradient(transparent 0%, transparent 80%, rgba(20, 30, 85, 0.2) 80%);
+}
+cg-board square.move-dest:hover,
+cg-board square.move-dest.hover {
+  background: var(--hl-last);
+}
+cg-board square.premove-dest:hover,
+cg-board square.premove-dest.hover {
+  background: rgba(20, 30, 85, 0.2);
+}
+cg-board square.last-move {
+  background-color: var(--last-move-fill);
+  box-shadow: var(--last-move-ring);
+}
+cg-board square.selected {
+  background-color: var(--hl-selected);
+}
+/* a king in check: a flat red square (D13 has no glows) */
+cg-board square.check {
+  background: color-mix(in srgb, var(--check) 75%, transparent);
+}
+cg-board square.current-premove {
+  background-color: rgba(20, 30, 85, 0.5);
+}
+
+/* Coordinates: ink on every square of the book boards; dark-on-light and light-on-dark on the others. */
+.orientation-white .ranks :nth-child(even),
+.orientation-white .files :nth-child(even),
+.orientation-black .ranks :nth-child(odd),
+.orientation-black .files :nth-child(odd),
+coords.squares:nth-of-type(odd) :nth-child(even),
+coords.squares:nth-of-type(even) :nth-child(odd) {
+  color: var(--coord-on-light);
+}
+.orientation-white .ranks :nth-child(odd),
+.orientation-white .files :nth-child(odd),
+.orientation-black .ranks :nth-child(even),
+.orientation-black .files :nth-child(even),
+coords.squares:nth-of-type(odd) :nth-child(odd),
+coords.squares:nth-of-type(even) :nth-child(even) {
+  color: var(--coord-on-dark);
+}
+
+/* Coordinates switched off in Settings (data-coords="off", set before paint). */
+:root[data-coords="off"] .cg-wrap coords { display: none; }
+/* A 4x4 preview of a board theme (squares as cg-board above): the picker sets --sq-light/--sq-dark/--sq-hatch on it. */
+.board-swatch { position: relative; --sq-tile: 50%; }
+.cg-wrap coords {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  z-index: 3; /* above the pieces, so a piece in the corner square never hides its letter */
+}
+/* chessground puts file letters 24px right and 4px below the board: that overflowed the edge
+   and scrolled narrow pages. Keep them inside, tucked into the bottom-right corner of each
+   bottom-row square, and ranks into the top-left corner of each left-column square, where a
+   piece's outline leaves room. */
+.cg-wrap coords.files {
+  left: 0;
+  bottom: 1px;
+  height: auto;
+  text-align: right;
+  text-transform: none; /* chessground uppercases them; notation is lowercase */
+}
+.cg-wrap coords.files coord {
+  padding-right: 2px;
+}
+.cg-wrap coords.ranks {
+  left: 2px;
+  top: 2px;
+}
+.cg-wrap coords.ranks coord {
+  transform: none;
+}
+/* Coordinates sit inside the edge squares, as on Lichess, so --coord-pad is 0 and the board is just its squares. */
+.board-diagram { padding: 0 0 var(--coord-pad) var(--coord-pad); }
+/* Beside a second column (lg up) the puzzle board grows with the window's height: the height less --board-above,
+   never under the old 480/600, at most 46rem. --board-above defaults to the bar and the caption (8rem: the board fits
+   once scrolled under the bar); a page whose board should fit on its first screen sets it to what stands above the board.
+   Other boards keep 480/600 (the fallbacks where --board-max is read). */
+@media (min-width: 64rem) { .board-roomy { --board-max: min(46rem, max(25rem, calc(100svh - var(--board-above, 8rem)))); } }
+/* A page headed by components/puzzle/DrillHeader.tsx: the bar, a low title row, the board and its caption fill the first
+   screen, from 650px of window height up. 11rem is what stands around the squares there. */
+main:has(> .head-compact) { padding-block-start: 1rem; --board-above: 11rem; }
+main:has(> .head-compact .for-line) { --board-above: 12.5rem; } /* the line that says which pattern led here */
+/* A game's review (components/review/GameReview.tsx): the step buttons under its board fit too, and the first week's line over it. */
+.review-fit { --board-above: 13rem; }
+#main:has(> aside) .review-fit { --board-above: 15.75rem; }
+@custom-variant wide-low (@media (min-width: 84rem) and (max-height: 49rem));
+
+/* Focus mode (lib/solo.ts): only the board, the status, the result and the move box. data-live-board is there only while
+   the page you see has a puzzle board (never ask :has() here: left pages stay in the document, hidden), so a page
+   without one, such as a session's end screen, keeps everything and never goes blank. */
+:root[data-solo][data-live-board] {
+  :is(.site-nav, footer, .solo-off),
+  body > div > :not(#main, [role="alert"], .sr-only),
+  main *:not(.board-roomy, .board-roomy *, :has(.board-roomy), [role="alert"], [role="alert"] *, .sr-only) { display: none; }
+  :is(#main, main, main *:has(.board-roomy)) { max-width: none; margin: 0; padding: 0; min-height: 0; }
+  #main { padding: 0.75rem; }
+  .board-roomy { max-width: 60rem; margin-inline: auto; }
+}
+@media (min-width: 64rem) {
+  :root[data-solo][data-live-board] .board-roomy {
+    --board-max: min(calc(100svh - 4rem), calc(100vw - 27rem));
+    max-width: none;
+    justify-content: center;
+    grid-template-columns: var(--board-max) minmax(20rem, 26rem);
+  }
+}
+/* Things drawn over the squares from outside the board (a solve ring, the home demo's pulses): the board's box
+   inside a .board-diagram-sized parent. */
+.board-over { position: absolute; top: 0; right: 0; bottom: var(--coord-pad); left: var(--coord-pad); }
+/* The diagram's caption, centred under the squares. */
+.board-caption { padding-left: var(--coord-pad); }
+
+/* The home page for returning players (data-returning, set before paint): their training first, no introduction. */
+.returning-show { display: none; }
+:root[data-returning] .returning-show { display: block; }
+
+/* D12: while a position of the home session is being solved, everything but the board, the round row and the clock
+   steps back; the top bar comes back on hover or focus. */
+.site-nav > div > *, .focus-dim, footer { transition: opacity var(--dur-fast); }
+:root[data-focus] .site-nav:not(:hover, :focus-within) > div > *,
+:root[data-focus] .focus-dim, :root[data-focus] footer { opacity: 0.35; }
+/* on a yellow ground red is the light scheme's in both: the dark scheme's is too pale there */
+/* links in the green bar are the bar's own white (the analysis status's "Pause" was ink on green) */
+.bg-hall { --link: var(--on-hall); }
+.bg-now { --danger: var(--on-now-danger); --link: var(--on-now); }
+/* on the green bar the green focus ring would vanish */
+.site-nav > div :focus-visible { outline-color: var(--now); }
+:root[data-returning] .returning-hide { display: none; }
+
+/* ── Sheet (components/ui/Sheet.tsx) ──────────────────────────────────────────────────────────────────────────
+   A list on ruled paper: a 1.5px ink rule above and below, a 1px soft rule between rows, a group's row on an ink
+   rule. No sides, no fill, no corners. A row is the containing block of its stretched link (ROW_LINK). */
+.sheet { width: 100%; border-collapse: collapse; border-block: 1.5px solid var(--ink); }
+.sheet > tbody > tr { position: relative; border-top: 1px solid var(--rule-soft); }
+.sheet > tbody > tr.sheet-group { border-top: 1.5px solid var(--ink); }
+/* ── end Sheet ── */
+
+/* Chrome (156) floors a 1.5px border to a whole CSS pixel at every screen density, so the ink rule drew as thin as
+   the soft one: it is 2px. `~=` matches the bare utility only, never a breakpoint variant; in the utilities layer so
+   first:border-t-0 still wins. The sheet is unlayered, so its rules are too. */
+.sheet { border-block-width: 2px; }
+.sheet > tbody > tr.sheet-group { border-top-width: 2px; }
+@layer utilities {
+  .rule-double { border-block-end-width: 2px; }
+  [class~="border-[1.5px]"] { border-width: 2px; }
+  [class~="border-y-[1.5px]"] { border-block-width: 2px; }
+  [class~="border-t-[1.5px]"] { border-top-width: 2px; }
+  [class~="border-b-[1.5px]"] { border-bottom-width: 2px; }
+  [class~="border-s-[1.5px]"] { border-inline-start-width: 2px; }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "Damengambit",
+  "suits": "Für alle, die ein festes Zentrum und einen klaren Plan mögen. Du bietest einen Flügelbauern für das Zentrum an und bekommst ihn fast immer zurück.",
+  "moves": [
+    ["Besetz das Zentrum mit dem Damenbauern.", "Die Dame deckt ihn von Anfang an, er ist also schwer anzugreifen."],
+    ["Lass den zweiten Bauern nicht daneben.", "Schwarz kontrolliert e4, Weiß kann nicht einfach e2-e4 spielen."],
+    ["Greif den Mittelbauern von der Seite an.", "Nimmt Schwarz, gehört das Zentrum dir. Wenn nicht, bleibt d5 unter Druck."],
+    ["Stütz den Mittelbauern.", "Schwarz hält d5 mit einem Bauern. Der Preis: Der Läufer auf c8 ist eingesperrt."],
+    ["Entwickle und drück auf das Zentrum.", "Der Springer greift d5 zum zweiten Mal an."],
+    ["Entwickle und deck das Zentrum.", "Der Springer schützt d5 und bringt die Rochade näher."],
+    ["Fessle den Springer, der das Zentrum deckt.", "Der Läufer geht hinaus, bevor e2-e3 ihn einsperrt, und der Springer auf f6 ist weniger frei."],
+    ["Heb die Fesselung auf.", "Der Läufer stellt sich zwischen Dame und Springer, und Schwarz kann rochieren."],
+    ["Stütz das Zentrum und befreie den anderen Läufer.", "Schlägt Schwarz auf c4, kann der Läufer jetzt zurückschlagen."],
+    ["Bring den König in Sicherheit.", "Schwarz ist bereit für den Kampf ums Zentrum."],
+    ["Entwickle den letzten Springer.", "Er schaut auf e5, ein gutes Feld für später."],
+    ["Zwing den Läufer zur Entscheidung.", "Er muss auf f6 tauschen oder weichen, und der schwarze König hat ein Luftloch."],
+    ["Behalte die Fesselung.", "Weiß will den Läufer nicht ohne Not für den Springer geben."],
+    ["Such dem Läufer eine neue Diagonale.", "Der Läufer von c8 geht nach b7, wo ihn der Bauer e6 nicht mehr stört."]
+  ],
+  "plans": {
+    "w": ["Tausch im passenden Moment auf d5 und stell einen Turm auf die c-Linie.", "Zieh den Läufer nach d3 oder e2 und rochiere.", "Mach Druck am Damenflügel oder nutz das Feld e5 für einen Springer."],
+    "b": ["Stell den Läufer nach b7 und den Springer nach d7.", "Befreie dich mit ...c7-c5, wenn die Figuren bereit sind.", "Tausch ein Paar Leichtfiguren. Mit weniger Raum hilft dir das."]
+  },
+  "traps": {
+    "greedy": { "title": "Den Mehrbauern festhalten", "text": "Schwarz nimmt auf c4 und will den Bauern mit ...b7-b5 behalten. Der a-Bauer sprengt die Kette, und dann greift die Dame auf f3 den Turm a8 an. Schwarz verliert eine Figur.", "fix": "Gib mit Schwarz den Bauern c4 her und entwickle dich. Mit Weiß bleib ruhig: Nach e2-e3 holt ihn der Läufer zurück." },
+    "elephant": { "title": "Der gefesselte Springer schlägt", "text": "Der Springer auf f6 wirkt gefesselt, also scheint d5 frei. Schwarz schlägt trotzdem und gibt die Dame, weil das Schach auf b4 sie zurückgewinnt. Am Ende hat Schwarz eine Figur mehr.", "fix": "Such nach Schachgeboten, bevor du eine Fesselung ausnutzt. Spiel zuerst e2-e3, dann schadet das Schach auf b4 nicht." },
+    "centre": { "title": "Mit dem Springer statt mit einem Bauern gedeckt", "text": "Deckt Schwarz d5 mit dem Springer und schlägt mit ihm zurück, bleibt kein schwarzer Bauer im Zentrum. Weiß gewinnt Zeit gegen den Springer und entwickelt sich frei.", "fix": "Stütz d5 mit Schwarz durch einen Bauern auf e6 oder c6." }
+  }
+}

@@ -1,0 +1,388 @@
+'use client';
+
+import { formatResult, tagValue } from '@/lib/games/filter';
+import { againstBot, displayName } from '@/lib/names';
+import { trainHref } from '@/lib/puzzles/targets';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { Chess } from 'chess.js';
+import Board from '@/components/Board';
+import { winPct } from '@/lib/analysis/classify';
+import { formatScore } from '@/lib/analysis/score';
+import { annotatedPgn, downloadPgn, pgnFileName } from '@/lib/pgn/export';
+import type { GameRow, MistakeRow, MoveRow } from '@/lib/types';
+import EvalBar from './EvalBar';
+import EvalGraph from './EvalGraph';
+import MoveList from './MoveList';
+import { useLines } from './useLines';
+import PositionPanel from './PositionPanel';
+import EnginePanel, { useLiveEngine } from './EnginePanel';
+import { CHIP, MARK } from './classes';
+import { drop as lossOf, grade, moveNotes } from '@/lib/analysis/notes';
+import ExplorerPanel from '@/components/masters/ExplorerPanel';
+import { Button, ButtonLink } from '@/components/ui';
+import DrillHeader from '@/components/puzzle/DrillHeader';
+import { listGames } from '@/lib/games';
+import { nextGame } from '@/lib/review/next';
+import { selectPlayouts } from '@/lib/puzzles/playout';
+import { moveWords } from '@/lib/speech/moves';
+import { useFormat, useLocale, useT } from '@/components/i18n/I18nProvider';
+import type { T as Translate } from '@/lib/i18n/t';
+import type { Locale } from '@/lib/i18n/config';
+import { T } from '@/components/i18n/T';
+import { usePrefs } from '@/components/prefs/PrefsProvider';
+import CoachTip from '@/components/coach/CoachTip';
+import { TAG_TIP } from '@/lib/coach/tips';
+import type { MsgKey } from '@/lib/i18n/t';
+import Link from '@/components/LocaleLink';
+import SelfResult from './SelfResult';
+import Moments, { MomentsTrace, topMoments } from './Moments';
+import { isMine, type SelfReview } from '@/lib/review/self';
+import { keyIs } from '@/lib/keys';
+import { figurines, San, sanTag } from '@/components/chess/San';
+import OpeningRepair from './OpeningRepair';
+import { describePosition } from '@/lib/puzzles/describe';
+import { reviewedForCheck } from '@/lib/plan/tournament';
+import { isolated, ltr } from '@/lib/i18n/t';
+
+type Bad = 'inaccuracy' | 'mistake' | 'blunder' | 'missedWin';
+const M = { m: sanTag };
+const CHECK_MS = 2 * 60_000, CHECK_TICK_MS = 15_000; // the opening check: two minutes of time shown on the review
+
+function bestSan(fen: string, uci: string): string {
+  try {
+    return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san;
+  } catch {
+    return uci;
+  }
+}
+
+// "Knight f3, then pawn takes e5, then queen d4." German nouns keep their capital.
+const lineWords = (sans: string[], t: Translate, locale: Locale) =>
+  sans.map((s, i) => { const w = moveWords(s, t); return i && locale !== 'de' ? w[0].toLowerCase() + w.slice(1) : w; }).join(t('review.then')) + '.';
+
+// "28. Kd2 Nf4 29. Bxf4": SAN moves numbered from the ply of the first one.
+const numbered = (sans: string[], ply: number) =>
+  sans.map((s, i) => { const p = ply + i; return p % 2 ? `${(p + 1) / 2}. ${s}` : i === 0 ? `${p / 2}... ${s}` : s; }).join(' ');
+
+// ?ply=N: clamped to [0, n]; anything that isn't an integer is ignored.
+const startPly = (raw: string | null | undefined, n: number) => {
+  const v = Number(raw);
+  return raw && Number.isInteger(v) ? Math.min(n, Math.max(0, v)) : 0;
+};
+
+// self: your saved self-review of this game; onSelfReview: start one (the page swaps this review for it).
+export default function GameReview({ game, moves, mistakes, initialPly, self, onSelfReview }: { game: GameRow; moves: MoveRow[]; mistakes: Map<number, MistakeRow>; initialPly?: string | null; self?: SelfReview; onSelfReview?: () => void }) {
+  const [ply, setPly] = useState(() => startPly(initialPly, moves.length));
+  const [inWords, setInWords] = useState<boolean | null>(null); // null: the level's default
+  const [flipped, setFlipped] = useState(game.userColor === 'black');
+  const root = useRef<HTMLDivElement>(null), boardBox = useRef<HTMLDivElement>(null);
+  const n = moves.length;
+  const t = useT();
+  const locale = useLocale();
+  const fmt = useFormat();
+  const prefs = usePrefs();
+  // Before prefs load this is the default, club, which is today's review.
+  const level = prefs.level;
+  const words = inWords ?? level === 'new';
+
+  // fens[i] = position after ply i (P0..Pn)
+  const fens = useMemo(() => {
+    const c = new Chess(moves[0].fen);
+    const out = [c.fen()];
+    for (const m of moves) { c.move(m.san); out.push(c.fen()); }
+    return out;
+  }, [moves]);
+  const wins = useMemo(
+    () => [moves[0].winBefore ?? 50, ...moves.map((m) => (m.score ? winPct(m.score) : 50))],
+    [moves],
+  );
+
+  // Your own lines, saved per game; `line` is the one shown, with `at` of its moves played.
+  const L = useLines(game.id, fens);
+  const line = L.line ? { from: L.line.from, moves: L.line.moves, at: L.at } : null;
+  const inLine = line !== null && line.at > 0;
+  const shown = inLine ? line.moves[line.at - 1].fen : fens[line?.from ?? ply];
+  // the board in words for screen readers, as the drills give it, with the check the board only shows as a red square
+  const said = useMemo(() => {
+    const c = new Chess(shown);
+    return `${describePosition(shown, t)}${c.isCheckmate() ? ` ${t('review.mate')}` : c.inCheck() ? ` ${t('review.check')}` : ''}`;
+  }, [shown, t]);
+  const engine = useLiveEngine(shown);
+  const notes = useMemo(() => moves.map((_, i) => moveNotes(moves, i, level)), [moves, level]);
+  // Game navigation leaves your line.
+  const go = (p: number) => { L.leave(); setPly(p); };
+  // from a list beside or under the board: focus back on the review, and the board in sight on a phone
+  const jump = (p: number) => { go(p); root.current?.focus({ preventScroll: true }); boardBox.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' }); };
+  // A move on the board: the game's own next move steps the game; anything else starts or extends your line.
+  const play = (from: string, to: string, promotion?: string) => {
+    const c = new Chess(shown);
+    let m;
+    try { m = c.move({ from, to, promotion }); } catch { return; }
+    const uci = m.from + m.to + (m.promotion ?? '');
+    const base = line ? line.from : ply;
+    if ((!line || line.at === 0) && base < n && moves[base].uci === uci) { go(base + 1); return; }
+    L.play(ply, { san: m.san, uci, fen: c.fen() });
+  };
+  useEffect(() => { root.current?.focus({ preventScroll: true }); }, []);
+  // Play it out positions of this game, by mistake ply (the list page applies the same pick across games).
+  const playouts = useMemo(() => {
+    const win = new Map(moves.flatMap((m) => (m.winBefore === undefined ? [] : [[`${game.id}:${m.ply}`, m.winBefore] as const])));
+    return new Map(selectPlayouts([...mistakes.values()], win).map((p) => [p.ply, p.id]));
+  }, [game.id, moves, mistakes]);
+  const [after, setAfter] = useState<GameRow>();
+  // The moments keep their better move back until you ask for it: look at the position first.
+  const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
+  const moments = useMemo(() => new Set(topMoments(mistakes).map((m) => m.ply)), [mistakes]);
+  const held = (p: number) => moments.has(p) && !opened.has(p);
+  const [told, setTold] = useState<number>(); // the moment opened last: its better move is read out with the position
+  // the pressed button goes with the question, so focus goes to the review, where the arrow keys work
+  const reveal = (p: number) => { setOpened((s) => new Set(s).add(p)); setTold(p); root.current?.focus({ preventScroll: true }); };
+  // V12: two minutes on the review, while shown, are the plan's opening check of this game (if it is today's round game)
+  useEffect(() => {
+    let seen = 0;
+    const timer = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      seen += CHECK_TICK_MS;
+      if (seen < CHECK_MS) return;
+      clearInterval(timer);
+      void reviewedForCheck(game, Date.now()).catch(() => {});
+    }, CHECK_TICK_MS);
+    return () => clearInterval(timer);
+  }, [game]);
+  const nextLink = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    let alive = true;
+    listGames().then((gs) => alive && setAfter(nextGame(gs, game)), () => {});
+    return () => { alive = false; };
+  }, [game]);
+  // Keep the URL on the shown move without adding history entries.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (ply) url.searchParams.set('ply', String(ply)); else url.searchParams.delete('ply');
+    if (url.href !== window.location.href) window.history.replaceState(null, '', url);
+  }, [ply]);
+
+  // The user's flagged plies, for [ and ] and the biggest-mistake jump.
+  const flagged = moves.filter((m) => isMine(game, m) && m.cls && MARK[m.cls]);
+  const prevMistake = flagged.findLast((m) => m.ply < ply)?.ply;
+  const nextMistake = flagged.find((m) => m.ply > ply)?.ply;
+  const biggest = flagged.reduce<MoveRow | undefined>((b, m) =>
+    (m.winBefore ?? 0) - (m.winAfter ?? 0) > (b ? (b.winBefore ?? 0) - (b.winAfter ?? 0) : -Infinity) ? m : b, undefined)?.ply;
+
+  // On the window, so the keys still work after a click on the page margin; not while typing, not with a modifier, and
+  // not for a key a control already used (a radio group's arrows)
+  const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    if ((e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]')) return;
+    const k = e.key;
+    if (line && (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Escape')) {
+      // inside your line the arrows walk it; left from its start, or Escape, returns to the game
+      if (k === 'ArrowRight') L.select(L.line!.id, Math.min(line.moves.length, line.at + 1));
+      else if (k === 'ArrowLeft' && line.at > 0) L.select(L.line!.id, line.at - 1);
+      else go(line.from);
+    }
+    else if (k === 'ArrowLeft') go(Math.max(0, ply - 1));
+    else if (k === 'ArrowRight') go(Math.min(n, ply + 1));
+    else if (k === 'Home') go(0);
+    else if (k === 'End') go(n);
+    else if (keyIs(e, 'f')) setFlipped((f) => !f);
+    else if (keyIs(e, 'l')) engine.toggle();
+    else if (keyIs(e, '[') && prevMistake !== undefined) go(prevMistake);
+    else if (keyIs(e, ']') && nextMistake !== undefined) go(nextMistake);
+    else if (keyIs(e, 'n') && nextLink.current) nextLink.current.click();
+    else return;
+    e.preventDefault();
+  });
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => onKeyDown(e);
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, []);
+
+  const cur = ply > 0 ? moves[ply - 1] : undefined;
+  // the move the panel is about: the one just played, or a moment opened on the position before it
+  const about = !line && ply < n && moments.has(ply + 1) && opened.has(ply + 1) ? moves[ply] : cur;
+  const ahead = about !== cur;
+  const bad = about?.cls && MARK[about.cls] ? about : undefined;
+  const drop = bad && bad.winBefore !== undefined && bad.winAfter !== undefined ? Math.round(bad.winBefore - bad.winAfter) : undefined;
+  const lastUci = inLine ? line.moves[line.at - 1].uci : line ? moves[line.from - 1]?.uci : cur?.uci;
+  const lastMove = lastUci ? [lastUci.slice(0, 2), lastUci.slice(2, 4)] as [string, string] : undefined;
+  const g = cur && !line ? grade(cur) : undefined;
+  const loss = cur ? Math.round(lossOf(cur)) : 0;
+  const curNotes = ply > 0 && !line && !ahead ? notes[ply - 1] : [];
+  // The best move is legal only before the mistake, so the arrow goes on the position preceding it.
+  const next = ply < n && moves[ply].cls && MARK[moves[ply].cls!] && moves[ply].bestUci ? moves[ply] : undefined;
+  let nextBest: string | undefined;
+  if (next) {
+    try {
+      nextBest = new Chess(fens[ply]).move({ from: next.bestUci!.slice(0, 2), to: next.bestUci!.slice(2, 4), promotion: next.bestUci![4] }).san;
+    } catch { /* illegal here: no arrow */ }
+  }
+  // Not on the mistake itself: there the better move can no longer be played (the panel names it).
+  // With the engine on, its top move is the only arrow: the stored ones belong to other positions.
+  const top = engine.live?.lines[0]?.pv[0];
+  const arrows = (engine.on || line ? [top] : [next && nextBest && !held(next.ply) ? next.bestUci : undefined])
+    .filter((u): u is string => !!u).map((u) => ({ from: u.slice(0, 2), to: u.slice(2, 4) }));
+  const acc = game.accuracy;
+  const tags = (about ? mistakes.get(about.ply) : undefined)?.tags;
+  const playoutId = about && playouts.get(about.ply);
+  const before = bad && bad.ply > 1 ? moves[bad.ply - 2].score : undefined;
+  const announce = inLine ? line.moves[line.at - 1].san : cur
+    ? `${Math.ceil(ply / 2)}${ply % 2 ? '.' : '...'} ${cur.san}${bad && !ahead ? `, ${t(`cls.${bad.cls as Bad}`)}` : ''}${(ahead ? [] : tags ?? []).map((tag) => `, ${t(`tag.${tag}`)}`).join('')}`
+    : t('review.start');
+  const best = about && about.ply === told && about.bestUci && !line
+    ? `${ahead ? `. ${Math.ceil(about.ply / 2)}${about.ply % 2 ? '.' : '...'} ${about.san}` : ''}: ${t('review.moments.best')} ${bestSan(about.fen, about.bestUci)}` : '';
+
+  const event = againstBot(game) ? undefined : tagValue(game.event), round = tagValue(game.round), tc = tagValue(game.timeControl); // V21: the header's meta line
+  const quiet = 'inline-flex min-h-11 items-center link';
+  return (
+    <div ref={root} tabIndex={-1} style={{ outline: 'none' }} className="review-fit px-4 pb-16 pt-4 sm:px-6" data-testid="review">
+      <p className="sr-only" aria-live="polite" data-testid="move-announce">{announce}{best}</p>
+      <DrillHeader title={<>{t('games.vs', { white: displayName(game.white, t), black: displayName(game.black, t) })} <span className="whitespace-nowrap">{formatResult(game.result)}</span></>}
+        lead={(event || round || tc || acc) && <>
+          {event && <span className="me-4"><bdi>{event}</bdi></span>}
+          {round && <span className="me-4">{isolated(t('games.round', { round: ltr(round) }))}</span>}
+          {tc && <span className="me-4">{isolated(t('games.timeControl', { tc: ltr(tc) }))/* <bdi>: keeps 40/5400+30 in order in Hebrew, no marks in copied text */}</span>}
+          {acc && <span>{t('review.accuracy', { white: displayName(game.white, t), wa: fmt.number(acc.white, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), black: displayName(game.black, t), ba: fmt.number(acc.black, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}</span>}
+        </>}
+        actions={<>
+          {game.url && <a className={quiet} href={game.url} target="_blank" rel="noreferrer">{t('review.source')}</a>}
+          <button type="button" className={quiet} onClick={() => downloadPgn(annotatedPgn(game, moves, self?.notes), pgnFileName(game.id))}>{t('review.export')}</button>
+          {onSelfReview && <button type="button" className={quiet} onClick={onSelfReview}>{t(self ? 'self.again' : 'self.start')}</button>}
+        </>} />
+      {/* DOM order is the phone order (board and steps, the note, the moves, the graph, then the engine and the rest), so
+          reading and Tab follow the screen. Wide screens: the board, the moments with the note, and the moves fill the
+          first screen, sized by the window's height (.review-fit in globals.css); the graph and the engine stand under
+          them. The moves scroll in what is left beside the board: under the note, or on a wide, low window (wide-low), whose board leaves the room, in a column of their own. */}
+      <div className="board-roomy grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,var(--board-max))_minmax(0,1fr)] lg:grid-rows-[auto_1fr_auto] lg:items-start lg:gap-x-10 lg:gap-y-4 wide-low:grid-cols-[minmax(0,var(--board-max))_minmax(0,1fr)_15rem]">
+          <div className="w-full max-w-[var(--board-max,520px)] lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <div ref={boardBox} className="flex scroll-mt-16 gap-2">
+            <EvalBar flipped={flipped} win={line ? (engine.live?.lines[0] ? winPct(engine.live.lines[0].score) : wins[line.from]) : wins[ply]} />
+            <div className="min-w-0 flex-1">
+              <Board fen={shown} orientation={flipped ? 'black' : 'white'} onMove={play} announce={false} lastMove={lastMove} arrows={arrows} />
+            </div>
+          </div>
+          <p className="sr-only" data-testid="review-position">{said}</p>
+          {/* aria-disabled, not disabled: a focused button that disabled itself would drop keyboard focus to the page */}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2" data-testid="review-steps">
+            <div className="flex gap-1">
+              {([['review.first', '«', 0], ['review.prev', '‹', Math.max(0, ply - 1)], ['review.nextMove', '›', Math.min(n, ply + 1)], ['review.last', '»', n]] as const).map(([k, glyph, to]) => (
+                <Button key={k} className="min-w-11 !px-0 text-title" aria-label={t(k)} title={t(k)} aria-disabled={to === ply && !line} onClick={() => go(to)}>
+                  <span aria-hidden="true" className="inline-block rtl:-scale-x-100">{glyph}</span>
+                </Button>
+              ))}
+            </div>
+            <div className="flex gap-x-5">
+              <Button variant="quiet" aria-disabled={prevMistake === undefined} onClick={() => prevMistake !== undefined && go(prevMistake)}>{t('review.prevMistake')}</Button>
+              <Button variant="quiet" aria-disabled={nextMistake === undefined} onClick={() => nextMistake !== undefined && go(nextMistake)}>{t('review.nextMistake')}</Button>
+            </div>
+          </div>
+          {line && (
+            <div data-testid="line-tools" className="mt-3 flex flex-wrap items-center gap-x-5">
+              <Button variant="quiet" onClick={() => go(line.from)}>{t('review.line.back')}</Button>
+              <Button variant="quiet" className="text-danger" onClick={() => { const from = line.from; L.remove(L.line!.id); setPly(from); }}>{t('review.line.deleteThis')}</Button>
+            </div>
+          )}
+          <div data-testid="review-actions" className="mt-3 flex flex-wrap items-center gap-x-5">
+            {!line && playoutId && <ButtonLink variant="quiet" href={`/puzzles/playout?id=${encodeURIComponent(playoutId)}`}>{t('review.playOut')}</ButtonLink>}
+            {!line && ply === n && after && <ButtonLink ref={nextLink} variant="quiet" href={`/games/${encodeURIComponent(after.id)}`}>{t('review.nextGame')}</ButtonLink>}
+          </div>
+          </div>
+          {/* D12: beside the board, the moments that decided the game stand above the move's note */}
+          <div className="min-w-0 space-y-5 lg:col-start-2 lg:row-start-1 wide-low:row-span-2">
+          {self && <SelfResult game={game} moves={moves} self={self} mistakes={mistakes} onSelect={jump} />}
+          <Moments game={game} moves={moves} mistakes={mistakes} ply={line ? -1 : ply} onSelect={jump} opened={opened} onShow={(p) => { reveal(p); jump(p - 1); }} />
+          <div data-testid="mistake-panel" className="min-h-12 space-y-1 border-t-[1.5px] border-ink pt-3">
+            {line ? <p className="text-ink-soft">{t('review.line.hint')}</p> : <>
+            {ply === 0 && <p className="text-ink-soft">{t('review.hint')}</p>}
+            {ply === 0 && biggest !== undefined && <Button variant="quiet" onClick={() => jump(biggest)}>{t('review.biggest')}</Button>}
+            {cur && !bad && g && !(next && held(next.ply)) && (
+              <p data-testid="grade">
+                <strong>{t(`grade.${g as 'best' | 'good' | 'imprecise'}`)}</strong>
+                {loss >= 1 && figurines(t('review.drop', { drop: loss }))}.
+                {cur.bestUci && cur.bestUci !== cur.uci && g !== 'best' && <T k="review.best" vars={{ move: bestSan(cur.fen, cur.bestUci) }} components={M} />}
+              </p>
+            )}
+            {bad && level === 'new' && <p data-testid="explain">{t(`review.explain.${bad.cls as Bad}`)}</p>}
+            {bad && (
+              <p>
+                {ahead && <><San className="font-semibold">{`${Math.ceil(bad.ply / 2)}${bad.ply % 2 ? '.' : '...'} ${bad.san}`}</San>{' '}</>}
+                <strong className={`me-1 rounded-sm px-1.5 py-0.5 ${CHIP[bad.cls!]}`}>{t(`cls.${bad.cls as Bad}`)}</strong>
+                {drop !== undefined && figurines(t('review.drop', { drop }))}
+                {bad.depth !== undefined && <span data-testid="verdict-depth" className="text-ink-soft">{t('review.depth', { depth: bad.depth })}</span>}.
+                {bad.bestUci && !held(bad.ply) && <T k="review.best" vars={{ move: bestSan(bad.fen, bad.bestUci) }} components={M} />}
+                {!held(bad.ply) && level !== 'new' && bad.bestLine && bad.bestLine.length > 0 && <T k="review.line" vars={{ line: numbered(bad.bestLine, bad.ply) }} components={M} />}
+              </p>
+            )}
+            {bad?.bestUci && held(bad.ply) && <Button onClick={() => reveal(bad.ply)}>{t('review.moments.showBest')}</Button>}
+            {bad && level === 'strong' && before && bad.score && (
+              <p data-testid="eval-change" className="tabular-nums"><T k="review.evalChange" vars={{ before: formatScore(before), after: formatScore(bad.score) }} components={M} /></p>
+            )}
+            {level !== 'strong' && bad?.bestLine && !held(bad.ply) && bad.bestLine.length > 0 && (
+              <div className="flex flex-wrap items-baseline gap-x-3">
+                <Button variant="secondary" aria-pressed={words} onClick={() => setInWords(!words)}>{t('review.inWords')}</Button>
+                {words && <p data-testid="line-words">{lineWords(bad.bestLine, t, locale)}</p>}
+              </div>
+            )}
+            {bad && tags && (tags.length > 0 ? (
+              <ul data-testid="mistake-tags" className="space-y-1 text-sm">
+                {tags.map((tag) => (
+                  <li key={tag}>
+                    {level === 'new'
+                      ? <Link className="link" href={`/learn#${tag}`}>{t(`tag.${tag}`)}</Link>
+                      : <strong>{t(`tag.${tag}`)}</strong>}
+                    {level !== 'strong' && <>: {t(`tag.${tag}.text`)}</>}
+                    {trainHref(tag) && <>{' '}<Link className="whitespace-nowrap link" href={trainHref(tag)!}>{t('review.practise')}<span className="sr-only">: {t(`tag.${tag}`)}</span></Link></>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p data-testid="mistake-tags" className="text-sm">{bad.bestUci
+                ? t('review.missedBest')
+                : t('review.noPattern')}</p>
+            ))}
+            {bad && tags && tags.length > 0 && prefs.loaded && prefs.tips && level !== 'strong' && (
+              <p data-testid="tag-tip" className="text-sm"><span className="font-medium">{t('coach.fix')}</span> <span className="text-ink-soft">{t(TAG_TIP[tags[0]] as MsgKey)}</span></p>
+            )}
+            {about && self?.notes?.[about.ply] && (
+              <p data-testid="your-note" className="whitespace-pre-line"><span className="font-medium">{t('self.yourNote')}</span> {self.notes[about.ply]}</p>
+            )}
+            {curNotes.length > 0 && (
+              <ul data-testid="move-notes" className="space-y-1 text-sm">
+                {curNotes.map((k) => <li key={k}><span className="font-medium">{t('review.note')}</span> {t(`note.${k}`)}</li>)}
+              </ul>
+            )}
+            {next && nextBest && held(next.ply) && (
+              <>
+                <p data-testid="moment-ask"><T k="review.moments.ask" vars={{ san: next.san }} components={M} /></p>
+                <Button onClick={() => reveal(next.ply)}>{t('review.moments.showBest')}</Button>
+              </>
+            )}
+            {next && nextBest && !ahead && !held(next.ply) && (
+              <p><T k={`review.next.${next.cls as Bad}`} vars={{ san: next.san, best: nextBest }} components={M} /></p>
+            )}
+            </>}
+          </div>
+          </div>
+          <div className="min-w-0 lg:relative lg:col-start-2 lg:row-start-2 lg:min-h-44 lg:self-stretch lg:[&>ol]:absolute lg:[&>ol]:inset-0 lg:[&>ol]:max-h-none wide-low:col-start-3 wide-low:row-span-2 wide-low:row-start-1">
+            <MoveList moves={moves} ply={ply} onSelect={go} evals={level === 'strong'} noted={notes}
+              vars={{ lines: L.lines, active: L.line ? { id: L.line.id, at: L.at } : null, onSelect: (from, id, at) => { setPly(from); L.select(id, at); } }} />
+          </div>
+          <div className="w-full max-w-[var(--board-max,520px)] space-y-3 border-t-[1.5px] border-ink pt-3 lg:col-start-1 lg:row-start-3 lg:mt-2">
+            <EvalGraph wins={wins} moves={moves} ply={ply} onSelect={go} />
+            <p className="text-sm text-ink-soft">{t('review.legend')}</p>
+            <p className="text-sm text-ink-soft pointer-coarse:hidden">{t('review.keys')}</p>
+            <MomentsTrace game={game} moves={moves} mistakes={mistakes} ply={ply} />
+          </div>
+        <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-3 wide-low:col-span-2">
+          <OpeningRepair game={game} moves={moves} mistakes={mistakes} held={held} onSelect={jump} />
+          <EnginePanel fen={shown} engine={engine} />
+          <PositionPanel fen={shown} me={game.userColor === 'white' ? 'w' : 'b'} online={engine.settings.cloud}
+            sans={[...moves.slice(0, line ? line.from : ply).map((m) => m.san), ...(line ? line.moves.slice(0, line.at).map((m) => m.san) : [])]} />
+          <ExplorerPanel fen={fens[ply]} played={moves[ply]?.san} />
+        </div>
+      </div>
+      <CoachTip area="review" />
+    </div>
+  );
+}

@@ -1,0 +1,30 @@
+{
+  "name": "Sistema Londres",
+  "suits": "Para quien tiene poco tiempo de estudio: te colocas igual contra casi todo y luego, a jugar al ajedrez.",
+  "moves": [
+    ["Ocupa el centro con el peón de dama.", "La dama lo defiende desde el principio."],
+    ["Impide que el segundo peón se ponga a su lado.", "Las negras controlan e4."],
+    ["Saca el alfil antes de que los peones lo encierren.", "Esta es la idea del Londres: primero sale el alfil y solo después llega e2-e3."],
+    ["Desarrolla hacia el centro.", "El caballo controla e4 y acerca el enroque."],
+    ["Apoya el peón central.", "El peón de d4 queda firme y el otro alfil puede salir."],
+    ["Ataca el centro desde el lado.", "Las negras quieren cambiar un peón lateral por tu peón central."],
+    ["Construye el triángulo.", "Los peones de c3, d4 y e3 se defienden entre sí. Si cambian uno, otro ocupa su lugar."],
+    ["Desarrolla y presiona el centro.", "El caballo vuelve a atacar d4."],
+    ["Desarrolla sin tapar el peón c.", "El caballo protege f3 y e4 y deja b1 libre para una torre."],
+    ["Apoya el centro y abre camino al enroque.", "El alfil de f8 ya puede salir."],
+    ["Saca el otro caballo.", "Mira a e5, la casilla que todo jugador del Londres desea."],
+    ["Ofrece cambiar el alfil fuerte.", "Tu alfil de f4 es de momento tu mejor pieza, y por eso las negras quieren quitarlo."],
+    ["Retírate y deja que cambien las negras.", "Si las negras cambian en g3, retomas con el peón h y la torre de h1 gana una columna abierta."],
+    ["Pon el rey a salvo.", "Las negras casi han terminado su desarrollo."],
+    ["Apunta el segundo alfil al rey.", "Mira a h7. Junto con un caballo en e5, ya es un ataque."],
+    ["Dale una diagonal al último alfil.", "El alfil va a b7 y vigila e4."]
+  ],
+  "plans": {
+    "w": ["Pon un caballo en e5 y apóyalo con f2-f4.", "Enroca y después lleva la dama a f3 o e2.", "Si el centro sigue cerrado, ataca al rey. Si no, juega e3-e4."],
+    "b": ["Cambia los alfiles de casillas negras cuando puedas.", "Pon la dama en b6 o c7 y presiona en el flanco de dama.", "No dejes que el caballo blanco se quede en e5: cámbialo o échalo con ...f7-f6."]
+  },
+  "traps": {
+    "b2": { "title": "El peón de b2", "text": "La dama toma en b2, lejos de casa, y tu caballo toma en d5. Amenaza un jaque en c7 que ataca a la vez al rey y a la torre.", "fix": "Con negras, no tomes en b2 mientras el caballo de c3 pueda saltar. Con blancas, mira qué puede hacer el caballo antes de defender b2." },
+    "fork": { "title": "Dos alfiles y un peón", "text": "Las negras ofrecen un cambio en e5. Si tomas, el peón que retoma ataca un alfil y, con el siguiente paso, el otro. Mientras los salvas, el alfil de g7 toma en b2 y luego se lleva la torre.", "fix": "No cambies en e5. Retira el alfil de f4 a g3, y el peón de d4 mantendrá cerrado el centro." }
+  }
+}

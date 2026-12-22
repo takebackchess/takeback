@@ -1,0 +1,83 @@
+{
+ "steps": [
+  "Los dos bandos quieren lo mismo: los peones de d y c luchan por el centro. La posición es casi un espejo. En posiciones así cuenta cada jugada.",
+  "Sigue siendo casi un espejo. Las blancas ganan espacio con peones en a3 y b4 y ponen un alfil en b2. El alfil negro vuelve a d6, desde donde mira a h2. Las negras enrocan primero.",
+  "Cuenta el tiempo que han perdido las blancas. La dama fue a d2, y ahora hay una torre en d8 en su misma columna. El alfil fue a d3, tomó en c4 y tuvo que volver a d3 cuando lo atacó un peón. Las negras usaron ese tiempo para desarrollarse.",
+  "La dama se mueve por segunda vez. Las negras cambian caballos en e5, y ahora mira sus alfiles: uno en b7 y otro en e5, los dos apuntando al rey enrocado. Las piezas blancas están ordenadas, pero no amenazan nada.",
+  "Las blancas avanzan los peones de f y e para echar al alfil. Pero los peones no retroceden: la diagonal de b6 a g1 está abierta y nadie la defiende. La última torre negra llega a c8. Todas las piezas negras están en juego.",
+  {
+   "ask": "El peón blanco avanzó a e5 y ataca tu caballo. Antes de moverlo, ¿hay algo con jaque?",
+   "hint": "El alfil de c7 puede usar la diagonal abierta hacia g1.",
+   "right": "Ahora los dos alfiles atraviesan la posición blanca, y el rey tiene que esconderse en el rincón. El caballo sigue atacado, pero en cuanto el rey se aparte vuelve a tocarte jugar.",
+   "tries": [
+    "El caballo está atacado, así que salvarlo parece natural. Pero tras 19... Nd5 20. Nxd5 se cambia el mejor atacante. Busca primero un jaque.",
+    "También es fuerte: tras 20. Qxd3 las negras conservan un ataque peligroso. Hay una forma más sencilla de empezar, sin entregar nada."
+   ]
+  },
+  {
+   "ask": "Tu caballo de f6 aún tiene que moverse. ¿Dónde se une al ataque contra el rey del rincón?",
+   "hint": "Mira h2. ¿Desde dónde lo ataca el caballo?",
+   "right": "El caballo apunta a h2, y la dama negra está lista para ir a h4. Las blancas pueden tomar el caballo, pero entonces cae su alfil de d3: 21. Qxg4 Rxd3, y las negras están mucho mejor.",
+   "tries": [
+    "Ahí el caballo parece fuerte, pero las blancas lo capturan sin más: 21. Bxe4.",
+    "Es seguro, pero se aleja del rey: 21. Nxd5 cambia tu atacante. Ve hacia delante."
+   ]
+  },
+  {
+   "ask": "Las blancas atacan tu alfil de b7. Tú tienes una amenaza mayor. ¿Qué pieza falta en el ataque?",
+   "hint": "La dama de e7 llega a la columna h en una jugada.",
+   "right": "La amenaza es mate en h2. 22. h3 resistía más, pero las negras también ganan con 22... Rxc3. Las blancas atacan la dama con el peón de g, y ahora llega la parte famosa.",
+   "tries": [
+    "Un cambio normal, pero ayuda a las blancas: 22. Nxe4 trae su caballo a la defensa. Amenaza algo antes.",
+    "Gana material y es bueno para las negras, pero 22. Qh5 permite a las blancas defenderse. Primero la dama les pone más problemas."
+   ]
+  },
+  {
+   "ask": "Tu dama está atacada. Un caballo blanco defiende el alfil de e4 y sostiene toda la defensa. ¿Qué haces?",
+   "hint": "Deja la dama donde está. Captura al defensor de c3.",
+   "right": "La torre elimina al defensor y deja la dama colgando. Si el alfil toma la torre, es mate: 23. Bxc3 Bxe4+ 24. Qxe4 Qxh2#. Por eso las blancas toman la dama.",
+   "tries": [
+    "El caballo de c3 recaptura, 23. Nxe4, y protege al rey. Es ese caballo el que hay que eliminar.",
+    "Tu dama está atacada, y ahora las blancas la capturan: 23. gxh4."
+   ]
+  },
+  {
+   "ask": "Has dado la dama. La dama blanca de e2 defiende a la vez e4 y h2. ¿Cómo la sobrecargas?",
+   "hint": "La torre de d8 puede atacarla desde muy cerca.",
+   "right": "La torre también se ofrece. Si la dama la captura, deja de defender e4, y si se queda, se pierde. Es la única jugada que gana.",
+   "tries": [
+    "Ahora puede recapturar la dama, 24. Qxe4, y lo defiende todo. Antes hay que apartarla.",
+    "Buena casilla, mal momento. Tras 24. Bxb7 desaparece tu alfil más importante."
+   ]
+  },
+  {
+   "ask": "La dama blanca tomó la torre y ya no defiende e4. ¿Y ahora?",
+   "hint": "Tu alfil de b7 esperaba esta diagonal.",
+   "right": "Ahora el alfil captura con jaque y nadie puede recapturar. Las blancas tienen dama, dos torres y alfil contra torre, dos alfiles y caballo, y están perdidas.",
+   "tries": [
+    "Las blancas toman el caballo, 25. Rxf2, y el ataque pierde una pieza necesaria.",
+    "Una jugada antes de tiempo: 25. Bxb7 elimina el alfil. Úsalo primero."
+   ]
+  },
+  {
+   "ask": "La dama blanca de g2 está clavada al rey y no puede dejar la diagonal. ¿Qué jugada tranquila hace imparable el mate en h2?",
+   "hint": "Tu torre de c3 puede deslizarse por la tercera fila.",
+   "right": "Las blancas se rindieron. La torre no se puede tomar porque la dama está clavada, y el mate solo se retrasa: 26. Bd4 Bxd4 27. Rf2 Bxf2 28. Qxe4 Rxh2#. Participan las cuatro piezas negras que quedan.",
+   "tries": [
+    "Ganas la dama, pero tras 26. Kxg2 el ataque termina y aún queda trabajo. Hay un mate forzado.",
+    "La torre captura, 26. Rxf2, y el ataque se acaba. Busca una jugada tranquila."
+   ]
+  }
+ ],
+ "takeaways": [
+  "Intenta no mover dos veces la misma pieza en la apertura sin motivo.",
+  "Los avances de peón delante de tu rey también abren líneas al rival.",
+  "Encuentra la pieza que sostiene la defensa y elimínala o apártala."
+ ],
+ "notes": {
+  "38": "Los avances de peón han abierto la diagonal hacia el rey.",
+  "44": "La torre elimina el caballo que defiende e4. La dama se puede tomar.",
+  "46": "La segunda torre aparta a la dama de e4.",
+  "50": "La dama de g2 está clavada y el mate en h2 es imparable."
+ }
+}

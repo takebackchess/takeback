@@ -1,0 +1,83 @@
+{
+ "steps": [
+  "Both sides want the same thing: pawns on d- and c-files that fight for the centre. The position is almost a mirror image. In such positions every single move counts.",
+  "Still nearly a mirror. White gains space with pawns on a3 and b4 and puts a bishop on b2. Black's bishop goes back to d6, where it looks at h2. Black castles first.",
+  "Count White's lost time. The queen went to d2, and now a rook on d8 stands on the same file. The bishop went to d3, took on c4 and had to go back to d3 when a pawn attacked it. Black has used those moves to develop.",
+  "The queen moves a second time. Black trades knights on e5, and now look at his bishops: one on b7, one on e5, both aimed at White's castled king. White's pieces look tidy, but they threaten nothing.",
+  "White pushes the f- and e-pawns to chase the bishop. But pawns can't go back: the diagonal from b6 to g1 is open now, and nobody guards it. The last black rook comes to c8. Every black piece is in play.",
+  {
+   "ask": "White's pawn went to e5 and attacks your knight. Before you move it, is there something with check?",
+   "hint": "The bishop on c7 can use the open diagonal to g1.",
+   "right": "Now both bishops cut through White's position, and the king has to hide in the corner. The knight is still attacked, but it is your move again as soon as the king has stepped aside.",
+   "tries": [
+    "The knight is attacked, so saving it seems natural. But after 19... Nd5 20. Nxd5 the best attacker is traded off. Look for a check first.",
+    "Strong as well: after 20. Qxd3 Black keeps a dangerous attack. There is a simpler way to begin, without giving anything."
+   ]
+  },
+  {
+   "ask": "Your knight on f6 still has to move. Where does it join the attack on the king in the corner?",
+   "hint": "Look at h2. From where does the knight attack it?",
+   "right": "The knight aims at h2, and the black queen is ready to come to h4. White can take the knight, but then his bishop on d3 falls: 21. Qxg4 Rxd3, and Black stands much better.",
+   "tries": [
+    "The knight looks strong there, but White simply takes it: 21. Bxe4.",
+    "Safe, but it moves away from the king: 21. Nxd5 trades your attacker. Go forward."
+   ]
+  },
+  {
+   "ask": "White attacks your bishop on b7. You have a bigger threat. Which piece is still missing in the attack?",
+   "hint": "The queen on e7 can reach the h-file in one move.",
+   "right": "Mate on h2 is the threat. 22. h3 was the tougher defence, but Black wins there too, with 22... Rxc3. White pushes the g-pawn against the queen, and now comes the famous part.",
+   "tries": [
+    "A normal trade, but it helps White: 22. Nxe4 brings his knight to the defence. Threaten something first.",
+    "This wins material and is good for Black, but 22. Qh5 lets White fight back. The queen first is more forceful to meet."
+   ]
+  },
+  {
+   "ask": "Your queen is attacked. One white knight holds the bishop on e4 and with it the whole defence. What do you do?",
+   "hint": "Leave the queen where she is. Take the defender on c3.",
+   "right": "The rook removes the defender and leaves the queen hanging. If the bishop takes the rook, it is mate: 23. Bxc3 Bxe4+ 24. Qxe4 Qxh2#. So White takes the queen.",
+   "tries": [
+    "The knight on c3 takes back, 23. Nxe4, and covers the king. That knight is the one to remove.",
+    "Your queen is attacked, and now White just takes her: 23. gxh4."
+   ]
+  },
+  {
+   "ask": "You have given the queen. White's queen on e2 guards both e4 and h2. How do you overload her?",
+   "hint": "The rook on d8 can attack her from very close.",
+   "right": "The rook offers itself too. The queen can't guard e4 any more once she takes it, and if she stays, she is lost. This is the only move that wins.",
+   "tries": [
+    "Now the queen can take back, 24. Qxe4, and she defends everything. She has to be pulled away first.",
+    "Good square, wrong moment. After 24. Bxb7 your most important bishop is gone."
+   ]
+  },
+  {
+   "ask": "White's queen took the rook and no longer guards e4. Now what?",
+   "hint": "Your bishop on b7 has waited for this diagonal.",
+   "right": "Now the bishop takes with check and nobody can take back. White has a queen, two rooks and a bishop against a rook, two bishops and a knight, and is lost.",
+   "tries": [
+    "White takes the knight, 25. Rxf2, and the attack has lost a piece it needs.",
+    "One move too early: 25. Bxb7 removes the bishop. First use it."
+   ]
+  },
+  {
+   "ask": "The white queen on g2 is pinned to the king. She can't leave the diagonal. Which quiet move makes mate on h2 unstoppable?",
+   "hint": "Your rook on c3 can slide along the third rank.",
+   "right": "White resigned. The rook can't be taken because the queen is pinned, and the mate can only be delayed: 26. Bd4 Bxd4 27. Rf2 Bxf2 28. Qxe4 Rxh2#. Black's last four pieces all took part.",
+   "tries": [
+    "You win the queen, but after 26. Kxg2 the attack is over and there is still work to do. There is a forced mate.",
+    "The rook takes, 26. Rxf2, and the attack is over. Look for a quiet move."
+   ]
+  }
+ ],
+ "takeaways": [
+  "Try not to move the same piece twice in the opening without a reason.",
+  "Pawn moves in front of your king open lines for the enemy too.",
+  "Find the piece that holds the defence together, and remove it or pull it away."
+ ],
+ "notes": {
+  "38": "The pawn moves have opened the diagonal to the king.",
+  "44": "The rook removes the knight that protects e4. The queen may be taken.",
+  "46": "The second rook pulls the queen away from e4.",
+  "50": "The queen on g2 is pinned, and mate on h2 can't be stopped."
+ }
+}

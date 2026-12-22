@@ -1,0 +1,31 @@
+{
+  "name": "Spanische Partie",
+  "suits": "Für alle, die langsamen Druck mögen. Es gibt mehr zu lernen als im Italiener, aber dieselben Pläne helfen dir jahrelang.",
+  "moves": [
+    ["Nimm Raum im Zentrum und öffne dem Läufer und der Dame den Weg.", "Der Bauer kontrolliert d5 und f5."],
+    ["Antworte im Zentrum mit demselben Anspruch.", "Schwarz behält einen gleichen Anteil am Zentrum."],
+    ["Entwickle einen Springer und greif einen Bauern an.", "Der Springer trifft e5, und Weiß kommt der Rochade näher."],
+    ["Deck den Bauern mit einem Entwicklungszug.", "Der Springer auf c6 bewacht jetzt e5."],
+    ["Mach Druck auf den Springer, der den Bauern deckt.", "Den Bauern gewinnt Weiß noch nicht, aber Schwarz muss von nun an immer an diesen Springer denken."],
+    ["Frag den Läufer, was er will.", "Der Bauer greift den Läufer an und bereitet ...b7-b5 vor, um ihn zu vertreiben."],
+    ["Weich zurück und behalte den Springer im Blick.", "Von a4 drückt der Läufer weiter auf c6."],
+    ["Entwickle und greif einen Mittelbauern an.", "Der Springer trifft e4, und Schwarz bereitet die Rochade vor."],
+    ["Bring zuerst den König in Sicherheit.", "Weiß darf e4 kurz stehen lassen: Nimmt Schwarz, holt Weiß den Bauern mit aktivem Spiel zurück."],
+    ["Bereite die Rochade vor.", "Der Läufer verlässt die Grundreihe und schützt die Linie des Königs."],
+    ["Deck den Mittelbauern mit dem Turm.", "Jetzt ist e4 sicher, und Weiß droht wirklich, auf c6 zu tauschen und auf e5 zu nehmen."],
+    ["Vertreib den Läufer und beende die Drohung.", "Der Läufer kann nicht mehr auf c6 schlagen."],
+    ["Stell den Läufer auf seine beste Diagonale.", "Von b3 schaut er auf f7."],
+    ["Stütz das Zentrum und befreie den letzten Läufer.", "e5 hat einen Bauern hinter sich, und der Springer auf c6 ist wieder frei."],
+    ["Bereite den Vorstoß des zweiten Mittelbauern vor.", "Weiß will d2-d4, und der Läufer bekommt das sichere Feld c2."],
+    ["Bring den König in Sicherheit.", "Beide Seiten sind bereit für das Mittelspiel."]
+  ],
+  "plans": {
+    "w": ["Spiel h2-h3, damit der schwarze Läufer nicht nach g4 kommt, danach d2-d4.", "Führe den Springer von b1 über d2 und f1 nach g3 oder e3.", "Behalte den weißfeldrigen Läufer. Er ist dein bester Angreifer."],
+    "b": ["Halte den Bauern e5 und tausch ihn nicht voreilig.", "Gewinn Raum am Damenflügel mit ...c7-c5, oft nachdem der Springer nach a5 gegangen ist.", "Stell den anderen Läufer nach b7, wo er e4 angreift."]
+  },
+  "traps": {
+    "noah": { "title": "Der gefangene Läufer", "text": "Weiß schlägt mit der Dame auf d4 zurück. Die schwarzen Bauern gewinnen Zeit gegen die Dame, und dann sperrt ...c5-c4 den Läufer auf b3 ein. Er hat kein Feld mehr.", "fix": "Stehen schwarze Bauern auf a6 und b5, prüf, ob dein Läufer auf b3 noch hinauskommt. Schlag hier nicht mit der Dame auf d4 zurück." },
+    "pawn": { "title": "Der Bauer e5 ist noch nicht zu haben", "text": "Weiß tauscht auf c6 und nimmt auf e5. Das sieht nach einem Bauern aus, aber die Dame auf d4 greift Springer und Bauer e4 zugleich an, und Schwarz holt den Bauern zurück.", "fix": "Rochiere nach dem Tausch auf c6 zuerst. Steht der König sicher und gehört dir die e-Linie, ist e5 ein echtes Ziel." },
+    "early": { "title": "Einen Zug zu früh rochiert", "text": "Seit der Turm e4 deckt, ist die Drohung gegen e5 echt. Weiß tauscht auf c6 und gewinnt den Bauern. Nimmt die Dame dann auf e4, nimmt der Turm die Dame.", "fix": "Spiel mit Schwarz ...b7-b5, bevor du rochierst. Damit ist die Drohung vorbei." }
+  }
+}
