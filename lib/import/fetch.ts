@@ -1,9 +1,11 @@
 import type { GameRow } from '@/lib/types';
+import { count } from '@/lib/count';
 import { db } from '@/lib/db';
 import { addGames, latestDate } from '@/lib/games';
 import { lichessToGame, chesscomToGame, nameKeys, pgnToGame } from '@/lib/import/map';
 import { statSpeed, type Speed } from '@/lib/settings';
 import { calibrate, mayCalibrate, type Calibration } from '@/lib/import/calibrate';
+import { LICHESS_FIELDS } from '@/lib/import/check';
 import { parsePgn, splitPgns } from '@/lib/pgn/parse';
 import type { T } from '@/lib/i18n/t';
 
@@ -23,17 +25,22 @@ const serial = <T>(fn: () => Promise<T>): Promise<T> => {
 
 const playable = (pgn: string) => { try { return parsePgn(pgn).plies.length > 0; } catch { return false; } };
 
-async function request(url: string, name: string, onStatus: (s: string) => void, t: T, retry = true): Promise<Response> {
-  const res = await fetch(url);
+/** The answer's text, from the site itself: a busy day must not get everyone limited through our server's one address.
+ *  Its rate limit stands. For anything else but a good answer our proxy is asked, and that answer counts: a site may
+ *  block a VPN, and Lichess tells what it takes for a bot that the player isn't there. */
+async function request(site: string, proxy: string, name: string, onStatus: (s: string) => void, t: T, retry = true): Promise<string> {
+  const direct = await fetch(site, { headers: { Accept: 'application/x-ndjson' }, credentials: 'omit', signal: AbortSignal.timeout(50_000) }).catch(() => null);
+  if (direct?.ok) try { return await direct.text(); } catch { /* broke off halfway */ }
+  const res = direct?.status === 429 ? direct : await fetch(proxy);
   if (res.status === 429 && retry) {
     onStatus(t('import.rateLimited'));
     await new Promise((r) => setTimeout(r, 60_000));
-    return request(url, name, onStatus, t, false);
+    return request(site, proxy, name, onStatus, t, false);
   }
   if (res.status === 404) throw new Error(t('import.notFound', { name }));
-  if (res.status === 502 || res.status === 504) throw new Error(t('import.down', { site: url.includes('chesscom') ? 'Chess.com' : 'Lichess' }));
+  if (res.status === 502 || res.status === 504) throw new Error(t('import.down', { site: proxy.includes('chesscom') ? 'Chess.com' : 'Lichess' }));
   if (!res.ok) throw new Error(t('import.failed', { status: res.status }));
-  return res;
+  return res.text();
 }
 
 /** The rows that parse into a real game; the rest are counted as invalid. */
@@ -42,12 +49,14 @@ export const playableRows = (rows: (GameRow | null)[]) => rows.filter((r): r is 
 async function store(rows: (GameRow | null)[]): Promise<Counts> {
   const ok = playableRows(rows);
   const may = await mayCalibrate(); // only the first import with ratings may set the level
+  const none = !(await db.games.count());
   const { added, skipped } = await addGames(ok);
+  if (none && added) count('import');
   const calibrated = added ? await calibrate(may) : undefined;
   return { added, skipped, invalid: rows.length - ok.length, ...(calibrated && { calibrated }) };
 }
 
-/** The most games one request brings: Lichess sends about 20 a second, and the proxy waits at most 50 s. */
+/** The most games one request brings: Lichess sends about 20 a second, and we wait at most 50 s. */
 export const MAX_BATCH = 300;
 export const LONG_GAME_MS = 30 * 86_400_000;
 
@@ -147,7 +156,9 @@ export async function fetchLichess(opts: LichessOpts, onStatus: (s: string) => v
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(opts)) if (v !== undefined) q.set(k, String(v));
   onStatus(t('import.fetchLichess'));
-  const text = await serial(async () => (await request(`/api/lichess/games?${q}`, username, onStatus, t)).text());
+  const direct = new URLSearchParams({ ...Object.fromEntries(q), max: String(max), ...LICHESS_FIELDS });
+  direct.delete('username');
+  const text = await serial(() => request(`https://lichess.org/api/games/user/${encodeURIComponent(username)}?${direct}`, `/api/lichess/games?${q}`, username, onStatus, t));
   const now = Date.now();
   const dates: number[] = [];
   const rows = text.split(/\r?\n/).filter((l) => l.trim()).map((l) => {
@@ -175,9 +186,11 @@ export const MAX_MONTHS = 24; // monthly archives one import reads: a rarely pla
 export async function fetchChesscom(opts: ChesscomOpts, onStatus: (s: string) => void, t: T): Promise<Read> {
   const { username, max = 50, since, speed, until } = opts;
   // an answer that isn't the JSON asked for (a proxy's error page) reads as Chess.com not answering, not a parse error
-  const get = <K extends string>(list: K, extra = '') => serial(async () => {
-    const res = await request(`/api/chesscom/games?username=${encodeURIComponent(username)}${extra}`, username, onStatus, t);
-    const body = (await res.json().catch(() => null)) as Record<K, unknown> | null;
+  const get = <K extends string>(list: K, year = '', month = '') => serial(async () => {
+    const text = await request(`https://api.chess.com/pub/player/${encodeURIComponent(username.toLowerCase())}/games/${year ? `${year}/${month}` : 'archives'}`,
+      `/api/chesscom/games?username=${encodeURIComponent(username)}${year && `&year=${year}&month=${month}`}`, username, onStatus, t);
+    let body: Record<K, unknown> | null = null;
+    try { body = JSON.parse(text); } catch { /* not JSON */ }
     if (!Array.isArray(body?.[list])) throw new Error(t('import.down', { site: 'Chess.com' }));
     return body;
   });
@@ -196,7 +209,7 @@ export async function fetchChesscom(opts: ChesscomOpts, onStatus: (s: string) =>
     onStatus(t('import.fetchMonth', { month: `${year}-${month}` }));
     read++;
     month0 = Date.UTC(+year, +month - 1, 1);
-    const { games } = (await get('games', `&year=${year}&month=${month}`)) as { games: { end_time: number; time_class?: string }[] };
+    const { games } = (await get('games', year, month)) as { games: { end_time: number; time_class?: string }[] };
     for (const g of [...games].reverse()) {
       if (since !== undefined && g.end_time * 1000 < since) break done;
       if (rows.length >= max) { rows.from = last; break done; }

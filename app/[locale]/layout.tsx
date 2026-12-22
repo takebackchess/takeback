@@ -3,6 +3,7 @@ import "../globals.css";
 import { Suspense } from "react";
 import Nav, { NavBar } from "@/components/Nav";
 import AutoSync from "@/components/AutoSync";
+import CountVisit from "@/components/CountVisit";
 import WorkClock from "@/components/plan/WorkClock";
 import RegisterSW from "@/components/RegisterSW";
 import DbUpdatedBanner from "@/components/DbUpdatedBanner";
@@ -65,6 +66,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
         <RegisterSW />
         <AutoSync />
         <WorkClock />
+        <CountVisit />
         <footer className="mx-auto mt-auto w-full max-w-[80rem] px-4 pb-8 pt-16 text-sm text-ink-soft sm:px-6">
           <p className="max-w-[48rem]">
             {rich(t("footer.license"), {

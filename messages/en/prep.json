@@ -27,7 +27,7 @@
   "prep.delete": "Delete",
   "prep.deleteNamed": "Delete {event}, {name}",
   "prep.build": "Build the sheet",
-  "prep.privacy": "Their games come through Takeback's proxy, or from your PGN, and stay in this tab. Only a sheet you name after an event is saved: in this browser, and with sync if you use it.",
+  "prep.privacy": "Their games come from Lichess, or from your PGN, and stay in this tab. Only a sheet you name after an event is saved: in this browser, and with sync if you use it.",
   "prep.retry": "Try again",
   "prep.error.noGames": "Too few finished games of {name} against your colour.",
   "prep.offline": "You're offline; prep needs to read the opponent's games. Connect and try again.",

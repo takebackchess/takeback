@@ -27,7 +27,7 @@
   "prep.delete": "Eliminar",
   "prep.deleteNamed": "Eliminar {event}, {name}",
   "prep.build": "Crear la ficha",
-  "prep.privacy": "Sus partidas llegan a través del proxy de Takeback, o desde tu PGN, y se quedan en esta pestaña. Solo se guarda una ficha a la que pongas el nombre de un evento: en este navegador, y con la sincronización si la usas.",
+  "prep.privacy": "Sus partidas llegan de Lichess, o desde tu PGN, y se quedan en esta pestaña. Solo se guarda una ficha a la que pongas el nombre de un evento: en este navegador, y con la sincronización si la usas.",
   "prep.retry": "Reintentar",
   "prep.error.noGames": "Hay muy pocas partidas terminadas de {name} contra tu color.",
   "prep.offline": "Estás sin conexión; la preparación necesita leer las partidas del rival. Conéctate e inténtalo de nuevo.",

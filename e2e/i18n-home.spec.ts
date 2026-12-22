@@ -1,12 +1,12 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { navLink } from "./helpers";
+import { navLink, LICHESS_GAMES } from "./helpers";
 
 const FIXTURE = path.join(__dirname, "fixtures", "lichess-games.ndjson");
 
 test("RU: home, import and games stay Russian and under /ru", async ({ page }) => {
-  await page.route("**/api/lichess/games**", (route) =>
+  await page.route(LICHESS_GAMES, (route) =>
     route.fulfill({ status: 200, contentType: "application/x-ndjson", body: readFileSync(FIXTURE, "utf8") }),
   );
   await page.goto("/ru");

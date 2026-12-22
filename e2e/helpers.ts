@@ -3,13 +3,17 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { measured } from "../lib/rates";
 
+// A player's games, asked for from the site itself and, when that fails, from our proxy (lib/import/fetch.ts).
+export const LICHESS_GAMES = /lichess\.org\/api\/games\/user\/|\/api\/lichess\/games/;
+export const CHESSCOM_GAMES = /api\.chess\.com\/pub\/|\/api\/chesscom\/games/;
+
 const FIXTURE = path.join(__dirname, "fixtures", "lichess-games.ndjson");
 
 // The fixture games as the stubbed Lichess proxy serves them. Without `ratings` the players' ratings are left out,
 // so the level stays the unchosen default (club) instead of being set from the games (lib/import/calibrate.ts).
 export async function stubLichessGames(page: Page, { ratings = false } = {}) {
   const body = readFileSync(FIXTURE, "utf8");
-  await page.route("**/api/lichess/games**", (route) =>
+  await page.route(LICHESS_GAMES, (route) =>
     route.fulfill({ status: 200, contentType: "application/x-ndjson", body: ratings ? body : body.replace(/"rating":\d+,/g, "") }),
   );
 }

@@ -167,6 +167,20 @@ describe('importLichess', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('not json', { status: 200 })));
     await expect(importChesscom({ username: 'hik' }, () => {}, en)).rejects.toThrow('Chess.com isn’t answering. Try again in a few minutes.');
   });
+  it('asks the site itself, and our proxy only when the site gives no good answer', async () => {
+    const f = vi.fn(async (...a: [string]) => (void a, new Response(nd)));
+    vi.stubGlobal('fetch', f);
+    const asked = () => f.mock.calls.splice(0).map((c) => String(c[0]).split('?')[0]);
+    await fetchLichess({ username: user }, () => {}, en);
+    expect(new URL(String(f.mock.calls[0][0])).searchParams.toString()).toBe('max=50&evals=true&clocks=true&opening=true&pgnInJson=true');
+    expect(asked()).toEqual([`https://lichess.org/api/games/user/${user}`]);
+    for (const direct of [() => Promise.reject(new TypeError('Failed to fetch')), async () => new Response('', { status: 404 }),
+      async () => new Response(new ReadableStream({ start: (c) => c.error(new Error('broke off')) }))]) {
+      f.mockImplementationOnce(direct);
+      expect(await fetchLichess({ username: user }, () => {}, en)).toHaveLength(2);
+      expect(asked()).toEqual([`https://lichess.org/api/games/user/${user}`, '/api/lichess/games']);
+    }
+  });
   it('counts a malformed line once as invalid', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(`{bad
 ${nd}`, { status: 200 })));
@@ -182,25 +196,25 @@ describe('importChesscom', () => {
   it('newest month first, stops at max, second import stops at stored date', async () => {
     let feb = [game(200), game(300)];
     const f = vi.fn(async (url: string) => new Response(JSON.stringify(
-      url.includes('month=02') ? { games: feb } : url.includes('month=01') ? { games: [game(100)] } : { archives })));
+      url.endsWith('/02') ? { games: feb } : url.endsWith('/01') ? { games: [game(100)] } : { archives })));
     vi.stubGlobal('fetch', f);
     expect(await importChesscom({ username: 'hik', max: 2 }, () => {}, en)).toEqual({ added: 2, skipped: 0, invalid: 0 });
     const urls = f.mock.calls.map((c) => String(c[0]));
-    expect(urls[1]).toContain('month=02');
-    expect(urls.some((u) => u.includes('month=01'))).toBe(false);
+    expect(urls[1]).toMatch(/\/02$/);
+    expect(urls.some((u) => u.endsWith('/01'))).toBe(false);
 
     feb = [game(200), game(300), game(400)];
     f.mockClear();
     expect(await importChesscom({ username: 'hik' }, () => {}, en)).toMatchObject({ added: 1, skipped: 0, invalid: 0, since: 300_000 });
-    expect(f.mock.calls.some((c) => String(c[0]).includes('month=01'))).toBe(false);
+    expect(f.mock.calls.some((c) => String(c[0]).endsWith('/01'))).toBe(false);
   });
   it('a speed and dates filter the games and skip months outside them; no auto-since then', async () => {
     const at = (iso: string, n: number, time_class = 'blitz') => ({ ...game(n), end_time: Date.parse(iso) / 1000, time_class });
     const months = ['2024/01', '2024/02', '2024/03'].map((m) => `https://api.chess.com/pub/player/hik/games/${m}`);
     const f = vi.fn(async (url: string) => new Response(JSON.stringify(
-      url.includes('month=03') ? { games: [at('2024-03-05T10:00:00Z', 5)] }
-        : url.includes('month=02') ? { games: [at('2024-02-03T10:00:00Z', 3), at('2024-02-10T10:00:00Z', 4, 'daily'), at('2024-02-20T10:00:00Z', 6, 'rapid')] }
-          : url.includes('month=01') ? { games: [at('2024-01-05T10:00:00Z', 1)] } : { archives: months })));
+      url.endsWith('/03') ? { games: [at('2024-03-05T10:00:00Z', 5)] }
+        : url.endsWith('/02') ? { games: [at('2024-02-03T10:00:00Z', 3), at('2024-02-10T10:00:00Z', 4, 'daily'), at('2024-02-20T10:00:00Z', 6, 'rapid')] }
+          : url.endsWith('/01') ? { games: [at('2024-01-05T10:00:00Z', 1)] } : { archives: months })));
     vi.stubGlobal('fetch', f);
     await importChesscom({ username: 'hik' }, () => {}, en); // stores the newest, so a plain import would stop there
     await db.games.clear();
@@ -208,24 +222,24 @@ describe('importChesscom', () => {
     expect(counts).toEqual({ added: 1, skipped: 0, invalid: 0 });
     expect((await db.games.toArray()).map((g) => g.url)).toEqual(['https://www.chess.com/game/live/3']);
     const asked = f.mock.calls.map((c) => String(c[0])).slice(4); // the second import's requests
-    expect(asked.some((u) => u.includes('month=03') || u.includes('month=01'))).toBe(false);
+    expect(asked.some((u) => u.endsWith('/03') || u.endsWith('/01'))).toBe(false);
     await db.games.clear();
     expect(await importChesscom({ username: 'hik', speed: 'correspondence' }, () => {}, en)).toMatchObject({ added: 1 }); // daily
   });
   it(`a rarely played speed stops after ${MAX_MONTHS} monthly archives and says so`, async () => {
     const many = Array.from({ length: 30 }, (_, i) => `https://api.chess.com/pub/player/hik/games/${2020 + Math.floor(i / 12)}/${String(i % 12 + 1).padStart(2, '0')}`);
-    const f = vi.fn(async (url: string) => new Response(JSON.stringify(url.includes('month=') ? { games: [game(1)] } : { archives: many })));
+    const f = vi.fn(async (url: string) => new Response(JSON.stringify(!url.endsWith('archives') ? { games: [game(1)] } : { archives: many })));
     vi.stubGlobal('fetch', f);
     expect(await importChesscom({ username: 'hik', speed: 'rapid' }, () => {}, en)).toEqual({ added: 0, skipped: 0, invalid: 0, searched: MAX_MONTHS });
     expect(f).toHaveBeenCalledTimes(1 + MAX_MONTHS);
     // exactly as many archives as the cap: all read, nothing left, no note
-    f.mockImplementation(async (url: string) => new Response(JSON.stringify(url.includes('month=') ? { games: [game(1)] } : { archives: many.slice(0, MAX_MONTHS) })));
+    f.mockImplementation(async (url: string) => new Response(JSON.stringify(!url.endsWith('archives') ? { games: [game(1)] } : { archives: many.slice(0, MAX_MONTHS) })));
     expect(await importChesscom({ username: 'hik', speed: 'rapid' }, () => {}, en)).not.toHaveProperty('searched');
   });
   it('a malformed game counts as invalid and the rest are still added', async () => {
     const bad = { ...game(150), white: undefined };
     vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(
-      url.includes('month=02') ? { games: [game(200), bad] } : url.includes('month=01') ? { games: [] } : { archives }))));
+      url.endsWith('/02') ? { games: [game(200), bad] } : url.endsWith('/01') ? { games: [] } : { archives }))));
     expect(await importChesscom({ username: 'hik' }, () => {}, en)).toEqual({ added: 1, skipped: 0, invalid: 1 });
   });
 });
@@ -269,7 +283,7 @@ it('Chess.com: older games go on from the last one read, by speed too, across mo
   const game = (m: number, d: number) => ({ url: `https://www.chess.com/game/live/${m}${d}`, uuid: `${m}-${d}`, rules: 'chess', end_time: at(m, d), time_class: d % 2 ? 'blitz' : 'rapid', time_control: '600',
     white: { username: user, rating: 1500, result: 'win' }, black: { username: 'b', rating: 1500, result: 'resigned' }, pgn: '[Result "1-0"]\n\n1. e4 e5 1-0' });
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    const q = new URL(url, 'http://x').searchParams, m = Number(q.get('month'));
+    const m = Number(url.split('/').pop()) || 0;
     return Response.json(m ? { games: Array.from({ length: 20 }, (_, i) => game(m, i + 1)) } : { archives: [1, 2, 3].map((x) => `https://api.chess.com/pub/player/x/games/2026/0${x}`) });
   }));
   expect((await importChesscom({ username: user, max: 5 }, () => {}, en)).added).toBe(5);

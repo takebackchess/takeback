@@ -2,7 +2,7 @@ import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Chess } from "chess.js";
-import { importFixture } from "./helpers";
+import { importFixture, LICHESS_GAMES } from "./helpers";
 
 // One user's whole journey with real (fixture) games, collecting page and console errors on the way.
 const PUZZLES = path.join(__dirname, "fixtures", "puzzles");
@@ -305,7 +305,7 @@ test("journey: import, review, profile, plan, every drill, report, prep, setting
   });
 
   await test.step("prep, stubbed", async () => {
-    await page.route("**/api/lichess/games**", (route) => route.fulfill({ status: 200, contentType: "application/x-ndjson", body: FIXTURE }));
+    await page.route(LICHESS_GAMES, (route) => route.fulfill({ status: 200, contentType: "application/x-ndjson", body: FIXTURE }));
     await page.goto("/prep");
     await page.getByLabel("Opponent's username").fill("someone");
     await page.getByRole("button", { name: "Build the sheet" }).click();

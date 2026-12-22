@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { validUsername } from '@/lib/import/check';
+import { LICHESS_FIELDS, validUsername } from '@/lib/import/check';
 
 export const maxDuration = 60;
 
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   if (!validUsername('lichess', username)) return bad('invalid username');
   const max = p.get('max') ?? '50';
   if (!/^\d+$/.test(max) || +max < 1 || +max > 300) return bad('invalid max');
-  const q = new URLSearchParams({ max, evals: 'true', clocks: 'true', opening: 'true', pgnInJson: 'true' });
+  const q = new URLSearchParams({ max, ...LICHESS_FIELDS });
   for (const k of ['since', 'until']) {
     const v = p.get(k);
     if (v !== null) { if (!/^\d+$/.test(v)) return bad(`invalid ${k}`); q.set(k, v); }

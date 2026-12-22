@@ -27,7 +27,7 @@
   "prep.delete": "Löschen",
   "prep.deleteNamed": "{event}, {name} löschen",
   "prep.build": "Blatt erstellen",
-  "prep.privacy": "Seine Partien kommen über den Proxy von Takeback oder aus deiner PGN und bleiben in diesem Tab. Gespeichert wird nur ein Blatt, das du nach einem Turnier benennst: in diesem Browser und, wenn du ihn nutzt, mit dem Abgleich.",
+  "prep.privacy": "Seine Partien kommen von Lichess oder aus deiner PGN und bleiben in diesem Tab. Gespeichert wird nur ein Blatt, das du nach einem Turnier benennst: in diesem Browser und, wenn du ihn nutzt, mit dem Abgleich.",
   "prep.retry": "Erneut versuchen",
   "prep.error.noGames": "Zu wenige beendete Partien von {name} gegen deine Farbe.",
   "prep.offline": "Du bist offline, und die Vorbereitung muss die Partien des Gegners lesen. Verbinde dich und versuche es erneut.",

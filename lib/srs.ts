@@ -1,6 +1,7 @@
 import { heldBack } from '@/lib/review/self';
 import { createEmptyCard, fsrs, Rating, type Card } from 'ts-fsrs';
 import { db } from '@/lib/db';
+import { countTraining } from '@/lib/count';
 import { newPaused } from '@/lib/plan/tournament';
 import type { AttemptRow, CardRow, MistakeRow, StoredCard } from '@/lib/types';
 
@@ -76,11 +77,12 @@ const samePosition = (a: string, b: string) => positionOf(a) === positionOf(b);
 const ANSWERS_CARD = new Set<AttemptRow['mode']>(['critical', 'clock', 'deep', 'defence', 'positional']);
 
 export async function recordAttempt(a: Omit<AttemptRow, 'id'>): Promise<void> {
-  if (!ANSWERS_CARD.has(a.mode)) { await db.puzzleAttempts.add(a); return; }
+  if (!ANSWERS_CARD.has(a.mode)) { await db.puzzleAttempts.add(a); void countTraining(); return; }
   await db.transaction('rw', db.puzzleAttempts, db.cards, db.mistakes, async () => {
     await db.puzzleAttempts.add(a);
     if (await db.cards.get(a.puzzleId)) await reviewCard(a.puzzleId, a.solved, a.at);
   });
+  void countTraining();
 }
 
 export async function attemptedIds(): Promise<Set<string>> {

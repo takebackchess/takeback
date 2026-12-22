@@ -3,7 +3,7 @@ import { Chess } from "chess.js";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { importFixture } from "./helpers";
+import { importFixture, LICHESS_GAMES } from "./helpers";
 import { TAGS_VERSION } from "../lib/analysis/tags";
 
 // Later tasks append their routes. /games and /profile here show their empty states.
@@ -302,7 +302,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 const GAMES = readFileSync(path.join(__dirname, "fixtures", "lichess-games.ndjson"), "utf8").trim().split("\n")
   .flatMap((l) => [0, 1, 2, 3].map((k) => { const g = JSON.parse(l); g.id = `${g.id}${k}`; return JSON.stringify(g); })).join("\n") + "\n";
 async function openPrep(page: Page) {
-  await page.route("**/api/lichess/games**", (route) => route.fulfill({ status: 200, contentType: "application/x-ndjson", body: GAMES }));
+  await page.route(LICHESS_GAMES, (route) => route.fulfill({ status: 200, contentType: "application/x-ndjson", body: GAMES }));
   await page.goto("/prep");
   await expect(page.getByRole("heading", { level: 1, name: "Opponent prep" })).toBeVisible();
   await page.waitForLoadState("networkidle");

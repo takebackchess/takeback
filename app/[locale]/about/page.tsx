@@ -33,7 +33,7 @@ const LICENCES = [
 ] as const;
 
 // Where your data goes (U8): checked against lib/sync.ts, lib/server/store.ts, app/api/** and the browser's own fetches
-const PLACES = ['browser', 'proxy', 'synced', 'key', 'links', 'feedback', 'lichess', 'chesscom', 'wikibooks'] as const;
+const PLACES = ['browser', 'proxy', 'synced', 'key', 'links', 'feedback', 'counts', 'lichess', 'chesscom', 'wikibooks'] as const;
 const COLS = ['place', 'what', 'who', 'long'] as const;
 
 // A static server page (ruling 5): method, data sources, licences, privacy, and the engine check.

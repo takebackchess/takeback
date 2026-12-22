@@ -6,6 +6,9 @@ export const USERNAME = {
 } as const;
 export type Site = keyof typeof USERNAME;
 
+/** What each Lichess game should carry, asked for directly and by the proxy alike. */
+export const LICHESS_FIELDS = { evals: 'true', clocks: 'true', opening: 'true', pgnInJson: 'true' };
+
 /** Letters, digits, _ and -, within the site's length. */
 export const validUsername = (site: Site, name: string) =>
   new RegExp(`^[A-Za-z0-9_-]{${USERNAME[site].min},${USERNAME[site].max}}$`).test(name);

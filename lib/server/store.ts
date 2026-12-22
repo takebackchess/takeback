@@ -126,3 +126,8 @@ export async function countFeedback(ip: string, now: number): Promise<number> {
   await redis(['SET', key, 0, 'EX', 3600, 'NX']);
   return Number(await redis(['INCR', key]));
 }
+
+// Daily totals (app/api/count): one hash per deployment kind and UTC day, so previews stay out of the live figures.
+// Read them with scripts/read-counts.mjs.
+export const addCount = (what: string, now: number) =>
+  redis(['HINCRBY', `blindspot:count:${process.env.VERCEL_ENV ?? 'local'}:${new Date(now).toISOString().slice(0, 10)}`, what, 1]);

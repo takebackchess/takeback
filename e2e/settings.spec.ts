@@ -165,10 +165,11 @@ test("/about lists the method, sources and licences, linked from the footer", as
   const where = page.getByRole("region", { name: "Where your data goes" });
   await expect(where).toContainText("not end-to-end encrypted");
   const table = where.getByRole("table", { name: "What goes where, who can read it, and for how long" });
-  await expect(table.getByRole("rowheader")).toHaveCount(9);
+  await expect(table.getByRole("rowheader")).toHaveCount(10);
   await expect(table.getByRole("row", { name: /your synced copy/ })).toContainText("Until you delete it in Settings");
   await expect(table.getByRole("row", { name: /sign-in key/ })).toContainText("At most 90 days");
   await expect(table).toContainText("Upstash Redis");
+  await expect(table).toContainText("daily totals");
   await page.goto("/ru/about");
   await expect(page.getByRole("heading", { level: 1, name: "О проекте" })).toBeVisible();
 });

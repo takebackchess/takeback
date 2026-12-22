@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { importFixture, stubLichessGames } from "./helpers";
+import { importFixture, stubLichessGames, CHESSCOM_GAMES, LICHESS_GAMES } from "./helpers";
 
 test("the overview before any import is the blank sheet, not an empty page", async ({ page }) => {
   await page.goto("/overview");
@@ -62,8 +62,8 @@ test("Lichess games stored without ratings (imported before ratings were kept) k
   // the same two games under new ids, with their ratings: a later import must not switch this user
   const again = readFileSync(path.join(__dirname, "fixtures", "lichess-games.ndjson"), "utf8").trim().split("\n")
     .map((l) => { const g = JSON.parse(l); g.id = `${g.id}x`; return JSON.stringify(g); }).join("\n") + "\n";
-  await page.unroute("**/api/lichess/games**");
-  await page.route("**/api/lichess/games**", (route) => route.fulfill({ status: 200, contentType: "application/x-ndjson", body: again }));
+  await page.unroute(LICHESS_GAMES);
+  await page.route(LICHESS_GAMES, (route) => route.fulfill({ status: 200, contentType: "application/x-ndjson", body: again }));
   await page.goto("/import");
   await page.getByLabel("Lichess username").fill("DrNykterstein");
   await page.getByRole("button", { name: "Import from Lichess" }).click();
@@ -74,7 +74,7 @@ test("Lichess games stored without ratings (imported before ratings were kept) k
 });
 
 test("unknown user shows a clear message", async ({ page }) => {
-  await page.route("**/api/lichess/games**", (route) => route.fulfill({ status: 404, body: "" }));
+  await page.route(LICHESS_GAMES, (route) => route.fulfill({ status: 404, body: "" }));
   await page.goto("/import");
   await page.getByLabel("Lichess username").fill("nobody");
   await page.getByRole("button", { name: "Import from Lichess" }).click();
@@ -121,11 +121,11 @@ test("Chess.com: a speed filter and a since date; months before it aren't fetche
   const game = (n: number, time_class: string, iso: string) => ({ url: `https://www.chess.com/game/live/${n}`, pgn: '[Result "*"]\n\n1. e4 e5 *',
     end_time: Date.parse(iso) / 1000, rules: "chess", time_class, time_control: "600", white: { username: "myself" }, black: { username: "op" } });
   const asked: string[] = [];
-  await page.route("**/api/chesscom/games**", (route) => {
+  await page.route(CHESSCOM_GAMES, (route) => {
     const url = route.request().url();
     asked.push(url);
-    const body = url.includes("month=02") ? { games: [game(1, "rapid", "2024-02-03T12:00:00Z"), game(2, "blitz", "2024-02-04T12:00:00Z")] }
-      : url.includes("month=01") ? { games: [game(3, "rapid", "2024-01-03T12:00:00Z")] } : { archives };
+    const body = /[/=]02$/.test(url) ? { games: [game(1, "rapid", "2024-02-03T12:00:00Z"), game(2, "blitz", "2024-02-04T12:00:00Z")] }
+      : /[/=]01$/.test(url) ? { games: [game(3, "rapid", "2024-01-03T12:00:00Z")] } : { archives };
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   });
   await page.goto("/import");
@@ -136,7 +136,7 @@ test("Chess.com: a speed filter and a since date; months before it aren't fetche
   await cc.getByLabel("Since").fill("2024-02-03"); // January ends more than the day's slack before it
   await cc.getByRole("button", { name: "Import from Chess.com" }).click();
   await expect(page.getByTestId("import-status")).toContainText("Imported 1 game");
-  expect(asked.some((u) => u.includes("month=01"))).toBe(false);
+  expect(asked.some((u) => /[/=]01$/.test(u))).toBe(false);
 });
 
 test("older games: offered once a player has games here, and fetched from before the oldest one", async ({ page }) => {
@@ -149,7 +149,7 @@ test("older games: offered once a player has games here, and fetched from before
   await expect(page.getByTestId("import-status")).toContainText("Imported 2 games");
   const oldest = Math.min(...readFileSync(path.join("e2e", "fixtures", "lichess-games.ndjson"), "utf8").trim().split(/\r?\n/).map((l) => JSON.parse(l).createdAt));
   let asked = "";
-  await page.route("**/api/lichess/games**", (route) => { asked = route.request().url(); return route.fulfill({ contentType: "application/x-ndjson", body: "" }); });
+  await page.route(LICHESS_GAMES, (route) => { asked = route.request().url(); return route.fulfill({ contentType: "application/x-ndjson", body: "" }); });
   await page.getByRole("button", { name: "Get older games" }).click();
   await expect(page.getByTestId("import-status")).toHaveText("No older games found: you have them all.");
   const q = new URL(asked).searchParams;

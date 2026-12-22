@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { LICHESS_GAMES } from "./helpers";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -9,7 +10,7 @@ const FOUR = FIXTURE.split(/\r?\n/).filter(Boolean)
 
 test("opponent prep: their branches against your colour, as a sheet and a PGN, never stored", async ({ page }) => {
   const asked: string[] = [];
-  await page.route("**/api/lichess/games**", (route) => {
+  await page.route(LICHESS_GAMES, (route) => {
     asked.push(route.request().url());
     return route.fulfill({ status: 200, contentType: "application/x-ndjson", body: FOUR });
   });
@@ -53,7 +54,7 @@ test("opponent prep: their branches against your colour, as a sheet and a PGN, n
 
 test("opponent prep: an unknown user gets a plain message and a retry", async ({ page }) => {
   let calls = 0;
-  await page.route("**/api/lichess/games**", (route) => {
+  await page.route(LICHESS_GAMES, (route) => {
     calls++;
     return route.fulfill({ status: 404, body: "" });
   });
@@ -62,7 +63,7 @@ test("opponent prep: an unknown user gets a plain message and a retry", async ({
   await page.getByRole("button", { name: "Build the sheet" }).click();
   await expect(page.getByTestId("prep-status").getByRole("alert")).toContainText("No games found for nobody");
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect.poll(() => calls).toBe(2);
+  await expect.poll(() => calls).toBe(4); // the site, then our proxy, twice
 });
 
 test("opponent prep from their PGN, 14 plies deep, saved under an event, opened and deleted", async ({ page }) => {
