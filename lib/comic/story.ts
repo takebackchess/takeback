@@ -45,10 +45,18 @@ function mated(c: Chess, side: Side, at: string): Words {
 const targets = (c: Chess, at: string, side: Side) => c.board().flat().filter((p) => p && p.color === side && p.type !== 'k'
   && guards(c, p.square, other(side)).includes(at as Square) && (VALUE[p.type] > VALUE[c.get(at as Square)!.type] || !guards(c, p.square, side).length)).map((p) => p!.square);
 
+/** What the side to move wins by taking on `at`, both sides taking there with their cheapest piece as long as it pays. */
+function wins(c: Chess, at: string): number {
+  const [m] = c.moves({ verbose: true }).filter((x) => x.to === at).sort((a, b) => VALUE[a.piece] - VALUE[b.piece]);
+  return m ? Math.max(0, VALUE[m.captured!] - wins(new Chess(m.after), at)) : 0;
+}
+/** Whether the piece that has just moved to `at` can stay there: whoever may take it is worth more, and would lose by it. */
+const stays = (c: Chess, at: string) => !wins(c, at) && c.moves({ verbose: true }).filter((m) => m.to === at).every((m) => VALUE[m.piece] > VALUE[c.get(at as Square)!.type]);
+
 /** What the piece that has just moved can say, before anyone knows how it ends. */
-function first(c: Chess, m: Move, before: Chess): Words {
+function first(c: Chess, m: Move): Words {
   const them = other(m.color), queen = c.findPiece({ type: 'q', color: them })[0];
-  if (m.captured && !guards(before, m.to, them).length) return { key: `comic.say.free.${m.captured}` as MsgKey };
+  if (m.captured && !c.moves({ verbose: true }).some((x) => x.to === m.to)) return { key: `comic.say.free.${m.captured}` as MsgKey };
   if (m.captured) return { key: 'comic.say.take' };
   if (c.inCheck()) return { key: 'comic.say.check' };
   if (queen && guards(c, queen, m.color).includes(m.to)) return { key: 'comic.say.chase' };
@@ -57,26 +65,28 @@ function first(c: Chess, m: Move, before: Chess): Words {
 
 /** The strip of a mistake: `uci` played in `fen`, `line` what follows it (their reply first). One to three panels. */
 export function mistakeStrip({ fen, uci, line, time }: { fen: string; uci: string; line: string[]; time?: string }): Panel[] {
-  const before = new Chess(fen), c = new Chess(fen), mine = tryMove(c, uci);
+  const c = new Chess(fen), mine = tryMove(c, uci);
   if (!mine) return [];
   const me = mine.color, them = other(me);
   const panels: Panel[] = [{ fen: mine.after, me, on: mine.to, ghost: mine.from, tone: 'sky', span: 3.5, tilt: tilt(uci, 6), dy: 0.45,
-    cap: time ? { key: 'comic.cap.time', vars: { time } } : { key: 'comic.cap.play', vars: { move: mine.san } }, say: { ...first(c, mine, before), who: mine.to, under: true } }];
+    cap: time ? { key: 'comic.cap.time', vars: { time } } : { key: 'comic.cap.play', vars: { move: mine.san } }, say: { ...first(c, mine), who: mine.to, under: true } }];
   const moves: Move[] = [];
   for (const u of line) { const m = tryMove(c, u); if (!m) break; moves.push(m); }
   const reply = moves[0];
   if (!reply) return panels;
   const mate = c.isCheckmate() && c.turn() === me, why = whyWrong(fen, uci, line);
   // what nobody looked at: the square they are about to land on, or the piece that comes out
-  const then = new Chess(mine.after), aim = guards(then, reply.to, them), cover = guards(then, reply.to, me);
+  // en passant: the pawn they take is beside the square they land on, and only their pawn aims at it
+  const passed = reply.isEnPassant(), on = passed ? `${reply.to[0]}${reply.from[1]}` : reply.to;
+  const then = new Chess(mine.after), aim = passed ? [reply.from] : guards(then, on, them), cover = guards(then, on, me);
   if (reply.captured && (mate || why?.k === 'takes')) {
     const only = cover.length === 1 && cover[0] === kingOf(then, me);
-    const key: MsgKey | undefined = !cover.length ? 'comic.say.alone' : only ? 'comic.say.onlyKing' : aim.length > 1 ? 'comic.say.aimed' : undefined;
-    panels.push({ fen: mine.after, me, on: reply.to, tone: 'sun', span: 2.9, tilt: tilt(reply.to, 5), dy: 0.42, beams: aim,
-      cap: { key: 'comic.cap.look', vars: { square: reply.to } }, ...(key && { say: { key, who: reply.to, under: true as const } }) });
+    const key: MsgKey | undefined = passed ? undefined : !cover.length ? 'comic.say.alone' : only ? 'comic.say.onlyKing' : aim.length > 1 ? 'comic.say.aimed' : undefined;
+    panels.push({ fen: mine.after, me, on, tone: 'sun', span: 2.9, tilt: tilt(on, 5), dy: 0.42, beams: aim,
+      cap: { key: 'comic.cap.look', vars: { square: on } }, ...(key && { say: { key, who: on, under: true as const } }) });
   } else {
-    const at = new Chess(reply.after), hits = targets(at, reply.to, me);
-    const say: Words | undefined = at.isCheckmate() ? undefined : at.inCheck() ? { key: 'comic.say.check' }
+    const at = new Chess(reply.after), hits = stays(at, reply.to) ? targets(at, reply.to, me) : [];
+    const say: Words | undefined = at.isCheckmate() ? undefined : reply.captured ? { key: 'comic.say.take' } : at.inCheck() ? { key: 'comic.say.check' }
       : hits.length > 1 ? { key: 'comic.say.fork', vars: { a: hits[0], b: hits[1] } }
         : why?.k === 'threat' ? { key: 'comic.say.threat' } : hits.length ? { key: 'comic.say.after', vars: { square: hits[0] } } : undefined;
     if (!at.isCheckmate()) panels.push({ fen: reply.after, me, on: reply.to, ghost: reply.from, tone: 'sun', span: 3.4, tilt: tilt(reply.to, 5), dy: 0.42,
@@ -105,6 +115,7 @@ export function newEnding(fen: string, uci: string, worry?: string): Panel | und
   if (!m) return undefined;
   const me = m.color, them = other(me), queen = c.findPiece({ type: 'q', color: them })[0];
   const hits = (q: string) => guards(c, q, me).includes(m.to);
+  const prey = stays(c, m.to) ? targets(c, m.to, them) : [];
   // your own piece that was attacked with nobody but the king on it, and that the piece which moved now guards
   worry ??= c.board().flat().find((p) => p && p.color === me && p.type !== 'k' && p.square !== m.to && hits(p.square) && guards(before, p.square, them).length > 0
     && guards(before, p.square, me).every((s) => before.get(s)!.type === 'k'))?.square;
@@ -112,12 +123,13 @@ export function newEnding(fen: string, uci: string, worry?: string): Panel | und
   const free = (pos: Chess) => { const k = kingOf(pos, me); return around(k).filter((s) => pos.get(s)?.color !== me && !guards(pos, s, them).length).length; };
   const say: Words = c.isCheckmate() ? { key: 'comic.say.mate' }
     : m.isKingsideCastle() || m.isQueensideCastle() ? { key: 'comic.say.home' }
-      : queen && hits(queen) ? { key: 'comic.say.shoo' }
-        : worry && worry !== m.to && hits(worry) && !guards(before, worry, me).includes(m.from) ? { key: 'comic.say.cover', vars: { square: worry } }
-          : m.captured ? { key: pick(m.before, ['comic.say.got1', 'comic.say.got2']) }
-            : c.inCheck() ? { key: 'comic.say.check' }
-              : m.piece === 'p' && around(kingOf(before, me)).includes(m.from) && free(c) > free(before) ? { key: 'comic.say.air' }
-                : { key: pick(m.before, ['comic.say.not1', 'comic.say.not2', 'comic.say.not3']) };
+      : m.captured ? { key: pick(m.before, ['comic.say.got1', 'comic.say.got2']) }
+        : c.inCheck() ? { key: 'comic.say.check' }
+          : prey.length > 1 ? { key: 'comic.say.fork', vars: { a: prey[0], b: prey[1] } }
+            : queen && prey.includes(queen) ? { key: 'comic.say.shoo' }
+              : worry && worry !== m.to && c.get(worry as Square)?.color === me && hits(worry) && !guards(before, worry, me).includes(m.from) ? { key: 'comic.say.cover', vars: { square: worry } }
+                : m.piece === 'p' && around(kingOf(before, me)).includes(m.from) && free(c) > free(before) ? { key: 'comic.say.air' }
+                  : { key: pick(m.before, ['comic.say.not2', 'comic.say.not3']) };
   return { fen: m.after, me, on: m.to, ghost: m.from, tone: 'calm', span: 3.6, tilt: tilt(uci, 4), dy: 0.4, cap: { key: 'comic.cap.new' }, say: { ...say, who: m.to, under: true } };
 }
 
@@ -125,9 +137,9 @@ export function newEnding(fen: string, uci: string, worry?: string): Panel | und
 export function badEnding(fen: string, uci: string, line: string[]): Panel | undefined {
   const c = new Chess(fen), mine = tryMove(c, uci), why = mine && whyWrong(fen, uci, line);
   if (!mine) return undefined;
-  if (!why) { // counting finds nothing lost yet: their reply is shown when it can say what it does (a check, two pieces at once)
+  if (!why) { // counting finds nothing lost yet: their reply is shown when it can say what it does (a check, two pieces at once; a trade alone is no bad ending)
     const reply = mistakeStrip({ fen, uci, line })[1];
-    return reply?.say && { ...reply, tone: 'red' };
+    return reply?.say && reply.say.key !== 'comic.say.take' ? { ...reply, tone: 'red' } : undefined;
   }
   const moves = line.map((u) => tryMove(c, u)), m = why.k === 'loses' || why.k === 'mateNext' ? moves[2] : moves[0];
   if (!m) return undefined;

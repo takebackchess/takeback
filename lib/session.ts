@@ -64,6 +64,16 @@ export function parseSession(raw: string | null, now: number): Saved {
   } catch { return { done: [] }; }
 }
 
+/** A try's name in the list: its position, and whether it was the retry. */
+export const triedKey = (d: Pick<Done, 'key' | 'retry'>) => `${d.key}${d.retry ? ':again' : ''}`;
+/** Another tab may have played on: its tries (stored) and this tab's own. The same try in both is the stored one, the first. */
+export function mergeDone(stored: Done[], mine: Done[]): Done[] {
+  const there = new Set(stored.map(triedKey));
+  return [...stored, ...mine.filter((d) => (d.key ? !there.has(triedKey(d)) : !stored.length))];
+}
+/** The misses still to be tried again, in the order they were missed. */
+export const owedOf = (done: Done[]) => done.filter((d) => d.item && !done.some((r) => r.retry && r.key === d.key)).map((d) => ({ item: d.item!, retry: true as const }));
+
 /** Today's session picked up again (after a reload): the positions not played yet, from the queue, then the retries
  *  still owed, in the order they were missed. A position played today never comes back as a new round. `more`: due
  *  beyond the session. */
@@ -71,8 +81,7 @@ export function resumeSession(done: Done[], queue: DueItem[]): { entries: { item
   const played = new Set(done.flatMap((d) => (d.key ? [d.key] : [])));
   const rest = queue.filter((i) => !played.has(itemKey(i)));
   const fresh = pickSession(rest, SESSION_SIZE - done.filter((d) => !d.retry).length);
-  const owed = done.filter((d) => d.item && !done.some((r) => r.retry && r.key === d.key)).map((d) => ({ item: d.item!, retry: true as const }));
-  return { entries: [...fresh.map((item) => ({ item })), ...owed], more: rest.length - fresh.length };
+  return { entries: [...fresh.map((item) => ({ item })), ...owedOf(done)], more: rest.length - fresh.length };
 }
 
 /** A round as a wall chart writes it: 1 found, ½ found on the second try, 0 missed. */
@@ -100,6 +109,6 @@ export const withDay = (rows: DayRow[], row: DayRow, keep = 6): DayRow[] =>
 export function parseWeek(raw: string | null): DayRow[] {
   try {
     const v: unknown = JSON.parse(raw ?? '[]');
-    return Array.isArray(v) ? v.filter((r): r is DayRow => typeof r?.day === 'string' && Array.isArray(r.rounds)) : [];
+    return Array.isArray(v) ? v.filter((r): r is DayRow => typeof r?.day === 'string' && Array.isArray(r.rounds) && r.rounds.every((x: unknown) => typeof (x as Round)?.pts === 'number' && typeof (x as Round).ms === 'number')) : [];
   } catch { return []; }
 }

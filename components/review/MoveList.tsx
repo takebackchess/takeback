@@ -2,11 +2,11 @@ import { Fragment, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { MoveRow } from '@/lib/types';
 import { useT } from '@/components/i18n/I18nProvider';
 import { formatScore } from '@/lib/analysis/score';
-import { CHIP, GLYPH } from './classes';
+import { CHIP, GLYPH, signOf } from './classes';
 
 // the shown move: tinted, with a soft accent ring (D11), drawn inside so the list's edge never clips it
 const HERE = `bg-[color-mix(in_srgb,var(--accent)_12%,var(--surface))] font-bold text-ink ring-1 ring-inset ring-[color-mix(in_srgb,var(--accent)_35%,transparent)]`;
-import { grade, type Note } from '@/lib/analysis/notes';
+import { drop, grade, type Note } from '@/lib/analysis/notes';
 import { variationTree, type VarLine, type VarNode } from '@/lib/review/variations';
 import { San } from '@/components/chess/San';
 
@@ -86,7 +86,7 @@ export default function MoveList({ moves, ply, onSelect, evals = false, noted = 
               {noted[m.ply - 1]?.length > 0 && <><span aria-hidden="true" className="ms-1 inline-block size-1.5 rounded-full bg-accent align-middle" /><span className="sr-only">, {t('review.hasNote')}</span></>}
               {m.cls && GLYPH[m.cls] && (
                 <>
-                  <span className={`ms-1 rounded-sm px-1 text-sm font-bold ${CHIP[m.cls]}`} aria-hidden="true">{GLYPH[m.cls]}</span>
+                  <span className={`ms-1 rounded-sm px-1 text-sm font-bold ${CHIP[m.cls]}`} aria-hidden="true">{signOf(m.cls, drop(m))}</span>
                   <span className="sr-only">, {t(`cls.${m.cls as Bad}`)}</span>
                 </>
               )}

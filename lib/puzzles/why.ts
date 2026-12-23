@@ -22,6 +22,7 @@ export function whyWrong(fen: string, uci: string, line: string[]): Why | undefi
   const yours = line[1] ? tryMove(c, line[1]) : undefined, next = yours && line[2] ? tryMove(c, line[2]) : undefined;
   if (!next) return undefined;
   if (c.isCheckmate()) return { k: 'mateNext' };
+  if (!mine.promotion && reply.captured && !yours!.captured && worth(reply.captured) > won) return { k: 'takes', piece: reply.captured as Piece };
   return !mine.promotion && !yours!.promotion && costs(c, next, won + worth(yours!.captured) - worth(reply.captured)) ? { k: 'loses', piece: next.captured as Piece } : undefined;
 }
 

@@ -50,6 +50,9 @@ export const TAG_THEMES: Record<Tag, string[]> = {
  *  opening_error: your repertoire's lines; time_trouble: your own positions against a clock. The positional tags: the
  *  positional exercises, quiet best moves from your own games graded by what your move loses (docs/design/positional-tags.md);
  *  an attempt there counts only for the tag its position's error carried (AttemptRow.tag). */
+/** The pattern a mistake is headed with: a mate you missed outranks whatever else was there. */
+export const mainTag = (tags: readonly Tag[]): Tag | undefined => (tags.includes('missed_mate') ? 'missed_mate' : tags[0]);
+
 export type Drill = 'playout' | 'endgames' | 'defence' | 'threat' | 'positional' | 'repertoire' | 'clock';
 export const TAG_DRILL: Partial<Record<Tag, Drill>> = {
   hung_piece: 'threat',

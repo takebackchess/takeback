@@ -83,7 +83,13 @@ describe('refute', () => {
     expect(await alsoGood(START, 'g2g4', 'e2e4', eng(30, -150))).toBe(false);
     const B = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
     expect(await alsoGood(B, 'g7g5', 'e7e5', eng(-30, 150))).toBe(false); // white POV scores, black mover
-    expect(await alsoGood(START, 'f2f4', 'e2e4', eng(30, -30))).toBe(false);
+    // just over the limit: both are weighed again in one search, and that decides
+    const together = (a: number, b: number) => vi.fn().mockResolvedValue([{ uci: 'e2e4', score: { cp: a } }, { uci: 'f2f4', score: { cp: b } }]);
+    const again = together(30, -40);
+    expect(await alsoGood(START, 'f2f4', 'e2e4', eng(30, -30), undefined, again)).toBe(false);
+    expect(again).toHaveBeenCalledWith(START, ['e2e4', 'f2f4']);
+    expect(await alsoGood(START, 'f2f4', 'e2e4', eng(30, -30), undefined, together(10, 20))).toBe(true);
+    expect(await alsoGood(START, 'f2f4', 'e2e4', eng(30, -30), undefined, vi.fn().mockResolvedValue(undefined))).toBeUndefined();
     expect(await alsoGood(START, 'f2f4', 'e2e4', eng(30, -30), SOUND)).toBe(true); // a repertoire drill: sound, if not the best
     expect(await alsoGood(START, 'g2g4', 'e2e4', eng(30, -150), SOUND)).toBe(false);
   });

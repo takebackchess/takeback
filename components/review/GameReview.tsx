@@ -17,7 +17,7 @@ import { useLines } from './useLines';
 import PositionPanel from './PositionPanel';
 import EnginePanel, { useLiveEngine } from './EnginePanel';
 import { CHIP, MARK } from './classes';
-import { drop as lossOf, grade, moveNotes } from '@/lib/analysis/notes';
+import { drop as lossOf, grade, mateNote, moveNotes } from '@/lib/analysis/notes';
 import ExplorerPanel from '@/components/masters/ExplorerPanel';
 import { Button, ButtonLink } from '@/components/ui';
 import DrillHeader from '@/components/puzzle/DrillHeader';
@@ -298,7 +298,7 @@ export default function GameReview({ game, moves, mistakes, initialPly, self, on
             {ply === 0 && biggest !== undefined && <Button variant="quiet" onClick={() => jump(biggest)}>{t('review.biggest')}</Button>}
             {cur && !bad && g && !(next && held(next.ply)) && (
               <p data-testid="grade">
-                <strong>{t(`grade.${g as 'best' | 'good' | 'imprecise'}`)}</strong>
+                <strong>{t(`grade.${(g !== 'best' && mateNote(cur)) || (g as 'best' | 'good' | 'imprecise')}`)}</strong>
                 {loss >= 1 && figurines(t('review.drop', { drop: loss }))}.
                 {cur.bestUci && cur.bestUci !== cur.uci && g !== 'best' && <T k="review.best" vars={{ move: bestSan(cur.fen, cur.bestUci) }} components={M} />}
               </p>

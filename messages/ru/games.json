@@ -270,6 +270,8 @@
   "grade.best": "Лучший ход",
   "grade.good": "Хороший ход",
   "grade.imprecise": "Неточно",
+  "grade.allows": "Партия уже проиграна, а этот ход допускает мат в один ход",
+  "grade.missed": "Позиция всё ещё выиграна, но был мат в один ход",
   "grade.lower.imprecise": "неточно",
   "review.note": "План:",
   "review.hasNote": "замечание о плане",

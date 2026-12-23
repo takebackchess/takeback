@@ -6,7 +6,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { San } from '@/components/chess/San';
 import { Circled, Corrected, Twice } from '@/components/ui/Pen';
 import { SectionHead } from '@/components/ui/SectionHead';
-import { parseInitialMs, timeControlOf } from '@/lib/analysis/tags';
+import { mainTag, parseInitialMs, timeControlOf } from '@/lib/analysis/tags';
 import { incrementMs, spentMs } from '@/lib/clock';
 import { toSan } from '@/lib/play/game';
 import { trainHref } from '@/lib/puzzles/targets';
@@ -52,7 +52,7 @@ export default function Moments({ onSelect, onShow, opened, ...p }: Props & { on
       <p>{t('review.moments.lead')}</p>
       <ol className="border-t-[1.5px] border-ink">
         {top.map(({ m, san, ms, best }) => {
-          const on = m.ply === p.ply || m.ply === p.ply + 1, move = `${Math.ceil(m.ply / 2)}${m.ply % 2 ? '.' : '...'} ${san ?? ''}`, tag = m.tags[0], href = tag && trainHref(tag);
+          const on = m.ply === p.ply || m.ply === p.ply + 1, move = `${Math.ceil(m.ply / 2)}${m.ply % 2 ? '.' : '...'} ${san ?? ''}`, tag = mainTag(m.tags), href = tag && trainHref(tag);
           return (
             <li key={m.ply} className={`flex items-center gap-x-3 border-b border-rule last:border-b-0 ${on ? 'bg-now text-on-now' : ''}`}>
               <button type="button" aria-current={on ? 'true' : undefined} onClick={() => onSelect(m.ply - 1)}

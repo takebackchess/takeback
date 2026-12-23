@@ -25,12 +25,13 @@ export type Repair = {
 const uciOf = (m: { from: string; to: string; promotion?: string }) => m.from + m.to + (m.promotion ?? '');
 const play = (fen: string, uci: string) => { const c = new Chess(fen); const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }); return { san: m.san, after: c.fen() }; };
 
-/** Where this game's opening needs repair: your move that left your file (`left`), else your first opening error, else
+/** Where this game's opening needs repair: your move that left your file (`left`), else your first mistake in the opening
+ *  (whatever its pattern: a lost pawn on move 6 comes before a plan gone wrong on move 8), else
  *  your answer to the opponent's move that left the file. The right move is your file's wherever a file gives the
  *  position, else the game's stored analysis; a move your file gives is never called wrong. */
 export function findRepair(g: GameRow, moves: MoveRow[], mistakes: Iterable<MistakeRow>, left: LeftFile | undefined, files: FileMoves): Repair | undefined {
   const at = new Map(moves.map((m) => [m.ply, m]));
-  const error = [...mistakes].filter((x) => x.tags.includes('opening_error')).sort((a, b) => a.ply - b.ply)[0];
+  const error = [...mistakes].filter((x) => x.phase === 'opening' || x.tags.includes('opening_error')).sort((a, b) => a.ply - b.ply)[0];
   for (const m of [left?.who === 'you' ? at.get(left.ply) : undefined, error && at.get(error.ply), left?.yours]) {
     if (!m || m.fen.split(' ')[1] !== g.userColor[0]) continue;
     const id = `${g.userColor}:${posKey(m.fen)}`;

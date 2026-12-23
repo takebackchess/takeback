@@ -3,8 +3,8 @@ import { filesToFetch } from './offline';
 
 const bands = (from: number, to: number) => Object.fromEntries(Array.from({ length: (to - from) / 100 + 1 }, (_, i) => [String(from + i * 100), 300]));
 const index = { mix: bands(600, 2400), fork: bands(600, 2400), pin: bands(600, 2400) };
-const mix = [1200, 1300, 1400, 1500, 1600, 1700, 1800].map((b) => `/puzzles/mix/${b}.json`);
-const fork = mix.map((u) => u.replace('mix', 'fork'));
+const mix = [1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800].map((b) => `/puzzles/mix/${b}.json`); // Storm and Race start 500 below
+const fork = mix.slice(2).map((u) => u.replace('mix', 'fork'));
 
 describe('filesToFetch', () => {
   it('takes the mix and each theme for the rating band and three bands either side, minus cached files', () => {

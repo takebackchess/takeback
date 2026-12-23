@@ -12,7 +12,7 @@ describe('rating', () => {
     expect(eloUpdate(1500, 1500, false, 25)).toBe(1490);
   });
   it('defaults and persists', async () => {
-    expect(await getRating()).toEqual({ rating: 1500, n: 0 });
+    expect(await getRating()).toEqual({ rating: 800, n: 0 });
     await saveRating({ rating: 1620, n: 3 });
     expect(await getRating()).toEqual({ rating: 1620, n: 3 });
   });

@@ -47,7 +47,7 @@ export async function loadDue(now = Date.now(), have: Have = {}): Promise<DueCou
 
 /** One item of the review queue; `at` is when it came due. `sure`: your last answer here was wrong and you had said
  *  you were sure (sureWrong): it comes back first. */
-export type DueItem = { id: string; at: number; sure?: true } & (
+export type DueItem = { id: string; at: number; sure?: true; tried?: true /* played before, so `at` is a promise to bring it back */ } & (
   | { kind: 'cards'; mistake: MistakeRow }
   | { kind: 'lines'; line: RepLine }
   | { kind: 'playouts'; playout: Listed }
@@ -104,7 +104,7 @@ async function missedDrills(now: number, asked: Set<string>): Promise<DueItem[]>
     // still in the drill's list (its newest games), and in one drill only: a best move is asked once
     const left = (await LOAD[drill](now)).list.filter((c) => due.has(c.id) && !asked.has(c.id));
     if (drill !== 'threat') left.forEach((c) => asked.add(c.id));
-    if (left.length) out.push({ kind: 'drills', id: drill, at: now, drill, n: left.length });
+    if (left.length) out.push({ kind: 'drills', id: drill, at: now, drill, n: left.length, tried: true });
   }
   return out;
 }
@@ -118,13 +118,13 @@ async function gather(now: number, have: Have = {}): Promise<DueItem[][]> {
   const firm = sureWrong(await db.puzzleAttempts.where('puzzleId').anyOf([...cards.map((c) => c.card.id), ...missed.map((m) => m.puzzle.id)]).toArray());
   const sure = (id: string) => (firm.has(id) ? { sure: true as const } : {});
   return oncePerPosition([
-    cards.map(({ card, mistake }): DueItem => ({ kind: 'cards', id: card.id, at: card.due, mistake, ...sure(card.id) })),
-    rep.due.map((line): DueItem => ({ kind: 'lines', id: line.id, at: rep.cards[line.id]?.due ?? now, line })),
-    playouts.filter((p) => !p.card || p.card.due <= now).map((p): DueItem => ({ kind: 'playouts', id: p.id, at: p.card?.due ?? now, playout: p })),
+    cards.map(({ card, mistake }): DueItem => ({ kind: 'cards', id: card.id, at: card.due, mistake, ...(card.fsrs.reps > 0 && { tried: true as const }), ...sure(card.id) })),
+    rep.due.map((line): DueItem => ({ kind: 'lines', id: line.id, at: rep.cards[line.id]?.due ?? now, line, ...(rep.cards[line.id] && { tried: true as const }) })),
+    playouts.filter((p) => !p.card || p.card.due <= now).map((p): DueItem => ({ kind: 'playouts', id: p.id, at: p.card?.due ?? now, playout: p, ...(p.card && { tried: true as const }) })),
     critical.list.map((c): DueItem => ({ kind: 'critical', id: c.id, at: now, critical: c })),
-    missed.map((m): DueItem => ({ kind: 'missed', id: m.id, at: m.due, missed: m, ...sure(m.puzzle.id) })),
+    missed.map((m): DueItem => ({ kind: 'missed', id: m.id, at: m.due, missed: m, tried: true, ...sure(m.puzzle.id) })),
     drills,
-    SYLLABUS.filter((p) => stateOf(ends[p.id], now) === 'due').map((p): DueItem => ({ kind: 'endgames', id: p.id, at: ends[p.id].due, position: p })),
+    SYLLABUS.filter((p) => stateOf(ends[p.id], now) === 'due').map((p): DueItem => ({ kind: 'endgames', id: p.id, at: ends[p.id].due, position: p, tried: true })),
   ], answered);
 }
 
@@ -142,14 +142,16 @@ export function worth(i: DueItem, targets: readonly Tag[]): number {
   return (i.sure ? 1000 : 0) + (target ? 100 : 0) + cost;
 }
 
-/** The kinds in turn, each with its most worthwhile first: the order when more is due than the day holds. */
+/** The order when more is due than the day holds: what you tried before and is due again, the longest waiting first, so
+ *  nothing waits for ever; then the new ones, the kinds in turn, each with its most worthwhile first. */
 export function dayFirst(lists: DueItem[][], targets: readonly Tag[]): DueItem[] {
-  return lists.flatMap((l) => [...l].sort((a, b) => worth(b, targets) - worth(a, targets)).map((item, i) => ({ item, i })))
-    .sort((a, b) => a.i - b.i).map((x) => x.item);
+  const again = lists.flat().filter((i) => i.tried).sort((a, b) => Number(!!b.sure) - Number(!!a.sure) || a.at - b.at);
+  return [...again, ...lists.flatMap((l) => l.filter((i) => !i.tried).sort((a, b) => worth(b, targets) - worth(a, targets)).map((item, i) => ({ item, i })))
+    .sort((a, b) => a.i - b.i).map((x) => x.item)];
 }
 
 /** Everything due now, as the separate pages list it (the same lists as loadDue counts), mixed into one queue: by due
- *  time, or with more due than the plan's review row holds in a day (REVIEW_MAX), what matters most first. */
+ *  time, or with more due than the plan's review row holds in a day (REVIEW_MAX), the longest waiting first, then what matters most. */
 export async function loadQueue(now = Date.now()): Promise<DueItem[]> {
   const [lists, tour] = await Promise.all([gather(now), loadTournament(now)]);
   const mine = queued(lists, linesApart(tour));

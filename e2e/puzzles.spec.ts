@@ -145,8 +145,19 @@ test("focus: only the board and the move box, through the next puzzle, until Esc
   await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
 });
 
+/** A club player: rated puzzles start at 1500, the fixtures' level, and a miss costs points. */
+async function atClub(page: Page) {
+  await page.goto("/");
+  await page.getByRole("radio", { name: "Club or online" }).click();
+  await expect.poll(() => page.evaluate(() => new Promise((res) => {
+    const open = indexedDB.open("blindspot");
+    open.onsuccess = () => { const get = open.result.transaction("settings").objectStore("settings").get("level"); get.onsuccess = () => { open.result.close(); res(get.result?.value); }; };
+  }))).toBe("club");
+}
+
 test("rated: solve raises the rating, next puzzle, wrong move fails; fits 375 px", async ({ page }) => {
   await servePuzzles(page);
+  await atClub(page);
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/puzzles/rated");
   const status = page.getByTestId("puzzle-status");
@@ -752,6 +763,7 @@ async function slipOnSecondMove(page: Page) {
 
 test("one move back: after a wrong move, try again from that move; the first try stays the result", async ({ page }) => {
   await servePuzzles(page);
+  await atClub(page);
   await page.goto("/puzzles/rated");
   const status = page.getByTestId("puzzle-status");
   const { sans } = await slipOnSecondMove(page);
@@ -768,6 +780,7 @@ test("one move back: after a wrong move, try again from that move; the first try
 
 test("coming back to the page after a miss gives a fresh puzzle, without the last one's result", async ({ page }) => {
   await servePuzzles(page);
+  await atClub(page);
   await page.goto("/puzzles/rated");
   const status = page.getByTestId("puzzle-status");
   await slipOnSecondMove(page);

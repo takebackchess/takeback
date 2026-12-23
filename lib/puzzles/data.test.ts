@@ -36,6 +36,15 @@ describe('puzzle data', () => {
     expect(await pickPuzzle(['fork'], 1500, new Set(['a', 'b', 'c']))).toBeNull();
   });
 
+  it('pickPuzzle takes the nearest band that loads when one does not (offline), and says so when none does', async () => {
+    const index = { shards: { fork: { '1500': 1, '1600': 1 } } };
+    stub({ '/puzzles/index.json': index, '/puzzles/fork/1600.json': [tuple('d', 1600)] });
+    expect((await (await import('./data')).pickPuzzle(['fork'], 1500, new Set()))?.id).toBe('d');
+    vi.resetModules();
+    stub({ '/puzzles/index.json': index });
+    await expect((await import('./data')).pickPuzzle(['fork'], 1500, new Set())).rejects.toThrow();
+  });
+
   it('pickPuzzle prefers lines of minMoves of your moves, else any length in the band', async () => {
     const long: T = ['l', '8/8/8/8/8/8/8/K6k b - - 0 1', 'h1g1 a1a2 g1h1 a2a1', 1500, '', ''];
     stub({

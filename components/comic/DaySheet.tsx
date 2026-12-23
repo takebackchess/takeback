@@ -48,9 +48,10 @@ function Cell({ p, n, origin, onOpen }: { p: DayPanel; n: number; origin?: Origi
 /** The day's page: a panel a position. Solved ones are drawn, missed ones red, the next one yellow, the rest in pencil. */
 export default function DaySheet({ panels, origins, onOpen, children }: { panels: DayPanel[]; origins: Record<string, Origin>; onOpen?: () => void; children: ReactNode }) {
   const t = useT();
+  const cols = panels.length > 6 ? 4 : panels.length > 4 ? 3 : panels.length === 4 ? 2 : panels.length;
   return (
     <div className="c-day">
-      <ol data-testid="day-sheet" aria-label={t('home.session.title')} className="c-box c-sheet" style={{ '--cols': panels.length > 6 ? 4 : panels.length > 4 ? 3 : panels.length === 4 ? 2 : panels.length } as CSSProperties}>
+      <ol data-testid="day-sheet" aria-label={t('home.session.title')} className="c-box c-sheet" data-cols={cols} style={{ '--cols': cols } as CSSProperties}>
         {panels.map((p, i) => <Cell key={p.key} p={p} n={i + 1} origin={origins[p.key]} onOpen={p.state === 'now' ? onOpen : undefined} />)}
       </ol>
       <div className="c-box c-play c-side">{children}</div>

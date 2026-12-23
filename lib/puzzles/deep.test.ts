@@ -92,9 +92,14 @@ describe('gradeDeep', () => {
     expect(r).toMatchObject({ points: 11, main: { points: 7 }, sides: [{ points: 2 }, { points: 2 }], first: 'b2b4' });
     expect(r?.main.stop).toBeUndefined();
     expect(r?.answers).toEqual([{ defence: 'c5a7', answer: 'b4b5' }, { defence: 'c5b6', answer: 'a4a5' }, { defence: 'c5b4', answer: 'c3b4' }]);
-    expect(top).toHaveBeenCalledTimes(7);
-    expect(progress).toHaveBeenNthCalledWith(1, 1, 7);
-    expect(progress).toHaveBeenLastCalledWith(7, 7);
+    expect(top).toHaveBeenCalledTimes(5); // the printed line itself needs no more searches
+    expect(progress).toHaveBeenNthCalledWith(1, 1, 5);
+    expect(progress).toHaveBeenLastCalledWith(5, 5);
+  });
+  it('never marks down the line it prints as the engine\'s own, whatever a later search prefers', async () => {
+    const e = engine(), sour = vi.fn(async (fen: string) => { const l = await e(fen), rest = l?.filter((x) => !['b4b5', 'a4b5', 'c5a7', 'a6b5'].includes(x.uci)); return fen === FEN ? l : rest?.length ? rest : [{ uci: 'h2h3', score: { cp: 0 }, pv: ['h2h3'] }]; });
+    const r = await gradeDeep(EX, ucis(parseMain(FEN, EX.bestLine.slice(0, 5).join(' '))), [], sour);
+    expect(r?.main).toEqual({ points: 7 });
   });
   it('accepts a move within a few win % of the best', async () => {
     const r = await gradeDeep(EX, ucis(parseMain(FEN, '1. b4 Ba7 2. a5')), [], engine());

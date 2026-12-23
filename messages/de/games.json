@@ -270,6 +270,8 @@
   "grade.best": "Bester Zug",
   "grade.good": "Guter Zug",
   "grade.imprecise": "Ungenau",
+  "grade.allows": "Schon verloren, und das erlaubt ein Matt in einem Zug",
+  "grade.missed": "Immer noch gewonnen, aber es gab ein Matt in einem Zug",
   "grade.lower.imprecise": "ungenau",
   "review.note": "Plan:",
   "review.hasNote": "ein Hinweis zum Plan",

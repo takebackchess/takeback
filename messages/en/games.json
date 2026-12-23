@@ -270,6 +270,8 @@
   "grade.best": "Best move",
   "grade.good": "Good move",
   "grade.imprecise": "Imprecise",
+  "grade.allows": "Already lost, and this allows mate in one",
+  "grade.missed": "Still winning, but there was mate in one",
   "grade.lower.imprecise": "imprecise",
   "review.note": "Plan:",
   "review.hasNote": "a note on the plan",

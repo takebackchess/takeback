@@ -43,7 +43,7 @@ row with the games that had one. It is never targeted or trained.
 ## Training
 
 All four train in the positional exercises drill (`/puzzles/positional`): first the errors that missed a positional
-tag, then quiet best moves from your own games, graded by centipawns lost. An attempt records its position's tag
+tag, then quiet best moves from your own games, graded by the win chance lost. An attempt records its position's tag
 (`AttemptRow.tag`) and counts as work for that tag only; untagged positions (and attempts saved before the tag was
 kept) are general practice. Compare (played against best) has no grading by idea and overlaps it.
 

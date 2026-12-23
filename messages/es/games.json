@@ -270,6 +270,8 @@
   "grade.best": "Mejor jugada",
   "grade.good": "Buena jugada",
   "grade.imprecise": "Imprecisa",
+  "grade.allows": "Ya estaba perdida, y esto permite mate en una",
+  "grade.missed": "Sigue ganada, pero había mate en una",
   "grade.lower.imprecise": "imprecisa",
   "review.note": "Plan:",
   "review.hasNote": "una nota sobre el plan",

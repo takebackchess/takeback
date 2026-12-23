@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DueItem } from '@/lib/plan/due';
-import { clock, itemKey, missedMost, paceOf, parseSession, parseWeek, pickSession, points, resumeSession, roundsOf, ruleOf, saveSession, withDay, type Done } from './session';
+import { clock, itemKey, mergeDone, missedMost, owedOf, paceOf, parseSession, parseWeek, pickSession, points, resumeSession, roundsOf, ruleOf, saveSession, triedKey, withDay, type Done } from './session';
 
 const item = (kind: DueItem['kind'], id: string) => ({ kind, id, at: 0 }) as DueItem;
 
@@ -10,6 +10,16 @@ describe('session', () => {
     expect(pickSession(q).map((i) => i.id)).toEqual(['a', 'c', 'e']);
     expect(pickSession(q, 2).map((i) => i.id)).toEqual(['a', 'c']);
     expect(pickSession(q, -1)).toEqual([]);
+  });
+
+  it('keeps what two open tabs played: the stored tries, then this tab\'s own, each once', () => {
+    const d = (key: string, more: Partial<Done> = {}): Done => ({ ms: 1, solved: true, key, ...more });
+    const a = [d('cards:1'), d('cards:2', { solved: false, item: item('cards', '2') })];
+    expect(mergeDone(a, [d('cards:3')]).map(triedKey)).toEqual(['cards:1', 'cards:2', 'cards:3']);
+    expect(mergeDone(a, [d('cards:1', { ms: 9 }), d('cards:2', { retry: true })])).toEqual([...a, d('cards:2', { retry: true })]);
+    expect(mergeDone([], a)).toEqual(a);
+    expect(owedOf(a).map((o) => o.item.id)).toEqual(['2']);
+    expect(owedOf(mergeDone(a, [d('cards:2', { retry: true })]))).toEqual([]);
   });
 
   it('writes think time as a clock', () => {
@@ -84,6 +94,7 @@ describe('missedMost', () => {
     expect(week.map((r) => r.day)).toEqual(['2026-12-11', '2026-12-12']);
     expect(withDay(week, { day: '2026-12-12', rounds: [] })).toHaveLength(2);
     expect(parseWeek('nonsense')).toEqual([]);
+    expect(parseWeek('[{"day":"2026-12-11","rounds":[null]}]')).toEqual([]); // from a damaged backup
     expect(parseWeek(JSON.stringify(week))).toEqual(week);
   });
 });

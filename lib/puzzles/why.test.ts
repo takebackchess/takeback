@@ -32,3 +32,9 @@ it('never calls a pawn that has just promoted your queen', () => {
   expect(whyWrong('r6k/3P4/8/8/8/8/6PP/3R3K w - - 0 1', 'd7d8q', ['a8d8', 'd1d8'])).toBeUndefined();
   expect(whyWrong('r6k/3P4/8/8/8/8/6PP/7K w - - 0 1', 'd7d8q', ['h8h7', 'h2h3', 'a8d8'])).toBeUndefined();
 });
+
+it('a piece taken and not won back is the reason, not the pawn after it', () => {
+  // the knight takes a pawn, the bishop takes the knight; the queen could take back but has to run
+  const fen = '3qk3/8/2n5/3p4/2B5/8/5N2/3QK3 w - - 0 1';
+  expect(whyWrong(fen, 'c4d5', ['d8d5', 'f2d3', 'd5g2'])).toEqual({ k: 'takes', piece: 'b' });
+});

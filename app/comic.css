@@ -86,34 +86,46 @@
 /* ── Panels (components/comic/Panel.tsx) ── */
 .c-box { position: relative; min-width: 0; border: var(--line) solid var(--ink); background: var(--surface); }
 .c-play { border-color: var(--play-line); background: var(--play); }
-.c-panel { position: relative; min-width: 0; min-height: 0; overflow: hidden; border: var(--line) solid var(--ink); background: var(--surface); transform: skewX(-4deg); }
-.c-in { position: absolute; inset: 0 -9%; transform: skewX(4deg); container-type: inline-size; }
-.c-in svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.c-cap { position: absolute; inset-inline-start: 11%; top: 0; z-index: 2; max-width: 66%; padding: 0.35em 0.7em; border: max(2px, calc(var(--line) - 1px)) solid #14110f; border-top: 0; background: #ffd91a; color: #14110f; font-size: clamp(0.8125rem, 5.2cqi, 1.3125rem); font-weight: 600; line-height: 1.2; text-wrap: balance; }
+/* A panel is a shape with four corners: a side is slanted, or straight where its row ends (--l and --r: 1 or 0; --k is half the
+   lean at 4 degrees). The picture is cut halfway under the frame and the frame is drawn over it, so no slant has stairs. */
+.c-panel { position: relative; min-width: 0; min-height: 0; container-type: size; --k: 3.5cqh; }
+.c-panel::before, .c-panel::after, .c-clip { content: ""; position: absolute; inset: 0 calc(var(--k) * -1); --x: calc(var(--k) * var(--l, 1)); --y: calc(var(--k) * var(--r, 1));
+  --a: calc(var(--k) + var(--x)); --b: calc(100% - var(--k) + var(--y)); --c: calc(100% - var(--k) - var(--y)); --d: calc(var(--k) - var(--x)); }
+.c-panel::before, .c-clip { --h: calc(var(--line) / 2);
+  clip-path: polygon(calc(var(--a) + var(--h)) var(--h), calc(var(--b) - var(--h)) var(--h), calc(var(--c) - var(--h)) calc(100% - var(--h)), calc(var(--d) + var(--h)) calc(100% - var(--h))); }
+.c-panel::before { background: var(--surface); }
+.c-panel::after, .c-on::before { z-index: 7; background: var(--ink); pointer-events: none; --o: 0px; --i: var(--line);
+  clip-path: polygon(evenodd, calc(var(--a) + var(--o)) var(--o), calc(var(--b) - var(--o)) var(--o), calc(var(--c) - var(--o)) calc(100% - var(--o)), calc(var(--d) + var(--o)) calc(100% - var(--o)), calc(var(--a) + var(--o)) var(--o),
+    calc(var(--a) + var(--i)) var(--i), calc(var(--b) - var(--i)) var(--i), calc(var(--c) - var(--i)) calc(100% - var(--i)), calc(var(--d) + var(--i)) calc(100% - var(--i)), calc(var(--a) + var(--i)) var(--i)); }
+.c-in { position: absolute; inset: 0; container-type: inline-size; }
+.c-in > [aria-hidden] > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* it starts behind the frame, so its edge is the frame's */
+.c-cap { position: absolute; inset-inline-start: 0; top: 0; z-index: 2; max-width: 80%; padding: calc(0.35em + var(--line)) 0.7em 0.35em calc(var(--k) * (1 + var(--l, 1)) + var(--line) + 0.5em); border: max(2px, calc(var(--line) - 1px)) solid #14110f; border-top: 0; background: #ffd91a; color: #14110f; font-size: clamp(0.8125rem, 5.2cqi, 1.3125rem); font-weight: 600; line-height: 1.2; text-wrap: balance; }
 .c-say { position: absolute; z-index: 3; min-width: min-content; max-width: 64%; padding: 0.45em 0.8em; border: max(2px, calc(var(--line) - 1px)) solid #14110f; border-radius: 1.6em; background: var(--bubble); color: var(--on-bubble); font-size: clamp(0.8125rem, 6.2cqi, 1.5625rem); font-weight: 800; line-height: 1.14; text-wrap: balance; }
 .c-say:not([style]) { visibility: hidden; } /* until it is put beside its piece */
-.c-say::before, .c-say::after { content: ""; position: absolute; left: var(--tx, 50%); width: 26px; height: 30px; clip-path: polygon(0 0, 100% 0, 20% 100%); }
-.c-say::before { top: calc(100% - 1px); background: #14110f; }
-.c-say::after { top: calc(100% - 6px); background: var(--bubble); transform: scale(0.72); }
-.c-say[data-under]::before { top: auto; bottom: calc(100% - 1px); transform: scaleY(-1); }
-.c-say[data-under]::after { top: auto; bottom: calc(100% - 6px); transform: scale(0.72, -0.72); }
-.c-bang { position: absolute; right: 11%; top: 3%; z-index: 4; font-family: var(--display-stack); font-size: clamp(1.75rem, 19cqi, 6rem); line-height: 1; color: #ffd91a; -webkit-text-stroke: 0.09em #14110f; paint-order: stroke fill; transform: rotate(-9deg); }
+/* the tail (Tail.tsx) is one outlined shape: its filling reaches 1px into the bubble and wipes the outline away, its sides start at the outline's inner edge */
+.c-tail { position: absolute; top: calc(100% - 1px); left: var(--tx, 50%); width: 32px; height: 32px; overflow: hidden; pointer-events: none; }
+.c-tail path { fill: var(--bubble); }
+.c-tail path + path { fill: none; stroke: #14110f; stroke-width: max(2px, calc(var(--line) - 1px)); stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.c-say[data-under] .c-tail { top: auto; bottom: calc(100% - 1px); transform: scaleY(-1); }
+.c-bang { position: absolute; right: calc(var(--k) + 4%); top: 3%; z-index: 4; font-family: var(--display-stack); font-size: clamp(1.75rem, 19cqi, 6rem); line-height: 1; color: #ffd91a; -webkit-text-stroke: 0.09em #14110f; paint-order: stroke fill; transform: rotate(-9deg); }
 /* inked in, and torn off */
 .c-new .c-in { animation: c-ink 550ms var(--ease-out) both; }
 .c-new .c-bang { animation: c-pop 300ms var(--ease-out) 300ms both; }
 .c-wait .c-in { visibility: hidden; }
 @keyframes c-ink { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes c-pop { from { opacity: 0; transform: rotate(-24deg) scale(2.2); } }
-.c-half { position: absolute; inset: 0; z-index: 6; overflow: hidden; background: var(--surface); pointer-events: none; }
-.c-half:first-of-type { clip-path: polygon(0 0, 56% 0, 47% 22%, 58% 41%, 44% 63%, 55% 82%, 48% 100%, 0 100%); animation: c-left 750ms ease-in both; }
-.c-half:last-of-type { clip-path: polygon(56% 0, 100% 0, 100% 100%, 48% 100%, 55% 82%, 44% 63%, 58% 41%, 47% 22%); animation: c-right 750ms ease-in both; }
+.c-half { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.c-half:not(:last-child) { clip-path: polygon(-20% 0, 56% 0, 47% 22%, 58% 41%, 44% 63%, 55% 82%, 48% 100%, -20% 100%); animation: c-left 750ms ease-in both; }
+.c-half:last-child { clip-path: polygon(56% 0, 120% 0, 120% 100%, 48% 100%, 55% 82%, 44% 63%, 58% 41%, 47% 22%); animation: c-right 750ms ease-in both; }
 @keyframes c-left { to { transform: translate(-40%, 125%) rotate(-24deg); } }
 @keyframes c-right { to { transform: translate(45%, 125%) rotate(20deg); } }
 /* not drawn yet: pencil. The one you are on: the yellow frame. */
 .c-pencil .c-in svg { filter: grayscale(1) contrast(0.55) brightness(1.42); }
 :root[data-theme="dark"] .c-pencil .c-in svg { filter: grayscale(1) contrast(0.6) brightness(0.62); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .c-pencil .c-in svg { filter: grayscale(1) contrast(0.6) brightness(0.62); } }
-.c-on { z-index: 2; outline: calc(var(--line) * 1.8) solid var(--now); outline-offset: -1px; }
+.c-on { z-index: 2; }
+.c-on::before { inset: 0 calc(var(--k) * -1); background: var(--now); --o: calc(var(--line) * -1.8); --i: 1px; }
 
 /* ── The stage: title and strip left, the last panel, yours, right (the front page, a sent comic) ── */
 /* pages you have left stay in the document, hidden: only the one on show counts */
@@ -124,8 +136,12 @@
 .c-title { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: clamp(0.625rem, 1.7svh, 1.25rem); padding: clamp(1rem, 2.6svh, 2.25rem) clamp(1rem, 2.4vw, 2.75rem); }
 .c-title h1 { font-size: clamp(1.625rem, 10.2vw, 5rem); text-wrap: balance; }
 .c-title p { max-width: 44em; font-size: clamp(1rem, 1.2vw, 1.375rem); line-height: 1.4; }
-.c-strip { display: grid; gap: 0.875rem; min-height: 0; padding: 0 0.875rem; grid-template: 48vw 62vw / 1fr 1fr; }
+/* a panel's box is wider than its frame by the lean, also where the side is straight: that must not make the page scroll */
+.c-strip { display: grid; gap: 0.875rem; min-height: 0; grid-template: 48vw 62vw / 1fr 1fr; overflow-x: clip; }
 .c-strip > :nth-child(3) { grid-column: 1 / -1; }
+/* a row of panels ends straight, like the page it is drawn on */
+.c-strip > :first-child, .c-strip:not([data-n="2"]) > :last-child { --l: 0; }
+.c-strip > :nth-child(2), .c-strip > :last-child { --r: 0; }
 .c-strip[data-n="2"] { grid-template: 56vw / 1fr 1fr; }
 @media (max-width: 53.99rem) { .c-strip:not([data-n="2"]) > :last-child .c-say { max-width: 56%; font-size: clamp(0.8125rem, 4.6cqi, 1.5rem); } .c-strip:not([data-n="2"]) > :last-child .c-bang { font-size: clamp(1.75rem, 14cqi, 6rem); } }
 .c-strip[data-n="1"] { grid-template: 56vw / 1fr; }
@@ -139,12 +155,13 @@
 @media (min-width: 54rem) {
   .c-stage { grid-template: auto minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr); height: calc(100svh - 3.75rem); min-height: 38rem; max-height: 80rem; }
   .c-stage > .c-play { grid-area: 1 / 2 / 3 / 3; justify-content: center; }
-  .c-strip { padding: 0 1.5rem; }
   .c-title h1 { font-size: clamp(2.125rem, min(5.3vw, 9.4svh), 7rem); }
   .c-strip, .c-strip[data-n="1"], .c-strip[data-n="2"] { grid-template: minmax(0, 1fr) / 1fr 0.86fr 1.14fr; }
   .c-strip[data-n="2"] { grid-template-columns: 1fr 1fr; }
   .c-strip[data-n="1"] { grid-template-columns: 1fr; }
   .c-strip > :nth-child(3) { grid-column: auto; }
+  .c-strip:not([data-n="1"]) > :last-child { --l: 1; }
+  .c-strip > :nth-child(2):not(:last-child) { --r: 1; }
   .c-board { width: round(down, min(100%, 100svh - 19.5rem, 54rem), 8px); }
 }
 @media (min-width: 54rem) and (max-height: 56rem) {
@@ -158,18 +175,24 @@
 
 /* ── The day's page: a panel a position ── */
 .c-day { display: grid; gap: 1.125rem; }
-.c-sheet { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 40vw; gap: 0.75rem; padding: 0.75rem 1.125rem; }
+.c-sheet { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 40vw; gap: 0.75rem; padding: 0.75rem; }
+.c-sheet > :last-child { --r: 0; }
+@media (max-width: 53.99rem) { .c-sheet > :nth-child(odd) { --l: 0; } .c-sheet > :nth-child(even) { --r: 0; } }
+@media (min-width: 54rem) {
+  .c-sheet[data-cols="1"] > *, .c-sheet[data-cols="2"] > :nth-child(odd), .c-sheet[data-cols="3"] > :nth-child(3n + 1), .c-sheet[data-cols="4"] > :nth-child(4n + 1) { --l: 0; }
+  .c-sheet[data-cols="2"] > :nth-child(even), .c-sheet[data-cols="3"] > :nth-child(3n), .c-sheet[data-cols="4"] > :nth-child(4n) { --r: 0; }
+}
 .c-sheet button.c-panel { width: 100%; height: 100%; padding: 0; cursor: pointer; text-align: start; }
 .c-side { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1.125rem; padding: clamp(1.125rem, 2.4vw, 2.5rem); }
 .c-side h1 { font-size: clamp(2rem, 3.4vw, 4.25rem); text-wrap: balance; }
 @media (max-width: 53.99rem) { .c-side { order: -1; } }
 @media (min-width: 54rem) {
   .c-day { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); min-height: min(calc(100svh - 7rem), 62rem); }
-  .c-sheet { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-auto-rows: minmax(11.875rem, 1fr); gap: 0.875rem; padding: 1rem 1.625rem; }
+  .c-sheet { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-auto-rows: minmax(11.875rem, 1fr); gap: 0.875rem; padding: 1rem; }
 }
 
 /* ── A puzzle's result: its last panel, drawn ── */
-.c-result { height: clamp(11rem, 34svh, 22rem); margin-inline: 0.75rem; }
+.c-result { height: clamp(11rem, 34svh, 22rem); --l: 0; --r: 0; }
 /* a wide column: the panel stands beside the verdict, so the way on stays on the screen */
 .c-over { container-type: inline-size; }
 @container (min-width: 36rem) {
@@ -208,9 +231,8 @@
   [data-look="comic"] .sheet > * > tr > :last-child { padding-inline-end: 0.5rem; }
 }
 /* a bubble beside its piece: the tail points back at it */
-.c-say[data-beside] { max-width: 50%; }
-.c-say[data-beside]::before, .c-say[data-beside]::after { left: auto; right: calc(100% - 2px); top: calc(50% - 8px); width: 22px; height: 18px; clip-path: polygon(100% 0, 100% 100%, 0 65%); }
-.c-say[data-beside]::after { right: calc(100% - 7px); transform: scale(0.76); }
+.c-say[data-beside] { max-width: 50%; border-radius: 0.8em; } /* less round: the tail needs a straight side */
+:is(.c-say[data-beside], .c-otto) > .c-tail { top: calc(50% - 1px); left: -14px; transform-origin: 14px 1px; transform: rotate(90deg) scale(0.8); }
 /* a drill with nothing in it yet */
 .c-blank { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem 2.25rem; padding: clamp(1rem, 1.8vw, 2rem); background: var(--surface); }
 .c-blank > .c-panel { flex: none; width: min(100%, 17rem); height: 13rem; margin-inline: 0.5rem; }
@@ -225,9 +247,7 @@
 /* a drill's title: a slim card, so the board keeps its height */
 [data-look="comic"] .head-compact { padding: 0.125rem 0.875rem; border: var(--line) solid var(--ink); background: var(--surface); }
 /* Otto speaks as the pieces do: a bubble, its tail towards him */
-.c-otto { position: relative; padding: 0.75rem 1.25rem; border: max(2px, calc(var(--line) - 1px)) solid #14110f; border-radius: 1.6em; background: var(--bubble); color: var(--on-bubble); --ink: #14110f; --ink-soft: #3a4650; }
-.c-otto::before, .c-otto::after { content: ""; position: absolute; inset-inline-start: -22px; top: calc(50% - 2px); width: 24px; height: 18px; background: #14110f; clip-path: polygon(100% 0, 100% 100%, 0 70%); }
-.c-otto::after { inset-inline-start: -14px; background: var(--bubble); transform: scale(0.78); }
+.c-otto { position: relative; padding: 0.75rem 1.25rem; border: max(2px, calc(var(--line) - 1px)) solid #14110f; border-radius: 1.2em; background: var(--bubble); color: var(--on-bubble); --ink: #14110f; --ink-soft: #3a4650; }
 [data-look="comic"] :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--ink); }
 [data-look="comic"] main .head-compact h1.text-section { font-size: clamp(1.25rem, 1.5vw, 1.5rem); }
 @media (min-width: 40rem) { .head-compact > p { flex-basis: 24rem; } } /* a long lead takes its own line before it squeezes */

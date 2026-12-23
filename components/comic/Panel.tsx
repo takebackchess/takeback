@@ -3,6 +3,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { San } from '@/components/chess/San';
 import { useT } from '@/components/i18n/I18nProvider';
+import { Tail } from './Tail';
 import { usePrefs } from '@/components/prefs/PrefsProvider';
 import { sceneSvg, spotOf, type Tone } from '@/lib/comic/scene';
 import type { Panel } from '@/lib/comic/story';
@@ -19,18 +20,19 @@ export function PanelArt({ p, cap }: { p: Panel; cap?: string }) {
     if (!b || !p.say) return;
     const { who, under, beside } = p.say, [sx, sy] = spotOf(p, who);
     const place = () => {
-      const w = el.clientWidth, h = el.clientHeight, side = Math.max(w, h), sq = side / p.span;
+      const w = el.clientWidth, h = el.clientHeight, side = Math.max(w, h), sq = side / p.span, edge = h * 0.056 + 8; // clear of a slanted side
       if (!w) return;
       const x = w / 2 + (sx - 0.5) * side, y = h / 2 + (sy - 0.5) * side, bw = b.offsetWidth, bh = b.offsetHeight;
-      const left = Math.min(Math.max(x - bw / 2, w * 0.115), w * 0.885 - bw), min = top.current ? top.current.offsetHeight + 10 : 12;
+      const left = Math.round(Math.min(Math.max(x - bw / 2, edge), w - edge - bw)), min = top.current ? top.current.offsetHeight + 10 : 12;
       if (beside) {
-        b.style.left = `${Math.min(x + sq * 0.42 + 16, w * 0.93 - bw)}px`;
+        b.style.left = `${Math.min(x + sq * 0.42 + 16, w - edge - bw)}px`;
         b.style.top = `${Math.min(Math.max(y - bh * 0.6, 12), h - bh - 12)}px`;
         return;
       }
       b.style.left = `${left}px`;
       b.style.top = `${Math.min(Math.max(under ? y + sq * 0.46 + 22 : y - sq * 0.5 - bh - 20, min), h - bh - 12)}px`;
-      b.style.setProperty('--tx', `${Math.min(Math.max(x - left - 13, 18), bw - 48)}px`);
+      const round = Math.min(parseFloat(getComputedStyle(b).borderTopLeftRadius), bh / 2); // the tail stands on the straight part
+      b.style.setProperty('--tx', `${Math.max(Math.min(x - left - 10, bw - round - 28), round - 4)}px`);
     };
     place();
     const o = new ResizeObserver(place);
@@ -38,12 +40,12 @@ export function PanelArt({ p, cap }: { p: Panel; cap?: string }) {
     return () => o.disconnect();
   }, [p]);
   return (
-    <div ref={box} className="c-in">
+    <div className="c-clip"><div ref={box} className="c-in">
       <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: sceneSvg(p, id, shade) }} />
       {(cap || p.cap) && <div ref={top} className="c-cap"><San>{cap ?? t(p.cap!.key, p.cap!.vars)}</San></div>}
-      {p.say && <div ref={bubble} className="c-say" data-under={p.say.under || undefined} data-beside={p.say.beside || undefined}>{t(p.say.key, p.say.vars)}</div>}
+      {p.say && <div ref={bubble} className="c-say" data-under={p.say.under || undefined} data-beside={p.say.beside || undefined}>{t(p.say.key, p.say.vars)}<Tail /></div>}
       {p.bang && <div aria-hidden="true" className="c-bang">{t(`comic.bang.${p.bang}`)}</div>}
-    </div>
+    </div></div>
   );
 }
 

@@ -66,6 +66,23 @@ test("puzzles kept for offline use play offline, and can be removed", async ({ p
   await expect(offline.getByRole("status")).toHaveText("No puzzles saved for offline use.");
 });
 
+// A run starts 500 below your rating, so those files are kept too.
+test("Storm and Race start offline from kept puzzles, for a club player", async ({ page, context }) => {
+  await page.goto("/");
+  await controlled(page);
+  await page.getByRole("radio", { name: "Club or online" }).click();
+  await page.goto("/puzzles");
+  await page.getByRole("button", { name: "Keep puzzles for offline use" }).click();
+  await expect(page.getByRole("region", { name: "Offline" }).getByRole("status")).toHaveText(/Saved 9 of 9 files/);
+  await context.setOffline(true);
+  for (const run of ["storm", "race"]) {
+    await page.goto(`/puzzles/${run}`);
+    await page.getByRole("button", { name: "Start" }).click();
+    await expect(page.locator("[data-puzzle-id]")).toBeVisible();
+  }
+  await context.setOffline(false);
+});
+
 // /memory loads its board with next/dynamic: those chunks are named only by other chunks, never by the page.
 test("a memory run starts offline from a page visited online, board and all", async ({ page, context }) => {
   await page.goto("/memory");

@@ -1,5 +1,6 @@
 import { CACHES, db, dropTombs, keepDeletesHere, rowKey } from '@/lib/db';
 import { queue } from '@/lib/analysis/queue';
+import { RULE_KEY, SESSION_KEY, WEEK_KEY } from '@/lib/session';
 
 // About 10,000 analysed games (some 37 KB each); browsers can't hold much more than 500 MB in one piece of text.
 export const MAX_BACKUP_BYTES = 400 * 1024 * 1024;
@@ -39,7 +40,11 @@ export async function keepStorage(): Promise<boolean | null> {
 // Pure caches rebuild on their own: left out of backups, and a restore leaves them as they are.
 export const backupTables = () => db.tables.filter((t) => !CACHES.has(t.name));
 
-export type Backup = { app: 'blindspot'; version: number; exportedAt: string; tables: Record<string, Record<string, unknown>[]> };
+/** What the day's session keeps in the browser, outside the database. */
+const KEPT = [SESSION_KEY, WEEK_KEY, RULE_KEY];
+
+/** `kept`: the session's own entries (KEPT), as stored; files from before it was added have none. */
+export type Backup = { app: 'blindspot'; version: number; exportedAt: string; tables: Record<string, Record<string, unknown>[]>; kept?: Record<string, string> };
 export type BackupProblem = 'size' | 'json' | 'app' | 'version' | 'shape';
 
 export class BackupError extends Error {
@@ -67,7 +72,11 @@ export async function exportBackup(): Promise<Backup> {
       tables[t.name] = t.name === 'settings' ? rows.filter((r) => !isSecret(r) && !isCache(r)) : rows;
     }
   });
-  return { app: 'blindspot', version: db.verno, exportedAt: new Date().toISOString(), tables };
+  const kept: Record<string, string> = {};
+  try {
+    for (const k of KEPT) { const v = localStorage.getItem(k); if (v !== null) kept[k] = v; }
+  } catch { /* storage blocked: there is no session to save */ }
+  return { app: 'blindspot', version: db.verno, exportedAt: new Date().toISOString(), tables, kept };
 }
 
 /** Validates a backup file's text without trusting it: size first, then JSON, then the exact shape. */
@@ -96,6 +105,7 @@ export function parseBackup(text: string): Backup {
     const rows = tables[n];
     if (!Array.isArray(rows) || !rows.every(isPlain)) throw new BackupError('shape');
   }
+  if (data.kept !== undefined && (!isPlain(data.kept) || !Object.values(data.kept).every((v) => typeof v === 'string'))) throw new BackupError('shape');
   return data as Backup;
 }
 
@@ -108,6 +118,9 @@ export async function restoreBackup(b: Backup, q: Pick<typeof queue, 'pause' | '
   q.pause();
   try {
     await replaceAll(b);
+    if (b.kept) try { // a file without them says nothing about them
+      for (const k of KEPT) if (Object.hasOwn(b.kept, k)) localStorage.setItem(k, b.kept[k]); else localStorage.removeItem(k);
+    } catch { /* storage blocked or full: the games are back all the same */ }
   } finally {
     if (!wasPaused) q.resume();
   }

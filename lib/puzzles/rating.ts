@@ -18,7 +18,8 @@ const SEED: Record<Level, number> = { new: 800, club: 1500, strong: 2000 };
 export async function getRating(): Promise<PuzzleRating> {
   const row = await db.settings.get('puzzleRating');
   if (row) return row.value as PuzzleRating; // any stored rating (i.e. attempts) wins over the level seed
-  return { rating: SEED[await getLevel()], n: 0 };
+  // nobody has said how strong they are: start easy, a stronger player climbs in a few puzzles
+  return { rating: SEED[(await db.settings.get('level')) ? await getLevel() : 'new'], n: 0 };
 }
 
 export const saveRating = (v: PuzzleRating) => db.settings.put({ key: 'puzzleRating', value: v }).then(() => undefined);

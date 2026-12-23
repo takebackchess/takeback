@@ -12,7 +12,7 @@ import { Button, ButtonLink, PageHeader } from '@/components/ui';
 import { useReturning } from './ReturningFlag';
 import { ROW_CELLS, Sheet } from '@/components/ui/Sheet';
 import { Circled, Corrected, Twice } from '@/components/ui/Pen';
-import { TAGS, type Tag } from '@/lib/analysis/tags';
+import { TAGS, mainTag, type Tag } from '@/lib/analysis/tags';
 import { db } from '@/lib/db';
 import { listGames } from '@/lib/games';
 import { displayName } from '@/lib/names';
@@ -25,7 +25,7 @@ import { trainHref } from '@/lib/puzzles/targets';
 import type { Rate } from '@/lib/rates';
 import { loadTrainingForm } from '@/lib/skillRecord';
 import { tagsOf } from '@/lib/skills';
-import { OVERLOOKED, RULE_KEY, RUSHED_MS, SESSION_KEY, SESSION_SIZE, clock, itemKey, missedMost, paceOf, parseSession, resumeSession, ruleOf, saveSession, type Done, type Overlooked, type Saved } from '@/lib/session';
+import { OVERLOOKED, RULE_KEY, RUSHED_MS, SESSION_KEY, SESSION_SIZE, clock, itemKey, mergeDone, missedMost, owedOf, paceOf, parseSession, resumeSession, ruleOf, saveSession, triedKey, type Done, type Overlooked, type Saved } from '@/lib/session';
 import { WEEK_KEY, dayKey, parseWeek, points, roundsOf, scoreOf, withDay, type DayRow, type Round } from '@/lib/session';
 import { toSan } from '@/lib/play/game';
 
@@ -49,6 +49,9 @@ const loadForm = () => db.puzzleAttempts.toArray().then(loadTrainingForm);
 // a phone sets it smaller, so the clock and the move box come up nearer the first screen
 const HEAD = 'text-headline font-bold text-balance max-sm:text-[2.25rem] max-sm:leading-[2.25rem] lg:text-[4rem] lg:leading-[0.95] xl:text-display lg:[@media(max-height:46rem)]:text-[3rem]';
 
+const storedDone = (today: number) => { try { return parseSession(localStorage.getItem(SESSION_KEY), today).done; } catch { return []; } };
+const weekWith = (done: Done[], today: number) => JSON.stringify(withDay(parseWeek(localStorage.getItem(WEEK_KEY)), { day: dayKey(today), rounds: roundsOf(done) }));
+
 export default function Session() {
   const t = useT();
   const locale = useLocale();
@@ -57,8 +60,8 @@ export default function Session() {
   const [more, setMore] = useState(0); // due beyond this session, hand-offs included
   const [failed, setFailed] = useState(false);
   const [saveError, setSaveError] = useState('');
-  // the head's first try, which is its result, and where it sits in `done`
-  const [judged, setJudged] = useState<{ key: string; solved: boolean; at: number } | null>(null);
+  // the head's first try, which is its result
+  const [judged, setJudged] = useState<{ key: string; solved: boolean } | null>(null);
   const [about, setAbout] = useState<About>();
   const [focus, setFocus] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -151,18 +154,40 @@ export default function Session() {
   useEffect(() => {
     if (!over || !done.length) return;
     try {
-      localStorage.setItem(SESSION_KEY, saveSession({ done, ended: true }, today));
+      localStorage.setItem(SESSION_KEY, saveSession({ done: mergeDone(storedDone(today), done), ended: true }, today));
       if (rule) localStorage.setItem(RULE_KEY, rule);
-      localStorage.setItem(WEEK_KEY, JSON.stringify(withDay(parseWeek(localStorage.getItem(WEEK_KEY)), { day: dayKey(today), rounds: roundsOf(done) })));
+      localStorage.setItem(WEEK_KEY, weekWith(done, today));
     } catch { /* shown this visit only */ }
   }, [over, done, rule, today]);
+
+  // another tab plays the same day: what it finished counts here and leaves this queue, but never the board in use
+  useEffect(() => {
+    const heard = (e: StorageEvent) => {
+      if (e.key !== SESSION_KEY || !e.newValue || !today) return;
+      const theirs = parseSession(e.newValue, today).done;
+      if (!theirs.length) return;
+      const tried = new Set(theirs.map(triedKey));
+      setDone((d) => mergeDone(theirs, d));
+      setQueue((q) => {
+        if (!q) return q;
+        const left = q.filter((x, i) => (open && !i) || !tried.has(keyOf(x))), here = new Set(left.map(keyOf));
+        return [...left, ...owedOf(theirs).filter((o) => !here.has(keyOf(o)))];
+      });
+    };
+    window.addEventListener('storage', heard);
+    return () => window.removeEventListener('storage', heard);
+  }, [today, open]);
 
   if (failed) return <p className="text-ink-soft">{t('home.loadFailed')}</p>;
   if (!queue || !returning) return <div aria-hidden="true" className="min-h-64" />;
 
-  const store = (next: Done[]) => {
+  const store = (change: (done: Done[]) => Done[]) => {
+    const next = change(mergeDone(storedDone(today), done));
     setDone(next);
-    try { localStorage.setItem(SESSION_KEY, saveSession({ done: next }, today)); } catch { /* kept for this visit only */ }
+    try {
+      localStorage.setItem(SESSION_KEY, saveSession({ done: next }, today));
+      localStorage.setItem(WEEK_KEY, weekWith(next, today)); // a session left halfway still counts for the week
+    } catch { /* kept for this visit only */ }
   };
   const fail = (e: unknown) => setSaveError(t('puzzles.saveFailed', { error: (e as Error).message }));
   function onDone(r: Result) {
@@ -177,16 +202,16 @@ export default function Session() {
       void saving.current.then(loadForm).then(setForm, () => {}); // the line beside the result counts this try, not a stale read
     }
     const gameMs = about && about.key === headKey ? about.gameMs : undefined;
-    const tag = it.kind === 'cards' ? it.mistake.tags[0] : it.kind === 'missed' ? tagsOf(it.missed.puzzle.themes)[0] : undefined;
-    setJudged({ key: headKey!, solved: r.solved, at: done.length });
-    store([...done, { ms: r.timeMs, solved: r.solved, key: itemKey(it), ...(gameMs !== undefined && { gameMs }), ...(tag && { tag }), ...(r.art && { art: r.art }), ...(head.retry ? { retry: true as const } : !r.solved && { item: it }) }]);
+    const tag = it.kind === 'cards' ? mainTag(it.mistake.tags) : it.kind === 'missed' ? tagsOf(it.missed.puzzle.themes)[0] : undefined;
+    setJudged({ key: headKey!, solved: r.solved });
+    store((d) => mergeDone(d, [{ ms: r.timeMs, solved: r.solved, key: itemKey(it), ...(gameMs !== undefined && { gameMs }), ...(tag && { tag }), ...(r.art && { art: r.art }), ...(head.retry ? { retry: true as const } : !r.solved && { item: it }) }]));
     setElapsed(r.timeMs);
     setFocus(false);
   }
   const onJudged = (id: string, j: { bestListed: boolean; missedKinds: string[] }) => void saving.current.then(() => addJudging(id, j)).catch(() => {});
   const next = () => { setQueue((q) => q && q.slice(1)); setJudged(null); setSaveError(''); setElapsed(0); };
   const close = () => { setOpen(false); setElapsed(0); setFocus(false); };
-  const why = (w: Overlooked) => { if (judged) store(done.map((d, i) => (i === judged.at ? { ...d, why: w } : d))); };
+  const why = (w: Overlooked) => { if (judged) store((all) => all.map((d) => (triedKey(d) === judged.key ? { ...d, why: w } : d))); };
 
   const rounds = roundsOf(done);
   // the session's row over the board: what it is, the rounds, the score so far
@@ -309,7 +334,7 @@ export default function Session() {
     return (
       <section aria-labelledby="session-h" className="space-y-8">
         <DaySheet panels={panels} origins={origins} onOpen={() => setOpen(true)}>
-          <h1 id="session-h">{drawnCount ? t('comic.day.title', { done: drawnCount, total: panels.length }) : t(done.length ? 'comic.day.none' : 'comic.day.start')}</h1>
+          <h1 id="session-h">{drawnCount ? t('comic.day.title', { done: drawnCount, total: panels.length }) : done.length ? t('comic.day.none') : t('comic.day.start', { count: panels.length })}</h1>
           <p>{t('comic.day.lead')}</p>
           <Button variant="primary" onClick={() => setOpen(true)}>{t(head.retry ? 'comic.day.again' : 'comic.day.draw', { n })}</Button>
           {rushed > 0 && <p>{t('comic.day.fast', { n: rushed })}</p>}
@@ -333,10 +358,10 @@ export default function Session() {
   const total = first.length + queue.filter((e) => !e.retry).length - (settled ? 1 : 0);
   const count = head.retry ? t('home.session.again') : t('home.session.count', { n: Math.min(total, first.length + (judged ? 0 : 1)), total });
   // the yellow cell: the round on the board; a miss that came back lights its own round again
-  const current = head.retry ? first.findIndex((d) => d.key === itemKey(head.item)) : first.length - (judged ? 1 : 0);
+  const at = first.findIndex((d) => d.key === itemKey(head.item)), current = at < 0 ? first.length : at;
   const a = about?.key === headKey ? about : undefined;
   const pace = paceOf(a?.gameMs);
-  const result = judged ? done[judged.at] : undefined;
+  const result = judged ? done.find((d) => triedKey(d) === judged.key) : undefined;
   const tag = tagOf(result?.tag);
 
   let lead: ReactNode;

@@ -49,11 +49,20 @@ async function winAfter(fen: string, uci: string, factory: () => RefuteEngine): 
  *  it, a pawn for nothing costs more. */
 export const SOUND = 6;
 
-/** Whether `played` loses under `within` win% against `best`; undefined when the engine cannot say. */
-export async function alsoGood(fen: string, played: string, best: string, factory: () => RefuteEngine = defaultFactory, within = IMPRECISE): Promise<boolean | undefined> {
+const PLAIN = 15; // win % lost: no deeper look will save the move
+
+/** Whether `played` loses under `within` win% against `best`; undefined when the engine cannot say. Two quick searches,
+ *  coloured by what the engine looked at before, may put an equal move just over the limit: so before a no, both moves
+ *  are weighed again in one deeper search. */
+export async function alsoGood(fen: string, played: string, best: string, factory: () => RefuteEngine = defaultFactory, within = IMPRECISE,
+  together: (fen: string, moves: string[]) => Promise<Line[] | undefined> = gradeLines): Promise<boolean | undefined> {
   const b = await winAfter(fen, best, factory);
   const p = b === undefined ? undefined : await winAfter(fen, played, factory);
-  return b === undefined || p === undefined ? undefined : b - p < within;
+  if (b === undefined || p === undefined) return undefined;
+  if (b - p < within || b - p >= PLAIN) return b - p < within;
+  const lines = await together(fen, [best, played]), mover = new Chess(fen).turn();
+  const [x, y] = [best, played].map((u) => lines?.find((l) => l.uci === u)?.score);
+  return x && y ? moverWinPct(x, mover) - moverWinPct(y, mover) < within : undefined;
 }
 
 /** Whether `played` is sound against the engine's best move of `fen`, or against `file` (the player's own move there, which

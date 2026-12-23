@@ -2,6 +2,7 @@
   "meta.title": "Takeback",
   "meta.description": "Local-first chess training",
   "db.updated": "Takeback was updated in another tab. Reload to continue.",
+  "db.wiped": "Your data was deleted in another tab.",
   "db.reload": "Reload",
   "notice.signin": "Sync has stopped: your sign-in ended (it lasts 90 days). <link>Sign in again</link>",
   "notice.size": "Sync is full: your data is over the sync limit, so this device has stopped syncing. <link>Download a backup</link>",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
-import { grade, moveNotes } from './notes';
+import { grade, mateNote, moveNotes } from './notes';
 import type { MoveRow } from '@/lib/types';
 
 /** Replays SAN moves into rows; `loss` gives each move's win-chance drop, `cls` its stored class. */
@@ -42,4 +42,14 @@ describe('plan notes', () => {
     expect(last(['e4', 'e5', 'Qh5'], 5, 'best')).toEqual([]);
     expect(last(['e4', 'e5', 'Qh5'], 1)).toEqual([]);
   });
+});
+
+it('a move that allows or misses a mate in one is no good move', () => {
+  const row = (fen: string, uci: string) => ({ fen, uci }) as MoveRow;
+  const scholar = 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3';
+  expect(mateNote(row(scholar, 'a7a6'))).toBe('allows');
+  expect(mateNote(row(scholar, 'g7g6'))).toBeUndefined();
+  const open = scholar.replace(' b ', ' w ');
+  expect(mateNote(row(open, 'b1c3'))).toBe('missed');
+  expect(mateNote(row(open, 'h5f7'))).toBeUndefined();
 });

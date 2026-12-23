@@ -52,6 +52,26 @@ describe('backup', () => {
     }
   });
 
+  it('carries the day\'s session and the week, and leaves them alone when a file has none', async () => {
+    const store = new Map<string, string>([['blindspot:week', '[1]'], ['blindspot:session', '{"day":"x"}'], ['other', 'stays home']]);
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
+    try {
+      const text = JSON.stringify(await exportBackup());
+      expect(JSON.parse(text).kept).toEqual({ 'blindspot:week': '[1]', 'blindspot:session': '{"day":"x"}' });
+      store.set('blindspot:week', '[2]').set('blindspot:rule', 'loose');
+      await restoreBackup(parseBackup(text));
+      expect([store.get('blindspot:week'), store.has('blindspot:rule'), store.get('other')]).toEqual(['[1]', false, 'stays home']);
+      const old = JSON.parse(text);
+      delete old.kept;
+      store.set('blindspot:week', '[3]');
+      await restoreBackup(parseBackup(JSON.stringify(old)));
+      expect(store.get('blindspot:week')).toBe('[3]');
+      expect(() => parseBackup(JSON.stringify({ ...old, kept: { 'blindspot:week': 5 } }))).toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('never writes the token', async () => {
     await seed();
     const text = JSON.stringify(await exportBackup());

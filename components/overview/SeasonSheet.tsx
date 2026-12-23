@@ -27,7 +27,7 @@ import WeekChart from './WeekChart';
 
 type Data = {
   today: string; games: number; analysed: number; week: DayRow[]; names: Usernames;
-  spots: Spot[]; provisional: boolean /* a provisional pattern missed in the recent games: the profile lists it */; grid: { games: { id: string; date: number }[]; cells: Cell[][] }; recent: Recent[];
+  spots: Spot[]; early: boolean; provisional: boolean /* a provisional pattern missed in the recent games: the profile lists it */; grid: { games: { id: string; date: number }[]; cells: Cell[][] }; recent: Recent[];
 };
 const MAX_FETCH = 300; // the /import form's cap: a smaller one would leave a gap the next since-import never fills
 const RECENT = 5;
@@ -43,13 +43,13 @@ async function load(): Promise<Data> {
     if (saved.done.length) stored = withDay(stored, { day: dayKey(now), rounds: roundsOf(saved.done) }, 7);
   } catch { /* storage blocked: an empty week */ }
   const base = { today: dayKey(now), games, analysed, week: weekOf(now, stored), names };
-  if (!analysed) return { ...base, spots: [], provisional: false, grid: { games: [], cells: [] }, recent: [] };
+  if (!analysed) return { ...base, spots: [], early: false, provisional: false, grid: { games: [], cells: [] }, recent: [] };
 
   const [opps, held, last] = await Promise.all([
     countedOpportunities(), heldBack(),
     db.games.orderBy('date').reverse().filter((g) => g.analysis === 'done').limit(RECENT).toArray(),
   ]);
-  const { spots } = blindSpots(opps);
+  const { spots, early } = blindSpots(opps);
   const rates = gameRates(recentGames(opps));
   const provisional = [...PROVISIONAL].some((tag) => rates[tag].missed > 0);
   const grid = patternGrid(opps, spots.map((s) => s.tag));
@@ -64,7 +64,7 @@ async function load(): Promise<Data> {
       move: at && { ply: at.ply, san: `${Math.ceil(at.ply / 2)}${at.ply % 2 ? '.' : '...'}${at.san}`, ms: spent },
     };
   }));
-  return { ...base, spots, provisional, grid: { games: grid.games, cells: grid.rows.map((r) => r.cells) }, recent };
+  return { ...base, spots, early: early && spots.length > 0, provisional, grid: { games: grid.games, cells: grid.rows.map((r) => r.cells) }, recent };
 }
 
 /** The overview as the player's season sheet: the week's wall chart, the blind spots against the recent games and the
@@ -131,7 +131,7 @@ export default function SeasonSheet() {
       {/* phones: a blank sheet puts its one action (the margin) first */}
       <div className={`min-w-0 space-y-14 lg:row-start-1 ${data.analysed ? 'lg:col-span-12' : 'lg:col-span-8 max-lg:order-last'}`}>
         <WeekChart rows={data.week} today={data.today} />
-        <Patterns spots={data.spots} games={data.grid.games} cells={data.grid.cells}
+        <Patterns spots={data.spots} early={data.early} games={data.grid.games} cells={data.grid.cells}
           note={data.analysed && !data.spots.length ? t(data.provisional ? 'overview.spots.provisional' : 'today.spots.none') : undefined}
           blank={blank('overview.spots.blank')} />
         <div>

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Chess } from 'chess.js';
 import { tryMove } from '@/lib/puzzles/line';
 import { numbered } from '@/lib/puzzles/deep';
-import { GLYPH } from '@/components/review/classes';
+import { signOf } from '@/components/review/classes';
 import { T } from '@/components/i18n/T';
 import { useT } from '@/components/i18n/I18nProvider';
 import { loadSelf, type Reason } from '@/lib/review/self';
@@ -28,7 +28,7 @@ export default function MistakeNote({ m, solution }: { m: MistakeRow; solution: 
   return (
     <div data-testid="mistake-why" className="space-y-1">
       <p className="tabular-nums"><T k="puzzles.mistake.line" vars={{ line: numbered(m.fen, solution, 0, true) }} components={BDI} /></p>
-      <p><T k="puzzles.mistake.inGame" vars={{ move: played + (GLYPH[m.cls] ?? ''), drop: Math.round(m.winDrop) }} components={BDI} /></p>
+      <p><T k="puzzles.mistake.inGame" vars={{ move: played + (signOf(m.cls, m.winDrop) ?? ''), drop: Math.round(m.winDrop) }} components={BDI} /></p>
       {own.reason && <p data-testid="mistake-reason"><span className="font-medium">{t('self.reason.said')}</span> {t(`self.reason.${own.reason}`)}</p>}
       {own.note && <p data-testid="mistake-own-note" className="max-w-[40rem] whitespace-pre-line break-words"><span className="font-medium">{t('self.yourNote')}</span> {own.note}</p>}
     </div>

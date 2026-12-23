@@ -2,6 +2,7 @@
   "meta.title": "Takeback",
   "meta.description": "Entrenamiento de ajedrez que empieza en local",
   "db.updated": "Takeback se actualizó en otra pestaña. Recarga para continuar.",
+  "db.wiped": "Tus datos se borraron en otra pestaña.",
   "db.reload": "Recargar",
   "notice.signin": "La sincronización se ha detenido: tu sesión terminó (dura 90 días). <link>Iniciar sesión de nuevo</link>",
   "notice.size": "La sincronización está llena: tus datos superan el límite de sincronización, así que este dispositivo ha dejado de sincronizar. <link>Descargar una copia de seguridad</link>",

@@ -100,6 +100,12 @@ it('with more due than a day holds, takes the kinds in turn, trained patterns an
   expect(q.map((i) => i.id)).toEqual(['target', 'big', 'dear', 'small', 'cheap']);
 });
 
+it('with more due than the day holds, what was tried before comes first, the longest waiting ahead', () => {
+  const card = (id: string, at: number, winDrop: number, more: Partial<DueItem> = {}) => ({ kind: 'cards', id, at, mistake: { ...mistake(1, 'x'), tags: [], winDrop }, ...more }) as DueItem;
+  const q = dayFirst([[card('new-dear', 1, 90), card('late', 9, 80, { tried: true }), card('oldest', 2, 5, { tried: true })], [card('old', 5, 1, { tried: true }), card('sure', 8, 1, { tried: true, sure: true })]], []);
+  expect(q.map((x) => x.id)).toEqual(['sure', 'oldest', 'old', 'late', 'new-dear']);
+});
+
 it('a drill position missed with no mistake card brings its drill into the queue the next day', async () => {
   const fen = 'r1bq1rk1/1pp2pp1/p1np1n1p/2b1p3/P1B1P3/2PP4/1P3PPP/RNBQR1K1 w - - 0 9';
   await db.games.add({ id: 'g1', analysis: 'done', date: 1, userColor: 'white', speed: 'blitz' } as GameRow);

@@ -2,6 +2,7 @@
   "meta.title": "Takeback",
   "meta.description": "Schachtraining, das auf deinem Gerät bleibt",
   "db.updated": "Takeback wurde in einem anderen Tab aktualisiert. Lade die Seite neu, um weiterzumachen.",
+  "db.wiped": "Deine Daten wurden in einem anderen Tab gelöscht.",
   "db.reload": "Neu laden",
   "notice.signin": "Der Abgleich ist gestoppt: Deine Anmeldung ist abgelaufen (sie gilt 90 Tage). <link>Melde dich neu an</link>",
   "notice.size": "Der Abgleich ist voll: Deine Daten sind größer als das Limit, darum gleicht dieses Gerät nicht mehr ab. <link>Lade eine Sicherung herunter</link>",

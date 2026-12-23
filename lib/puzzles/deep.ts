@@ -173,7 +173,11 @@ export async function gradeDeep(ex: Pick<DeepExercise, 'fen' | 'bestLine' | 'max
   top: Top = topMoves, onProgress: Progress = () => {}): Promise<DeepResult | undefined> {
   const memo = new Map<string, Line[]>();
   let done = 0;
-  let total = 2 + DEFENCES + (ex.bestLine.length >= 5 && main.length >= 5 ? 2 : 0);
+  // how far your main line is the one the page prints as the engine's own: those moves are never marked down
+  const c = new Chess(ex.fen);
+  let own = 0;
+  for (const s of ex.bestLine) { const m = tryMove(c, s); if (!m || m.from + m.to + (m.promotion ?? '') !== main[own]) break; own++; }
+  let total = 2 + DEFENCES + (ex.bestLine.length >= 5 && main.length >= 5 ? Math.min(2, 5 - own) : 0);
   const search = async (fen: string): Promise<Line[]> => {
     const hit = memo.get(fen);
     if (hit) return hit;
@@ -213,11 +217,12 @@ export async function gradeDeep(ex: Pick<DeepExercise, 'fen' | 'bestLine' | 'max
       answers.push({ defence: d, answer: p.isGameOver() ? undefined : (await search(p.fen()))[0].uci });
     }
     const seen = new Set<Uci>(); // defences already written in an earlier line
-    const answered = (d: Uci, ans: Uci | undefined, at: number): LineGrade => {
-      if (!defs.includes(d)) return { points: 0, stop: { ply: at, why: 'defence' } };
+    const answered = (d: Uci, ans: Uci | undefined, at: number, sure = false): LineGrade => {
+      if (!sure && !defs.includes(d)) return { points: 0, stop: { ply: at, why: 'defence' } };
       if (seen.has(d)) return { points: 0, stop: { ply: at, why: 'dup' } };
       if (!ans) return { points: 0, stop: { ply: at, why: 'short' } };
       seen.add(d);
+      if (sure) return { points: MOVE_POINTS };
       const fen = after(p1.fen(), d).fen();
       const lines = memo.get(fen);
       if (!lines) return { points: 0 }; // not reached: a legal answer means the game went on and was searched
@@ -228,14 +233,15 @@ export async function gradeDeep(ex: Pick<DeepExercise, 'fen' | 'bestLine' | 'max
     if (!firstOk) mainGrade = { points: 0, stop: { ply: 0, why: 'move', better: root[0].uci, cost: main.length ? await firstCost(main[0]) : undefined } };
     else if (main.length < 2) mainGrade = { points: FIRST_POINTS };
     else {
-      const g = answered(main[1], main[2], 1);
+      const g = answered(main[1], main[2], 1, own >= 3);
       mainGrade = { points: FIRST_POINTS + g.points, stop: g.stop?.why === 'short' ? undefined : g.stop };
       // the main line's third move: is the opponent's second move one of its top replies, and is your answer good?
       if (g.points && ex.bestLine.length >= 5 && main.length >= 4) {
         const p3 = after(after(p1.fen(), main[1]).fen(), main[2]);
         if (!p3.isGameOver()) {
-          const replies = (await search(p3.fen())).slice(0, DEFENCES).map((l) => l.uci);
+          const replies = own >= 4 ? [main[3]] : (await search(p3.fen())).slice(0, DEFENCES).map((l) => l.uci);
           if (!replies.includes(main[3])) mainGrade.stop = { ply: 3, why: 'defence' };
+          else if (own >= 5) mainGrade.points += MOVE_POINTS;
           else if (main[4]) {
             const p4 = after(p3.fen(), main[3]).fen();
             const lines = await search(p4);

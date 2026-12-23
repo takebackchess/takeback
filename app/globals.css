@@ -326,6 +326,8 @@
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;
   }
+  /* chessground measures the board while it resizes: even 1ms leaves the pieces on the old size's squares */
+  cg-container, cg-container * { transition: none !important; }
 }
 
 @layer base {

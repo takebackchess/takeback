@@ -19,7 +19,7 @@ describe('blindSpots', () => {
       row(S[1], 2, ['missed_fork', 'back_rank', 'wrong_trade'], ['missed_fork', 'back_rank', 'wrong_trade']),
       row(S[2], 1, ['back_rank', 'hung_piece']),
     ];
-    expect(blindSpots(rows)).toEqual({ games: 3, spots: [
+    expect(blindSpots(rows)).toEqual({ early: true, spots: [
       { tag: 'missed_fork', missed: 2, games: 2 },
       { tag: 'back_rank', missed: 1, games: 3 },
     ] });
@@ -27,9 +27,8 @@ describe('blindSpots', () => {
   it('reads only the newest 30 dated games and keeps the top n', () => {
     const rows = Array.from({ length: 40 }, (_, i) => row(S[i], i, ['hung_piece', 'missed_pin'], i < 10 ? ['missed_pin'] : ['hung_piece']));
     rows.push(row('undated', 100, ['missed_mate'], ['missed_mate'], true));
-    const { games, spots } = blindSpots(rows, 1);
-    expect(games).toBe(30);
-    expect(spots).toEqual([{ tag: 'hung_piece', missed: 30, games: 30 }]);
+    // ranked on the newest 30, counted over all of them, as the profile counts
+    expect(blindSpots(rows, 1)).toEqual({ early: false, spots: [{ tag: 'hung_piece', missed: 30, games: 40 }] });
   });
   it('once a pattern has enough games, names what the plan trains, not one seen in a game or two', () => {
     const rows = [...Array.from({ length: 12 }, (_, i) => row(S[i], i, ['missed_fork'], i < 3 ? ['missed_fork'] : [])), ...[0, 1, 2, 3].map((i) => row(S[i], i, ['back_rank'], ['back_rank']))];
@@ -37,7 +36,7 @@ describe('blindSpots', () => {
   });
   it('ranks on the selection half only, as the plan and the profile do', () => {
     const rows = [row(M[0], 5, ['missed_mate'], ['missed_mate']), row(M[1], 4, ['missed_mate'], ['missed_mate']), row(S[0], 1, ['hung_piece'], ['hung_piece'])];
-    expect(blindSpots(rows)).toEqual({ games: 1, spots: [{ tag: 'hung_piece', missed: 1, games: 1 }] });
+    expect(blindSpots(rows)).toEqual({ early: true, spots: [{ tag: 'hung_piece', missed: 1, games: 1 }] });
   });
   it('is empty with no misses', () => {
     expect(blindSpots([row('a', 1, ['hung_piece'])]).spots).toEqual([]);

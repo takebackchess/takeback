@@ -1,4 +1,5 @@
 import { bandOf, loadIndex } from '@/lib/puzzles/data';
+import { startRating } from '@/lib/puzzles/runs/ladder';
 
 // The unversioned cache public/sw.js serves puzzle shards from, cache first.
 const PUZZLES = 'bs-puzzles';
@@ -6,12 +7,13 @@ const SPREAD = 3; // bands either side of your rating band
 
 type Index = Awaited<ReturnType<typeof loadIndex>>;
 
-// Ruling 4: the mix (Rated, Streak, Storm, Race) and each target theme, for your band ±3, minus files already saved.
+// Ruling 4: the mix (Rated, Streak, Storm, Race) and each target theme, for your band ±3 (the mix from where
+// Storm and Race start), minus files already saved.
 export function filesToFetch(index: Index, rating: number, themes: string[], cached: Set<string>): string[] {
-  const b = bandOf(rating);
+  const b = bandOf(rating), low = b - SPREAD * 100;
   return ['mix', ...themes]
     .filter((k) => Object.hasOwn(index, k))
-    .flatMap((k) => Object.keys(index[k]).map(Number).filter((x) => Math.abs(x - b) <= SPREAD * 100).sort((x, y) => x - y)
+    .flatMap((k) => Object.keys(index[k]).map(Number).filter((x) => x >= (k === 'mix' ? Math.min(low, startRating('storm', rating)) : low) && x <= b + SPREAD * 100).sort((x, y) => x - y)
       .map((x) => `/puzzles/${k}/${x}.json`))
     .filter((u) => !cached.has(u));
 }

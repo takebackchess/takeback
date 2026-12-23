@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/db';
+import { setLevel } from '@/lib/settings';
 import { syncCards } from '@/lib/srs';
 import { getRating } from './rating';
 import { nextReview, settleLessonMistake, settleMistake, settlePuzzle } from './play';
@@ -10,7 +11,7 @@ const mistake = (id: string) =>
   ({ id, gameId: 'g', ply: 1, fen: id, playedUci: 'a2a3', bestUci: 'e2e4', tags: [], winDrop: 30, phase: 'opening', cls: 'blunder' }) as const;
 const puzzle = (id: string, rating: number) => ({ id, rating, fen: 'x', moves: ['a7a6', 'e2e4'], themes: [] });
 
-beforeEach(async () => { await Promise.all(db.tables.map((t) => t.clear())); });
+beforeEach(async () => { await Promise.all(db.tables.map((t) => t.clear())); await setLevel('club'); }); // a club player starts at 1500
 
 describe('settlePuzzle', () => {
   it('updates the rating and records the attempt with before/after', async () => {

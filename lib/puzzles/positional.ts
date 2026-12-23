@@ -3,6 +3,8 @@ import { POSITIONAL, type Tag } from '@/lib/analysis/tags';
 import { db } from '@/lib/db';
 import { dueFirst, loadTimetable } from '@/lib/puzzles/again';
 import type { Line } from '@/lib/puzzles/candidates';
+import { moverWinPct } from '@/lib/analysis/classify';
+import { IMPRECISE } from '@/lib/analysis/notes';
 import { winCost } from '@/lib/puzzles/line';
 import { gradeLines, topMoves } from '@/lib/puzzles/refute';
 import { heldBack } from '@/lib/review/self';
@@ -11,8 +13,9 @@ import type { AttemptRow, GameRow, MistakeRow, MoveRow, Score } from '@/lib/type
 
 // Positional exercises: positions before your own moves where the engine's best move is quiet (no capture, check or
 // promotion, and no capture in its first two plies), you lost real eval and the game was still open, and first the
-// errors that missed a positional tag (tags.ts POSITIONAL), whatever their best move: an attempt on one of those trains
-// that tag alone. Any move is graded by how many centipawns it loses against the engine's best.
+// errors that missed a positional tag (tags.ts POSITIONAL), unless their best move is a check, a capture or a promotion (the
+// page promises there is no tactic): an attempt on one of those trains
+// that tag alone. Any move is graded by the win chance it loses against the engine's best.
 
 export const DROP_MIN = 8; // win % lost with your move: inaccuracies and mistakes
 export const DROP_MAX = 30; // a blunder (30+) is a tactic for one side or the other
@@ -51,7 +54,7 @@ export function positionalCandidates(games: GameRow[], moves: MoveRow[], mistake
       if (m.winBefore === undefined || m.winAfter === undefined || m.winBefore < WIN_MIN || m.winBefore > WIN_MAX) continue;
       const drop = m.winBefore - m.winAfter;
       if (drop < DROP_MIN || drop >= DROP_MAX || m.uci === m.bestUci || !quietBest(m)) continue;
-    } else if (!m.bestUci || m.uci === m.bestUci) continue;
+    } else if (!m.bestUci || m.uci === m.bestUci || noisy(m.bestLine?.[0] ?? '')) continue;
     out.push({ id, gameId: g.id, ply: m.ply, fen: m.fen, userColor: g.userColor, played: m.san, playedScore: m.score, cost: winCost(m),
       bestSan: m.bestLine?.[0] ?? m.bestUci!, date: g.date, ...(tag && { tag }) });
   }
@@ -83,12 +86,12 @@ export function moverCp(s: Score, mover: 'w' | 'b'): number {
   return mover === 'w' ? cp : -cp;
 }
 
-/** Credit by centipawns lost against the best move: under 20 full, 20–50 half, 50–100 a quarter, more none. The bands
- *  stay: both scores come from one search (gradePositional), so no offset between two searches eats into them. */
-export function creditFor(lossCp: number, isBest: boolean): { grade: Grade; credit: number } {
-  if (lossCp < 20) return { grade: isBest ? 'best' : 'excellent', credit: 1 };
-  if (lossCp < 50) return { grade: 'good', credit: 0.5 };
-  if (lossCp <= 100) return { grade: 'inaccurate', credit: 0.25 };
+/** Credit by win % lost against the best move: under IMPRECISE full (what every other page calls as good), twice that half,
+ *  three times a quarter, more none. In win %, 45 centipawns at +4 are nothing and in a level game something. Both scores come from one search (gradePositional), so no offset between two searches eats into it. */
+export function creditFor(lossWin: number, isBest: boolean): { grade: Grade; credit: number } {
+  if (lossWin < IMPRECISE) return { grade: isBest ? 'best' : 'excellent', credit: 1 };
+  if (lossWin < 2 * IMPRECISE) return { grade: 'good', credit: 0.5 };
+  if (lossWin < 3 * IMPRECISE) return { grade: 'inaccurate', credit: 0.25 };
   return { grade: 'miss', credit: 0 };
 }
 
@@ -107,7 +110,7 @@ export async function gradePositional(fen: string, uci: string, top: Top = topMo
   if (!lines || !mine) return { grade: 'unknown', credit: 0, top: first };
   const mover = fen.split(' ')[1] as 'w' | 'b';
   const lossCp = Math.max(0, moverCp(lines[0].score, mover) - moverCp(mine, mover));
-  return { ...creditFor(lossCp, uci === lines[0].uci), lossCp, mine, top: lines };
+  return { ...creditFor(Math.max(0, moverWinPct(lines[0].score, mover) - moverWinPct(mine, mover)), uci === lines[0].uci), lossCp, mine, top: lines };
 }
 
 export type PositionalStats = { n: number; creditPct: number };

@@ -56,12 +56,12 @@ describe('positionalCandidates', () => {
     expect(positionalCandidates([game('g')], [row('g')], [m([])])).toHaveLength(1);
     expect(positionalCandidates([game('g')], [row('g')], [], new Set(['g:17']))).toEqual([]);
   });
-  it("draws errors that missed a positional tag first, carrying that tag, whatever their best move", () => {
+  it("draws errors that missed a positional tag first, carrying that tag, and none whose best move is a check or a capture", () => {
     const m = (id: string, tags: MistakeRow['tags']): MistakeRow => ({ id, gameId: id.split(':')[0], ply: 17, fen: FEN, playedUci: 'b2b4', tags, winDrop: 25, phase: 'middlegame', cls: 'mistake' });
-    // h's error was a trade: its best line captures, so the quiet-best rule alone would never draw it
-    const moves = [row('g'), row('h', { bestUci: 'c4f7', bestLine: ['Bxf7+', 'Rxf7'], winAfter: 20 }), row('k')];
-    const got = positionalCandidates([game('g', { date: 9 }), game('h'), game('k')], moves,
-      [m('h:17', ['wrong_trade']), m('k:17', ['allowed_counterplay', 'pawn_break'] /* tagged before one per error */)]);
+    // h's reply captures, so the quiet-best rule alone would never draw it; t's best move is a tactic, and the page promises none
+    const moves = [row('g'), row('h', { bestLine: ['Nbd2', 'Bxf2+'], winAfter: 20 }), row('k'), row('t', { bestUci: 'c4f7', bestLine: ['Bxf7+', 'Rxf7'] })];
+    const got = positionalCandidates([game('g', { date: 9 }), game('h'), game('k'), game('t')], moves,
+      [m('h:17', ['wrong_trade']), m('t:17', ['wrong_trade']), m('k:17', ['allowed_counterplay', 'pawn_break'] /* tagged before one per error */)]);
     expect(got.map((c) => [c.id, c.tag])).toEqual([['h:17', 'wrong_trade'], ['k:17', 'pawn_break'], ['g:17', undefined]]);
   });
   it("credits a drill attempt only to its position's tag; an untagged one is general practice", () => {
@@ -79,18 +79,18 @@ describe('grading', () => {
     expect(moverCp({ mate: 2 }, 'w')).toBeGreaterThan(moverCp({ mate: 5 }, 'w'));
     expect(moverCp({ mate: -2 }, 'w')).toBeLessThan(-5000);
   });
-  it('gives credit by centipawns lost', () => {
+  it('gives credit by win % lost', () => {
     expect(creditFor(0, true)).toEqual({ grade: 'best', credit: 1 });
-    expect(creditFor(19, false)).toEqual({ grade: 'excellent', credit: 1 });
-    expect(creditFor(20, false)).toEqual({ grade: 'good', credit: 0.5 });
-    expect(creditFor(50, false)).toEqual({ grade: 'inaccurate', credit: 0.25 });
-    expect(creditFor(100, false)).toEqual({ grade: 'inaccurate', credit: 0.25 });
-    expect(creditFor(101, false)).toEqual({ grade: 'miss', credit: 0 });
+    expect(creditFor(3.9, false)).toEqual({ grade: 'excellent', credit: 1 });
+    expect(creditFor(4, false)).toEqual({ grade: 'good', credit: 0.5 });
+    expect(creditFor(8, false)).toEqual({ grade: 'inaccurate', credit: 0.25 });
+    expect(creditFor(11.9, false)).toEqual({ grade: 'inaccurate', credit: 0.25 });
+    expect(creditFor(12, false)).toEqual({ grade: 'miss', credit: 0 });
   });
 
   // the top moves at depth 14 (searched while you think), and the deeper search that grades: scores differ from the first
   const top = [{ uci: 'b1d2', score: { cp: 40 } }, { uci: 'h2h3', score: { cp: 30 } }, { uci: 'b2b4', score: { cp: -20 } }, { uci: 'c1e3', score: { cp: -30 } }];
-  const deep = [{ uci: 'b1d2', score: { cp: 35 } }, { uci: 'h2h3', score: { cp: 25 } }, { uci: 'a4a5', score: { cp: -85 } }, { uci: 'b2b4', score: { cp: -90 } }];
+  const deep = [{ uci: 'b1d2', score: { cp: 35 } }, { uci: 'h2h3', score: { cp: 25 } }, { uci: 'a4a5', score: { cp: -105 } }, { uci: 'b2b4', score: { cp: -110 } }];
   const regrade = () => vi.fn(async (_fen: string, moves: string[]) => deep.filter((l) => moves.includes(l.uci)));
   it('grades from one search of the top three moves and yours, never mixing two searches', async () => {
     const r = regrade();
@@ -99,7 +99,7 @@ describe('grading', () => {
     expect(await gradePositional(FEN, 'b1d2', vi.fn().mockResolvedValue(top), r)).toMatchObject({ grade: 'best', lossCp: 0 });
     const g = await gradePositional(FEN, 'a4a5', vi.fn().mockResolvedValue(top), r);
     expect(r).toHaveBeenLastCalledWith(FEN, ['b1d2', 'h2h3', 'b2b4', 'a4a5']);
-    expect(g).toMatchObject({ grade: 'miss', credit: 0, lossCp: 120, mine: { cp: -85 } });
+    expect(g).toMatchObject({ grade: 'miss', credit: 0, lossCp: 140, mine: { cp: -105 } });
     expect(g.top.map((l) => l.uci)).toEqual(['b1d2', 'h2h3', 'a4a5', 'b2b4']); // the grading search's lines
   });
   it('the top moves come first, then the grading search', async () => {
@@ -111,7 +111,11 @@ describe('grading', () => {
   });
   it('reads the side to move: Black wants a low score', async () => {
     const lines = [{ uci: 'c8e6', score: { cp: -50 } }, { uci: 'a8b8', score: { cp: 10 } }];
-    expect(await gradePositional(BLACK_FEN, 'a8b8', vi.fn().mockResolvedValue(lines), vi.fn().mockResolvedValue(lines))).toMatchObject({ grade: 'inaccurate', lossCp: 60 });
+    expect(await gradePositional(BLACK_FEN, 'a8b8', vi.fn().mockResolvedValue(lines), vi.fn().mockResolvedValue(lines))).toMatchObject({ grade: 'good', lossCp: 60 });
+  });
+  it('45 centipawns at +4 cost nothing: as good as the best', async () => {
+    const lines = [{ uci: 'c1e3', score: { cp: 460 } }, { uci: 'h2h3', score: { cp: 415 } }];
+    expect(await gradePositional(FEN, 'h2h3', vi.fn().mockResolvedValue(lines), vi.fn().mockResolvedValue(lines))).toMatchObject({ grade: 'excellent', credit: 1 });
   });
   it('is unknown when the engine cannot say', async () => {
     expect(await gradePositional(FEN, 'h2h3', vi.fn().mockResolvedValue(undefined), vi.fn())).toEqual({ grade: 'unknown', credit: 0, top: [] });

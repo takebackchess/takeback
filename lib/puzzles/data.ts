@@ -52,14 +52,18 @@ export const yourMoves = (p: Puzzle) => Math.floor(p.moves.length / 2);
 export async function pickPuzzle(keys: string[], rating: number, exclude: Set<string>, minMoves = 0, rand = Math.random): Promise<Puzzle | null> {
   const index = await loadIndex();
   const pool = keys.filter((k) => Object.hasOwn(index, k));
+  let failed: unknown;
   while (pool.length) {
     const key = pool.splice(Math.floor(rand() * pool.length), 1)[0];
     for (const band of nearestBands(Object.keys(index[key]).map(Number), rating)) {
-      const free = (await loadShard(key, band)).filter((p) => !exclude.has(p.id));
+      let shard;
+      try { shard = await loadShard(key, band); } catch (e) { failed ??= e; continue; } // offline, a band that was not kept: the nearest one that was
+      const free = shard.filter((p) => !exclude.has(p.id));
       const long = free.filter((p) => yourMoves(p) >= minMoves);
       if (long.length) return long[Math.floor(rand() * long.length)];
       if (free.length) return free[Math.floor(rand() * free.length)];
     }
   }
+  if (failed) throw failed;
   return null;
 }

@@ -59,8 +59,9 @@ function MissedOf({ missed, of }: { missed: number; of: number }) {
 }
 
 /** You against your patterns: a row a blind spot (worst first, as home and the plan rank them), a column a recent game
- *  where one came up: 1 handled, red 0 missed, blank it did not come up; then the misses over the recent games. */
-export default function Patterns({ spots, games, cells, note, blank }: {
+ *  where one came up: 1 handled, red 0 missed, blank it did not come up; then the misses over all your games, as the profile counts them. */
+export default function Patterns({ spots, early, games, cells, note, blank }: {
+  early?: boolean /* too few games to call any of them a blind spot */;
   spots: Spot[]; games: Game[]; cells: Cell[][]; note?: string /* a sheet with no rows says why */;
   blank?: ReactNode /* the blank sheet's first row: what to do to fill it */;
 }) {
@@ -69,7 +70,7 @@ export default function Patterns({ spots, games, cells, note, blank }: {
   const hide = (i: number) => (i < start ? 'max-sm:hidden' : '');
   return (
     <section aria-labelledby="spots-h">
-      <SheetHead id="spots-h">{t('today.spots')}</SheetHead>
+      <SheetHead id="spots-h">{t(early ? 'today.spots.early' : 'today.spots')}</SheetHead>
       <table data-testid="overview-spots" className={SHEET}>
         <caption className="sr-only">{t('overview.spots.caption')}</caption>
         <thead>

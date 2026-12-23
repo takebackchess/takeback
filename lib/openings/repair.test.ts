@@ -35,6 +35,9 @@ it('with no file there, the right move is the stored analysis of the first openi
   expect(find(game('a'), rows('a', ['e4', 'e5', 'Ke2']), [error('a', 3)], none)).toBeUndefined();
   // a new line starts with the opponent's move: White's first move gets none
   expect(find(game('a'), rows('a', ['f3'], { 1: { bestUci: 'e2e4' } }), [error('a', 1)], none)).toBeUndefined();
+  // a mistake in the opening counts whatever its tag; one after it does not
+  expect(find(game('a'), ms, [error('a', 5), { ...error('a', 3), tags: ['hung_piece'], phase: 'opening' }], none)?.ply).toBe(3);
+  expect(find(game('a'), ms, [{ ...error('a', 3), tags: ['hung_piece'], phase: 'middlegame' }], none)).toBeUndefined();
   // no opening error and no file: no repair
   expect(find(game('a'), ms, [], none)).toBeUndefined();
 });

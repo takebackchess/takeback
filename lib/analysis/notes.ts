@@ -9,6 +9,15 @@ export const IMPRECISE = 4;
 export const drop = (m: MoveRow) => (m.winBefore !== undefined && m.winAfter !== undefined ? Math.max(0, m.winBefore - m.winAfter) : 0);
 export const grade = (m: MoveRow): Grade | undefined => (m.cls === 'good' && drop(m) >= IMPRECISE ? 'imprecise' : m.cls);
 
+/** A move that cost nothing by the numbers and is still no "good move": it lets them mate at once (the game was lost
+ *  already), or it plays on where a mate stood on the board (the game stays won). */
+export function mateNote(m: MoveRow): 'allows' | 'missed' | undefined {
+  const mates = (c: Chess) => c.moves().some((s) => s.endsWith('#'));
+  const c = new Chess(m.fen), missed = mates(c);
+  try { c.move({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), promotion: m.uci[4] }); } catch { return undefined; }
+  return c.isCheckmate() ? undefined : mates(c) ? 'allows' : missed ? 'missed' : undefined;
+}
+
 /** Plan comments a move can get; each is a message key `note.<kind>`. */
 export type Note = 'early_queen' | 'same_piece' | 'rim_knight' | 'castling_lost' | 'king_cover' | 'center_king';
 

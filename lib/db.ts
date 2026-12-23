@@ -154,11 +154,22 @@ for (const t of db.tables) {
   });
 }
 
+const WIPED_KEY = 'blindspot:wiped';
+/** This tab was open when another one deleted all data: it has just been loaded afresh, and says so once. */
+export const wipedElsewhere = (() => {
+  try { const v = sessionStorage.getItem(WIPED_KEY); sessionStorage.removeItem(WIPED_KEY); return !!v; } catch { return false; }
+})();
 // Another tab opened a newer schema: close here so its upgrade isn't blocked, and tell the page to reload.
 let replaced = false;
 const onReplaced = new Set<() => void>();
-db.on('versionchange', () => {
+db.on('versionchange', (e) => {
   db.close();
+  if (e.newVersion === null) { // deleted: what this page still holds must not be stored again, not even while it is leaving
+    try { sessionStorage.setItem(WIPED_KEY, '1'); } catch { /* it goes without saying why */ }
+    Storage.prototype.setItem = () => {};
+    location.reload();
+    return false;
+  }
   replaced = true;
   onReplaced.forEach((f) => f());
   return false;

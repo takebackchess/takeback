@@ -1,6 +1,8 @@
 import type { MoveClass } from '@/lib/types';
 
 export const GLYPH: Partial<Record<MoveClass, string>> = { inaccuracy: '?!', mistake: '?', blunder: '??', missedWin: '?' };
+/** A move's sign: a won game thrown away whole gets the blunder's. */
+export const signOf = (cls: MoveClass, drop: number) => (cls === 'missedWin' && drop >= 30 ? '??' : GLYPH[cls]);
 // Glyph and label text in ink; only the blunder in the spot red (the one-red rule). The glyph and label text
 // always go with it. Full literals so Tailwind sees them.
 export const TEXT: Partial<Record<MoveClass, string>> = {
