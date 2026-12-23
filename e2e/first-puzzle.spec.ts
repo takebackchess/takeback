@@ -53,3 +53,26 @@ for (const lang of ["", "de", "ru"]) test(`just starting: how to move in words, 
   await expect(page.locator("[data-puzzle-id]")).not.toHaveAttribute("data-puzzle-id", id!);
   await onScreen(page, board);
 });
+
+for (const lang of ["", "de", "ru", "es"]) test(`stuck: the solution is one tap away, counts as a miss, and leads on ${lang}`, async ({ page }) => {
+  await page.goto(`/${lang}`);
+  const start = page.locator('a[href$="/puzzles/rated"]:visible').first();
+  const size = (await start.boundingBox())!; // a full-width button, not a word in the small print
+  expect(size.height).toBeGreaterThanOrEqual(44);
+  expect(size.width).toBeGreaterThan(300);
+  await start.tap();
+  await expect(page.getByTestId("puzzle-status")).not.toBeEmpty();
+  const board = page.locator("[data-puzzle-id] cg-board"), id = await page.locator("[data-puzzle-id]").getAttribute("data-puzzle-id");
+  const show = page.getByTestId("give-up");
+  await onScreen(page, show);
+  await show.tap();
+  await expect(page.getByTestId("puzzle-solution")).toBeVisible();
+  await expect(page.getByTestId("puzzle-rating")).toContainText("(-");
+  await expect(show).toHaveCount(0);
+  await onScreen(page, board);
+  const next = page.getByTestId("puzzle-band").locator("button.bg-plate");
+  await onScreen(page, next);
+  await next.tap();
+  await expect(page.locator("[data-puzzle-id]")).not.toHaveAttribute("data-puzzle-id", id!);
+  await onScreen(page, board);
+});

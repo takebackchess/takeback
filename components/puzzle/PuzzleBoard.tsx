@@ -469,6 +469,12 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
     setStepSay(t('puzzles.board.solution', { san: numbered(0, steps[0].san, true) }));
   }
 
+  // stuck: the answer without a guess first. It counts like a miss.
+  function giveUp() {
+    finish(false);
+    showSolution();
+  }
+
   function step(to: number) {
     if (!sol) return;
     const at = Math.max(0, Math.min(sol.steps.length, to));
@@ -503,10 +509,12 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
         {/* the diagram's printed caption, for the shown position; the status line already says it to a screen reader */}
         {/* a phone's result needs the row's height, so its words and its buttons fit under the board without moving it */}
         <div className={`${phase === 'over' && !sol && !solo && !fast ? 'max-lg:hidden' : ''} mt-1 grid max-w-[var(--board-max,480px)] grid-cols-[1fr_auto_1fr] items-start text-sm text-ink-soft xl:max-w-[var(--board-max,600px)]`}>
+          {phase === 'play' && !fast && !rep && !result && <button type="button" data-testid="give-up" onClick={giveUp}
+            className="-mb-5 flex min-h-11 min-w-11 items-start justify-self-start text-start underline underline-offset-4 hover:text-ink">{t('puzzles.board.showSolution')}</button>}
           <p aria-hidden="true" className={`board-caption col-start-2 ${phase === 'over' && !sol ? 'invisible' : ''}`}>{t(`puzzles.board.caption.${toMove}`)}</p>
           {/* 44px to press, hanging into the gap under the caption, so the row stays one line high */}
           {!fast && <button type="button" data-testid="focus-toggle" title={t('puzzles.board.focusHint')} onClick={() => setSolo(!solo)}
-            className="-mb-5 flex min-h-11 min-w-11 items-start justify-end justify-self-end underline underline-offset-4 hover:text-ink">{t(solo ? 'puzzles.board.focusOff' : 'puzzles.board.focus')}</button>}
+            className="col-start-3 -mb-5 flex min-h-11 min-w-11 items-start justify-end justify-self-end underline underline-offset-4 hover:text-ink">{t(solo ? 'puzzles.board.focusOff' : 'puzzles.board.focus')}</button>}
         </div>
         {under && <div className="solo-off mt-4 max-w-[var(--board-max,480px)] xl:max-w-[var(--board-max,600px)]">{under}</div>}
       </div>

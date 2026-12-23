@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Chess } from 'chess.js';
-import Link from '@/components/LocaleLink';
 import Board, { type Promotion } from '@/components/Board';
 import { San } from '@/components/chess/San';
 import { useT } from '@/components/i18n/I18nProvider';
@@ -265,7 +264,10 @@ export default function Hero() {
         )}
         {error && <p id="hero-error" role="alert" className="font-medium">{error}</p>}
         {!mine && won && <div className="flex flex-wrap items-center gap-5">{compare}<p className="max-w-[24rem]"><San>{t(won.san === 'O-O' ? 'home.story.castled' : 'home.story.bait')}</San></p></div>}
-        {!mine && !won && <p className="text-sm text-ink-soft">{t('home.hero.free')} <StartLink /></p>}
+        {!mine && !won && <>
+          <StartLink />
+          <p className="text-sm text-ink-soft">{t('home.hero.free')}</p>
+        </>}
       </div>
 
       <div className="hero-board">
@@ -294,7 +296,7 @@ const other = (s: Site): Site => (s === 'lichess' ? 'chesscom' : 'lichess');
 function StartLink() {
   const t = useT();
   const { chosen, setLevel } = usePrefs();
-  return <Link className="link" href="/puzzles/rated" onClick={() => { if (!chosen) setLevel('new', true).catch(() => {}); }}>{t('home.hero.start')}</Link>;
+  return <ButtonLink className="h-14 px-6 sm:justify-self-start" href="/puzzles/rated" onClick={() => { if (!chosen) setLevel('new', true).catch(() => {}); }}>{t('home.hero.start')}</ButtonLink>;
 }
 
 /** The game's moves under the board, a cell each; taken back, they are struck out. */
