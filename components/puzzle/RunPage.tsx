@@ -1,5 +1,6 @@
 'use client';
 
+import Blank from '@/components/comic/Blank';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import RunPlayer from '@/components/puzzle/RunPlayer';
 import RunResult, { RunCells, RunVerdict } from '@/components/puzzle/RunResult';
@@ -162,12 +163,9 @@ export default function RunPage({ mode }: { mode: Mode }) {
   else if (!info) body = <p className="text-ink-soft">{t('puzzles.loading')}</p>;
   else if (!run)
     body = (
-      <div className="max-w-[40rem] space-y-6">
-        {mode === 'race' && (
-          <p>{info.ghost ? t('puzzles.ghostSolved', { score: info.ghost.score }) : t('puzzles.noGhost')}</p>
-        )}
-        <div><Button variant="primary" onClick={begin}>{t('puzzles.start')}</Button></div>
-      </div>
+      <Blank action={<Button variant="primary" onClick={begin}>{t('puzzles.start')}</Button>}>
+        {mode === 'race' && (info.ghost ? t('puzzles.ghostSolved', { score: info.ghost.score }) : t('puzzles.noGhost'))}
+      </Blank>
     );
   else {
     const left = run.over ? 0 : remainingMs(run, now);

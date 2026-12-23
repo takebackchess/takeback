@@ -53,7 +53,7 @@ export default function SetHomework() {
       {!session ? <p>{t('home.loading')}</p> : !session.available ? <p>{t('account.notSetUp')}</p> : !session.user ? (
         <p className="max-w-prose">{t('homework.signIn')} <Link href="/settings" className="link">{t('share.toSettings')}</Link></p>
       ) : (
-        <form className="max-w-[40rem] space-y-5" onSubmit={(e) => { e.preventDefault(); void create(); }}>
+        <form className="box max-w-[40rem] space-y-5 bg-surface p-5" onSubmit={(e) => { e.preventDefault(); void create(); }}>
           <Field label={t('homework.name')}>
             <input value={title} maxLength={TITLE_MAX} required onChange={(e) => setTitle(e.target.value)} />
           </Field>

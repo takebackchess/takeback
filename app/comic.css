@@ -1,0 +1,254 @@
+/* The comic (round 20, 2026-12-23): a lost game drawn as a strip whose last panel is yours. Thick ink lines, slanted
+   panels, printed dots, pieces that talk. It is the look of every page; globals.css underneath still holds the layout, the
+   sizes and the boards of Settings. Unlayered and after globals.css, so it wins over utilities.
+   Yellow still means where you are (the panel you play), red still means missed. The night edition is the same drawing by
+   lamplight: a dark street, cream lines, panels in moonlight. Contrast: docs/design/contrast-check.mjs. */
+:root[data-look="comic"] {
+  --ground: #7cc8ff; /* the page behind the panels */
+  --paper: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #dff1ff;
+  --ink: #14110f;
+  --ink-soft: #3a4650;
+  --rule: #9fb4c2;
+  --rule-strong: #14110f;
+  --rule-soft: #cfdde6;
+  --hall: #ffffff;
+  --on-hall: #14110f;
+  --plate: #14110f;
+  --on-plate: #ffffff;
+  --accent: #0b5a2e;
+  --danger: #97100a;
+  --on-now-danger: #97100a;
+  --now: #ffd91a;
+  --on-now: #14110f;
+  --play: #ffd91a; /* the panel you play in: yellow by day, a lit frame at night */
+  --play-line: #14110f;
+  --bubble: #ffffff;
+  --on-bubble: #14110f;
+  --drop: #14110f; /* what a button stands on */
+  --drop-go: rgb(20 17 15 / 0.35);
+  /* the panels' squares: light, dark (lib/comic/scene.ts holds the same as print) */
+  --t-sky-l: #ffffff; --t-sky-d: #7cc8ff;
+  --t-sun-l: #ffffff; --t-sun-d: #ffd91a;
+  --t-red-l: #ffd3ca; --t-red-d: #ff4b3a;
+  --t-calm-l: #ffffff; --t-calm-d: #bfe3c8;
+  --font-stack: var(--font-hand), var(--font-body), system-ui, sans-serif;
+  --display-stack: var(--font-poster), var(--font-body), system-ui, sans-serif;
+  --section-stack: var(--display-stack);
+  --num-stack: var(--font-hand), var(--font-body), system-ui, sans-serif;
+  --display-weight: 400;
+  --section-weight: 400;
+  --line: clamp(3px, 0.28vw, 5px);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="comic"]:not([data-theme="light"]) {
+    --ground: #0c1226; --paper: #0c1226; --surface: #16203f; --surface-2: #223058; --ink: #f6f1e4; --ink-soft: #b6c0dc;
+    --rule: #43527f; --rule-strong: #f6f1e4; --rule-soft: #2b3963; --hall: #0c1226; --on-hall: #f6f1e4; --plate: #f6f1e4; --on-plate: #0c1226;
+    --accent: #8fe0b0; --danger: #ff9384; --play: #1d2950; --play-line: #ffd91a; --bubble: #f6f1e4; --drop: #55649a; --drop-go: #8d8a80;
+    --t-sky-l: #b9cbec; --t-sky-d: #5d84c4; --t-sun-l: #f1e2ab; --t-sun-d: #d9ab14; --t-red-l: #e2a79b; --t-red-d: #c73c2d; --t-calm-l: #c9dcd6; --t-calm-d: #6da285;
+  }
+}
+:root[data-look="comic"][data-theme="dark"] {
+  --ground: #0c1226; --paper: #0c1226; --surface: #16203f; --surface-2: #223058; --ink: #f6f1e4; --ink-soft: #b6c0dc;
+  --rule: #43527f; --rule-strong: #f6f1e4; --rule-soft: #2b3963; --hall: #0c1226; --on-hall: #f6f1e4; --plate: #f6f1e4; --on-plate: #0c1226;
+  --accent: #8fe0b0; --danger: #ff9384; --play: #1d2950; --play-line: #ffd91a; --bubble: #f6f1e4; --drop: #55649a; --drop-go: #8d8a80;
+  --t-sky-l: #b9cbec; --t-sky-d: #5d84c4; --t-sun-l: #f1e2ab; --t-sun-d: #d9ab14; --t-red-l: #e2a79b; --t-red-d: #c73c2d; --t-calm-l: #c9dcd6; --t-calm-d: #6da285;
+}
+/* the default board takes the comic's sky; a board chosen in Settings stays as chosen */
+:root[data-look="comic"]:not([data-board]) {
+  --sq-light: var(--t-sky-l);
+  --sq-dark: var(--t-sky-d);
+  --coord-on-light: #14110f;
+  --coord-on-dark: #14110f;
+}
+
+[data-look="comic"] body { background-color: var(--ground); font-weight: 500; }
+[data-look="comic"] :is(h1, h2, .font-display) { font-family: var(--display-stack); font-weight: 400; line-height: 1.04; letter-spacing: -0.01em; }
+/* the poster face is wide where the wall chart's was narrow: its sizes come down to the same length of line */
+[data-look="comic"] :is(h1, h2).text-headline, [data-look="comic"] .rule-double h1 { font-size: clamp(1.75rem, 3.4vw, 3rem); }
+[data-look="comic"] :is(h2, .font-display).text-section, [data-look="comic"] .section-head { font-size: 1.375rem; line-height: 1.15; }
+[data-look="comic"] .font-num { font-weight: 800; }
+[data-look="comic"] .board-frame cg-container { box-shadow: 0 0 0 var(--line) var(--ink); }
+[data-look="comic"] :focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+
+/* the bar: paper with the panels' own line under it */
+[data-look="comic"] .site-nav { border-block-end: var(--line) solid var(--ink); }
+[data-look="comic"] .site-nav > div :focus-visible { outline-color: var(--ink); }
+[data-look="comic"] .site-nav > div > a:first-child { font-size: 1.375rem; font-weight: 400; }
+
+/* buttons stand on their shadow and go down when pressed */
+[data-look="comic"] .btn:is(.btn-go, .btn-plain) { min-height: 3rem; border: var(--line) solid var(--ink); border-radius: 0; font-weight: 800; box-shadow: 0 5px 0 var(--drop); transition: transform 90ms, box-shadow 90ms; }
+[data-look="comic"] .btn.btn-go { box-shadow: 0 5px 0 var(--drop-go); }
+[data-look="comic"] .btn:is(.btn-go, .btn-plain):hover:not(:disabled, [aria-disabled="true"]) { transform: translateY(2px); box-shadow: 0 3px 0 var(--drop); filter: none; }
+[data-look="comic"] .btn:is(.btn-go, .btn-plain):active:not(:disabled, [aria-disabled="true"]) { transform: translateY(5px); box-shadow: 0 0 0 var(--drop); }
+
+/* ── Panels (components/comic/Panel.tsx) ── */
+.c-box { position: relative; min-width: 0; border: var(--line) solid var(--ink); background: var(--surface); }
+.c-play { border-color: var(--play-line); background: var(--play); }
+.c-panel { position: relative; min-width: 0; min-height: 0; overflow: hidden; border: var(--line) solid var(--ink); background: var(--surface); transform: skewX(-4deg); }
+.c-in { position: absolute; inset: 0 -9%; transform: skewX(4deg); container-type: inline-size; }
+.c-in svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.c-cap { position: absolute; inset-inline-start: 11%; top: 0; z-index: 2; max-width: 66%; padding: 0.35em 0.7em; border: max(2px, calc(var(--line) - 1px)) solid #14110f; border-top: 0; background: #ffd91a; color: #14110f; font-size: clamp(0.8125rem, 5.2cqi, 1.3125rem); font-weight: 600; line-height: 1.2; text-wrap: balance; }
+.c-say { position: absolute; z-index: 3; min-width: min-content; max-width: 64%; padding: 0.45em 0.8em; border: max(2px, calc(var(--line) - 1px)) solid #14110f; border-radius: 1.6em; background: var(--bubble); color: var(--on-bubble); font-size: clamp(0.8125rem, 6.2cqi, 1.5625rem); font-weight: 800; line-height: 1.14; text-wrap: balance; }
+.c-say:not([style]) { visibility: hidden; } /* until it is put beside its piece */
+.c-say::before, .c-say::after { content: ""; position: absolute; left: var(--tx, 50%); width: 26px; height: 30px; clip-path: polygon(0 0, 100% 0, 20% 100%); }
+.c-say::before { top: calc(100% - 1px); background: #14110f; }
+.c-say::after { top: calc(100% - 6px); background: var(--bubble); transform: scale(0.72); }
+.c-say[data-under]::before { top: auto; bottom: calc(100% - 1px); transform: scaleY(-1); }
+.c-say[data-under]::after { top: auto; bottom: calc(100% - 6px); transform: scale(0.72, -0.72); }
+.c-bang { position: absolute; right: 11%; top: 3%; z-index: 4; font-family: var(--display-stack); font-size: clamp(1.75rem, 19cqi, 6rem); line-height: 1; color: #ffd91a; -webkit-text-stroke: 0.09em #14110f; paint-order: stroke fill; transform: rotate(-9deg); }
+/* inked in, and torn off */
+.c-new .c-in { animation: c-ink 550ms var(--ease-out) both; }
+.c-new .c-bang { animation: c-pop 300ms var(--ease-out) 300ms both; }
+.c-wait .c-in { visibility: hidden; }
+@keyframes c-ink { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes c-pop { from { opacity: 0; transform: rotate(-24deg) scale(2.2); } }
+.c-half { position: absolute; inset: 0; z-index: 6; overflow: hidden; background: var(--surface); pointer-events: none; }
+.c-half:first-of-type { clip-path: polygon(0 0, 56% 0, 47% 22%, 58% 41%, 44% 63%, 55% 82%, 48% 100%, 0 100%); animation: c-left 750ms ease-in both; }
+.c-half:last-of-type { clip-path: polygon(56% 0, 100% 0, 100% 100%, 48% 100%, 55% 82%, 44% 63%, 58% 41%, 47% 22%); animation: c-right 750ms ease-in both; }
+@keyframes c-left { to { transform: translate(-40%, 125%) rotate(-24deg); } }
+@keyframes c-right { to { transform: translate(45%, 125%) rotate(20deg); } }
+/* not drawn yet: pencil. The one you are on: the yellow frame. */
+.c-pencil .c-in svg { filter: grayscale(1) contrast(0.55) brightness(1.42); }
+:root[data-theme="dark"] .c-pencil .c-in svg { filter: grayscale(1) contrast(0.6) brightness(0.62); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .c-pencil .c-in svg { filter: grayscale(1) contrast(0.6) brightness(0.62); } }
+.c-on { z-index: 2; outline: calc(var(--line) * 1.8) solid var(--now); outline-offset: -1px; }
+
+/* ── The stage: title and strip left, the last panel, yours, right (the front page, a sent comic) ── */
+/* pages you have left stay in the document, hidden: only the one on show counts */
+#main:has(> main:not([style*="none"]) .c-stage:not(.returning-hide)), :root:not([data-returning]) #main:has(> main:not([style*="none"]) .c-stage) { max-width: none; }
+/* the day's page is as wide as the window; a position is not */
+:root[data-returning] #main:has(> main:not([style*="none"]) .c-day) { max-width: 128rem; }
+.c-stage { display: grid; gap: 1rem; padding: 1rem clamp(0.75rem, 1.9vw, 2.25rem) 1.5rem; }
+.c-title { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: clamp(0.625rem, 1.7svh, 1.25rem); padding: clamp(1rem, 2.6svh, 2.25rem) clamp(1rem, 2.4vw, 2.75rem); }
+.c-title h1 { font-size: clamp(1.625rem, 10.2vw, 5rem); text-wrap: balance; }
+.c-title p { max-width: 44em; font-size: clamp(1rem, 1.2vw, 1.375rem); line-height: 1.4; }
+.c-strip { display: grid; gap: 0.875rem; min-height: 0; padding: 0 0.875rem; grid-template: 48vw 62vw / 1fr 1fr; }
+.c-strip > :nth-child(3) { grid-column: 1 / -1; }
+.c-strip[data-n="2"] { grid-template: 56vw / 1fr 1fr; }
+@media (max-width: 53.99rem) { .c-strip:not([data-n="2"]) > :last-child .c-say { max-width: 56%; font-size: clamp(0.8125rem, 4.6cqi, 1.5rem); } .c-strip:not([data-n="2"]) > :last-child .c-bang { font-size: clamp(1.75rem, 14cqi, 6rem); } }
+.c-strip[data-n="1"] { grid-template: 56vw / 1fr; }
+.c-stage > .c-play { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 0.875rem clamp(0.625rem, 1.3vw, 1.5rem); }
+.c-ask { align-self: stretch; font-family: var(--display-stack); font-size: clamp(1.375rem, min(2.3vw, 4.4svh), 2.75rem); line-height: 1.05; }
+.c-board { width: round(down, 100%, 8px); --board-max: 100%; }
+.c-board .board-frame cg-container { box-shadow: 0 0 0 var(--line) var(--ink); }
+.c-status { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 0.625rem 1.25rem; min-height: 6.5rem; }
+.c-status > :first-child { flex: 1 1 12rem; }
+.c-status b { display: block; font-size: clamp(1.25rem, 1.5vw, 1.6875rem); font-weight: 800; line-height: 1.2; }
+@media (min-width: 54rem) {
+  .c-stage { grid-template: auto minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr); height: calc(100svh - 3.75rem); min-height: 38rem; max-height: 80rem; }
+  .c-stage > .c-play { grid-area: 1 / 2 / 3 / 3; justify-content: center; }
+  .c-strip { padding: 0 1.5rem; }
+  .c-title h1 { font-size: clamp(2.125rem, min(5.3vw, 9.4svh), 7rem); }
+  .c-strip, .c-strip[data-n="1"], .c-strip[data-n="2"] { grid-template: minmax(0, 1fr) / 1fr 0.86fr 1.14fr; }
+  .c-strip[data-n="2"] { grid-template-columns: 1fr 1fr; }
+  .c-strip[data-n="1"] { grid-template-columns: 1fr; }
+  .c-strip > :nth-child(3) { grid-column: auto; }
+  .c-board { width: round(down, min(100%, 100svh - 19.5rem, 54rem), 8px); }
+}
+@media (min-width: 54rem) and (max-height: 56rem) {
+  .c-title { gap: 0.5rem; padding: 0.75rem 1.25rem; }
+  .c-title h1 { font-size: clamp(1.75rem, 4vw, 3.625rem); }
+  .c-title .btn { padding-inline: 1rem; font-size: 1rem; }
+  .c-say { max-width: 70%; padding: 0.35em 0.7em; border-radius: 1.3em; font-size: clamp(0.8125rem, 5.6cqi, 1.25rem); }
+  .c-cap { font-size: clamp(0.75rem, 4.8cqi, 1.0625rem); }
+  .c-bang { font-size: clamp(1.75rem, 17cqi, 4.375rem); }
+}
+
+/* ── The day's page: a panel a position ── */
+.c-day { display: grid; gap: 1.125rem; }
+.c-sheet { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 40vw; gap: 0.75rem; padding: 0.75rem 1.125rem; }
+.c-sheet button.c-panel { width: 100%; height: 100%; padding: 0; cursor: pointer; text-align: start; }
+.c-side { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1.125rem; padding: clamp(1.125rem, 2.4vw, 2.5rem); }
+.c-side h1 { font-size: clamp(2rem, 3.4vw, 4.25rem); text-wrap: balance; }
+@media (max-width: 53.99rem) { .c-side { order: -1; } }
+@media (min-width: 54rem) {
+  .c-day { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); min-height: min(calc(100svh - 7rem), 62rem); }
+  .c-sheet { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-auto-rows: minmax(11.875rem, 1fr); gap: 0.875rem; padding: 1rem 1.625rem; }
+}
+
+/* ── A puzzle's result: its last panel, drawn ── */
+.c-result { height: clamp(11rem, 34svh, 22rem); margin-inline: 0.75rem; }
+/* a wide column: the panel stands beside the verdict, so the way on stays on the screen */
+.c-over { container-type: inline-size; }
+@container (min-width: 36rem) {
+  [data-look="comic"] .c-over > div:has(.c-result) { position: relative; min-height: 18rem; padding-inline-end: 19rem; }
+  .c-result { position: absolute; inset-inline-end: 0; top: 1rem; width: 17rem; height: 16rem; }
+}
+
+/* ── Every page: the title card, boxes and ruled sheets ── */
+[data-look="comic"] main header.rule-double:not(.head-compact, [aria-labelledby="lesson-h"] *) { padding: clamp(1rem, 1.6vw, 1.75rem) clamp(1rem, 2vw, 2.25rem); border: var(--line) solid var(--ink); background: var(--surface); }
+[data-look="comic"] :is(.box, .rounded-md, .rounded-sm, .rounded-lg) { border-radius: 0; }
+[data-look="comic"] :is(.box, .stat-row, [class~="border-[1.5px]"]:not(.btn)) { border-width: var(--line); border-color: var(--ink); }
+[data-look="comic"] .rule-double { border-block-end-width: var(--line); }
+[data-look="comic"] .sheet { border: var(--line) solid var(--ink); background: var(--surface); }
+[data-look="comic"] .sheet > * > tr > :first-child { padding-inline-start: 0.875rem; }
+[data-look="comic"] .sheet > * > tr > :last-child { padding-inline-end: 0.875rem; }
+[data-look="comic"] .sheet > tbody > tr { border-top-color: var(--rule); }
+[data-look="comic"] .sheet > tbody > tr.sheet-group { border-top: var(--line) solid var(--ink); }
+[data-look="comic"] :is(.section-head, h2.text-section, :is(.flex, .grid):not(section):has(> .section-head, > h2.text-section)) { border-block-start: 0; }
+[data-look="comic"] .tabs { border-block-end: var(--line) solid var(--ink); }
+[data-look="comic"] :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select:not(.c-term), textarea) { border: max(2px, calc(var(--line) - 1px)) solid var(--ink); border-radius: 0; background-color: var(--surface); }
+/* a page's top sections are its panels; what stands around a board being played stays off them (calm while you think) */
+[data-look="comic"] main :is(section:not(section section, .c-stage, .c-day, [aria-labelledby="session-h"], .box section, :has(div.cg-wrap)), .c-boxed) { padding: clamp(1rem, 1.6vw, 1.75rem) clamp(1rem, 1.8vw, 2rem); border: var(--line) solid var(--ink); background: var(--surface); }
+[data-look="comic"] :is(main section:not(:has(div.cg-wrap)), .box, .c-boxed) .sheet { border-inline: 0; }
+[data-look="comic"] .wall { background: var(--ground); }
+[data-look="comic"] .wall-panel { border: var(--line) solid var(--ink); background: var(--surface); }
+/* the title card's drawing stands a little out of the card */
+.c-head { position: relative; min-height: 7.5rem; align-items: center; }
+[aria-labelledby="lesson-h"] .c-head { min-height: 0; margin-block-end: 0; border: 0; padding: 0; } /* a lesson's question stands beside its board: no card */
+.c-head-art { flex: none; align-self: stretch; width: clamp(12rem, 18vw, 20rem); min-height: clamp(8.5rem, 11vw, 12.5rem); margin-block: calc(-0.875rem - var(--line) - clamp(1rem, 1.6vw, 1.75rem)); }
+.c-head-art .c-say { font-size: clamp(0.8125rem, 1.05vw, 1.1875rem); }
+@media (max-width: 39.99rem) {
+  .c-head { align-items: stretch; }
+  .c-head-art { align-self: flex-end; width: 10.5rem; height: 7rem; min-height: 0; margin-block: 0 -2rem; }
+  .c-head-art:has(.c-say) { align-self: stretch; width: auto; height: 8rem; }
+  [data-look="comic"] .sheet > * > tr > :first-child { padding-inline-start: 0.375rem; }
+  [data-look="comic"] .sheet > * > tr > :last-child { padding-inline-end: 0.5rem; }
+}
+/* a bubble beside its piece: the tail points back at it */
+.c-say[data-beside] { max-width: 50%; }
+.c-say[data-beside]::before, .c-say[data-beside]::after { left: auto; right: calc(100% - 2px); top: calc(50% - 8px); width: 22px; height: 18px; clip-path: polygon(100% 0, 100% 100%, 0 65%); }
+.c-say[data-beside]::after { right: calc(100% - 7px); transform: scale(0.76); }
+/* a drill with nothing in it yet */
+.c-blank { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem 2.25rem; padding: clamp(1rem, 1.8vw, 2rem); background: var(--surface); }
+.c-blank > .c-panel { flex: none; width: min(100%, 17rem); height: 13rem; margin-inline: 0.5rem; }
+.c-blank > :last-child { flex: 1 1 16rem; }
+/* panels stand a gutter apart, not a chapter */
+[data-look="comic"] main { --gutter: clamp(1rem, 1.6vw, 1.5rem); }
+[data-look="comic"] main :is(section:not(section section, .c-stage, :has(div.cg-wrap)), .c-boxed):not(:first-child, .grid > *) { margin-block-start: var(--gutter); }
+[data-look="comic"] main :is(.space-y-14, .space-y-16):not(section *) > * { margin-block-end: 0; }
+[data-look="comic"] main :is(.space-y-14, .space-y-16):not(section *) > :not(:first-child) { margin-block-start: var(--gutter); }
+[data-look="comic"] main .grid:not(section *, :has(div.cg-wrap)):has(> section) { gap: var(--gutter); margin-block-end: 0; }
+[data-look="comic"] .c-head:not([aria-labelledby="lesson-h"] *) { margin-block-end: clamp(1.25rem, 1.8vw, 1.75rem); }
+/* a drill's title: a slim card, so the board keeps its height */
+[data-look="comic"] .head-compact { padding: 0.125rem 0.875rem; border: var(--line) solid var(--ink); background: var(--surface); }
+/* Otto speaks as the pieces do: a bubble, its tail towards him */
+.c-otto { position: relative; padding: 0.75rem 1.25rem; border: max(2px, calc(var(--line) - 1px)) solid #14110f; border-radius: 1.6em; background: var(--bubble); color: var(--on-bubble); --ink: #14110f; --ink-soft: #3a4650; }
+.c-otto::before, .c-otto::after { content: ""; position: absolute; inset-inline-start: -22px; top: calc(50% - 2px); width: 24px; height: 18px; background: #14110f; clip-path: polygon(100% 0, 100% 100%, 0 70%); }
+.c-otto::after { inset-inline-start: -14px; background: var(--bubble); transform: scale(0.78); }
+[data-look="comic"] :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--ink); }
+[data-look="comic"] main .head-compact h1.text-section { font-size: clamp(1.25rem, 1.5vw, 1.5rem); }
+@media (min-width: 40rem) { .head-compact > p { flex-basis: 24rem; } } /* a long lead takes its own line before it squeezes */
+.review-fit { --board-above: 14.5rem; }
+#main:has(> aside) .review-fit { --board-above: 19rem; }
+main:has(> .head-compact) { --board-above: 11.5rem; }
+main:has(> .head-compact .for-line) { --board-above: 13rem; }
+.c-moves { padding-inline: 0.5rem; border-inline: 2px solid var(--ink); background: var(--surface); }
+/* the review: its boxes stay close, so a small laptop shows the board, the moments and the note together */
+[data-look="comic"] main .review-fit section[data-testid="review-moments"] { padding: 0.75rem 1rem; }
+[data-look="comic"] .review-fit [data-testid="review-moments"] h2 { font-size: 1.125rem; }
+@media (min-width: 64rem) and (max-height: 49rem) {
+  [data-look="comic"] main .review-fit section[data-testid="review-moments"] { padding-block: 0.375rem 0.25rem; }
+  .review-fit [data-testid="review-moments"] > p { display: none; }
+  .review-fit [data-testid="review-moments"] li > * { padding-block: 0.125rem; }
+  .review-fit [data-testid="mistake-panel"] { padding: 0.375rem 1rem; }
+}
+@media (min-width: 64rem) and (max-height: 49rem) {
+  .review-fit { padding-block-start: 0.5rem; }
+  .review-fit .head-compact { margin-block-end: 0.5rem; }
+  /* under the guide's note the board keeps the width its step buttons need in one row */
+  #main:has(> aside) .review-fit { --board-above: 15rem; }
+  #main:has(> aside) .review-fit .head-compact > p { display: none; }
+}

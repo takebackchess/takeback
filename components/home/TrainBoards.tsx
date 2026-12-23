@@ -7,7 +7,7 @@ import Board from '@/components/Board';
 import MiniBoard from '@/components/openings/MiniBoard';
 import { useT } from '@/components/i18n/I18nProvider';
 import { usePrefs } from '@/components/prefs/PrefsProvider';
-import { STORY } from '@/lib/home/story';
+import { MIDGAME } from '@/lib/home/story';
 
 const line = (sans: string[], from?: string) => { const c = new Chess(from); return [{ fen: c.fen(), last: undefined as [string, string] | undefined }, ...sans.map((s) => { const m = c.move(s); return { fen: m.after, last: [m.from, m.to] as [string, string] | undefined }; })]; };
 const OPENING = line(['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6']);
@@ -38,7 +38,7 @@ export default function TrainBoards() {
     return () => { io.disconnect(); clearInterval(h); };
   }, [animation]);
 
-  const mid = STORY[6].fen, all = PIECES(mid);
+  const mid = MIDGAME, all = PIECES(mid);
   const blind = Math.min(i % (all / 2 + 3), all / 2) * 2;
   const m = i % 16, few = PIECES(MEMORY);
   const op = hold(OPENING, i, 3), game = hold(OPERA.flatMap((x) => [x, x]), i, 3);

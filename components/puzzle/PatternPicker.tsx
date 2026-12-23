@@ -43,7 +43,7 @@ export default function PatternPicker() {
   const option = (k: string) => {
     const about = themeAbout(k, t);
     return (
-      <label key={k} className="flex min-h-11 cursor-pointer items-baseline gap-3 px-2 py-1.5 hover:bg-surface-2 has-checked:bg-surface">
+      <label key={k} className="flex min-h-11 cursor-pointer items-baseline gap-3 px-2 py-1.5 hover:bg-surface-2 has-checked:bg-surface-2">
         <input type="radio" name={name} value={k} checked={k === theme} onChange={() => setPicked(k)} className={`${RADIO} translate-y-1`} />
         <span className="min-w-0"><span className="font-bold">{themeLabel(k, t)}</span>{about && <span className="block text-sm text-ink-soft">{about}</span>}</span>
       </label>
@@ -51,7 +51,7 @@ export default function PatternPicker() {
   };
 
   return (
-    <section aria-labelledby="theme" className="mt-14">
+    <section aria-labelledby="theme" className="c-boxed">
       <SectionHead id="theme" className="scroll-mt-16">{t('puzzles.pattern.title')}</SectionHead>
       <p className="mt-1 max-w-[40rem] text-ink-soft">{t('puzzles.pattern.lead')}</p>
       <div className="mt-4 grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_18rem]">

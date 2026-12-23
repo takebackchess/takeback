@@ -14,7 +14,7 @@ export default async function MastersPage() {
   const t = await getT();
   return (
     <main className="px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
-      <PageHeader title={t('masters.title')} lead={t('masters.intro')} />
+      <PageHeader art="masters" title={t('masters.title')} lead={t('masters.intro')} />
       <div className="space-y-12">
         <LessonsCard />
         {/* no stretch, so a long gaps list doesn't drag the other down */}

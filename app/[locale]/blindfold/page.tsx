@@ -56,7 +56,7 @@ export default function PathPage() {
 
   return (
     <main className={MAIN}>
-      <PageHeader title={t('blindfold.title')} lead={t('blindfold.intro')} actions={
+      <PageHeader art="blindfold" title={t('blindfold.title')} lead={t('blindfold.intro')} actions={
         <ButtonLink variant="primary" href={here.href}>{t(runs?.length ? 'blindfold.continue' : 'blindfold.begin', { n: stageNumber(here.slug) })}</ButtonLink>
       } />
       <div className="mb-10 grid gap-x-12 gap-y-6 lg:grid-cols-2">
@@ -81,7 +81,7 @@ export default function PathPage() {
         ))}
         <div className="border-t-2 border-ink pt-3 text-ink-soft"><p>{t('blindfold.pathNote')}</p></div>
       </section>
-      <section aria-labelledby="method-h" className="mt-14">
+      <section aria-labelledby="method-h" className="c-boxed mt-14">
         <SectionHead id="method-h">{t('blindfold.method')}</SectionHead>
         <div className="mt-3 grid gap-x-12 gap-y-6 lg:grid-cols-2">
           <div className="max-w-[40rem] space-y-3">

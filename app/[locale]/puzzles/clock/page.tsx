@@ -1,5 +1,6 @@
 'use client';
 
+import Blank from '@/components/comic/Blank';
 import ResetOnHide from '@/components/ResetOnHide';
 import FromDue from '@/components/puzzle/FromDue';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -167,8 +168,8 @@ function ClockPage() {
   let body;
   if (error) body = <p role="alert">{error}</p>;
   else if (!list) body = <p className="text-ink-soft">{t('puzzles.loading')}</p>;
-  else if (!p) body = <p className="text-ink-soft">{t(list.length ? 'puzzles.clock.done' : 'puzzles.clock.none')}</p>;
-  else if (!started) body = <Button variant="primary" onClick={start}>{t('puzzles.start')}</Button>;
+  else if (!p) body = <Blank done={!!(list.length)}>{t(list.length ? 'puzzles.clock.done' : 'puzzles.clock.none')}</Blank>;
+  else if (!started) body = <Blank action={<Button variant="primary" onClick={start}>{t('puzzles.start')}</Button>} />;
   else {
     const used = result ? result.timeMs : (moved ?? now) - started;
     const left = Math.max(0, p.budgetMs - used);

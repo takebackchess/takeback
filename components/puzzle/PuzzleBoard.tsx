@@ -22,6 +22,8 @@ import { LiveBoard, setSolo, soloOn, useSolo } from '@/lib/solo';
 import { figurines, San } from '@/components/chess/San';
 import { splitPieces } from '@/lib/figurine';
 import ResultBlock from '@/components/puzzle/ResultBlock';
+import { PanelArt } from '@/components/comic/Panel';
+import { badEnding, newEnding, type Panel } from '@/lib/comic/story';
 
 type Props = {
   id: string;
@@ -31,6 +33,8 @@ type Props = {
   /** `partial`: failed after finding at least the first move of a longer line. `depth` of `of`: your moves found before
    * the first error, of your moves in the line (not in fast runs). */
   onDone: (result: { solved: boolean; timeMs: number; partial?: boolean; calc?: boolean; depth?: number; of?: number;
+    /** the move that ended it, solved: what its panel shows */
+    art?: { fen: string; uci: string };
     cands?: number; bestListed?: boolean; missedKinds?: string[] /* candidates listed first; reported once the engine has looked */ }) => void;
   onNext?: () => void;
   /** The next button's words where the next thing is not a puzzle (a lesson step). */
@@ -119,6 +123,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
   const motifs = themes?.filter((x) => !NOT_MOTIF.has(x)) ?? [];
   // the line being played (the solution, or a line of the coach's tree taken off it), `path` the moves so far from
   // start.fen, `total` the line's length from there
+  const [drawn, setDrawn] = useState<Panel>(); // the result as a comic panel (shown where the comic look is on)
   const [cur] = useState(() => ({ s: createSession(start.fen, start.solution), path: [] as string[], total: start.solution.length }));
   const [noted, setNoted] = useState<{ played: string[]; n: number }>(); // the moves whose coach's comments show
   const [phase, setPhase] = useState<'intro' | 'play' | 'check' | 'over'>(start.opening ? 'intro' : 'play');
@@ -244,7 +249,8 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
     if ((solving && innerWidth < 1024) || (boardWrap.current?.getBoundingClientRect().top ?? under) < under) boardWrap.current?.scrollIntoView({ block: 'start' });
   }, [solving]);
 
-  function finish(solved: boolean) {
+  function finish(solved: boolean, art?: { fen: string; uci: string }) {
+    if (art && !fast) setDrawn(newEnding(art.fen, art.uci));
     setPhase('over');
     setOutcome(solved ? 'solved' : 'failed');
     if (doneRef.current || retry) return;
@@ -252,7 +258,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
     const consumed = cur.path.length; // your moves and their replies
     const of = Math.ceil(cur.total / 2);
     const partial = !solved && consumed > 0;
-    const r = { solved, timeMs: Math.round(performance.now() - t0.current), ...(partial && { partial }), ...(calc && !fast && { calc }), ...(!fast && { depth: solved ? (offCredit.current === undefined ? of : consumed / 2 + offCredit.current) : consumed / 2, of }) };
+    const r = { solved, timeMs: Math.round(performance.now() - t0.current), ...(solved && art && { art }), ...(partial && { partial }), ...(calc && !fast && { calc }), ...(!fast && { depth: solved ? (offCredit.current === undefined ? of : consumed / 2 + offCredit.current) : consumed / 2, of }) };
     if (!judging.current) return onDoneRef.current(r);
     // the result is saved now; the engine's verdict on the list follows when it's ready (usually already is),
     // reported for this puzzle even if the player has moved on
@@ -352,7 +358,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
         if (credit === null) return miss();
         setStatus(credit && alsoText ? alsoText(preferred) : rep ? t('puzzles.rep.alsoFile', { best: preferred }) : t(credit ? 'puzzles.board.alsoGood' : 'puzzles.board.unchecked', { best: preferred }));
         offCredit.current = credit; // the line ended off the stored moves: only the moves found count towards depth
-        finish(true);
+        finish(true, { fen: before, uci });
       })();
       return;
     }
@@ -392,6 +398,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
           if (!alive.current || token !== attempt.current) return;
           const m = replies[0] ? tryMove(probe, replies[0]) : undefined;
           const why = m && whyWrong(before, uci, replies);
+          setDrawn(badEnding(before, uci, replies));
           if (m) {
             setFen(probe.fen());
             setLastMove([m.from, m.to]);
@@ -423,7 +430,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
     }
     const alt = left.length === 1 && uci !== left[0];
     setStatus(`${retry && retryText ? retryText : also !== undefined && alsoText ? alsoText(also) : t(alt ? 'puzzles.board.solvedAlt' : 'puzzles.board.solved')}${said}`);
-    finish(true);
+    finish(true, { fen: before, uci });
   }
 
   // A typed line, "Nf3 e5 Qa4": your moves in turn; a typed reply that isn't the real one stops the line there.
@@ -444,6 +451,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
   // Back to the position before the wrong move (the reply before it stays); the result was already reported.
   function oneBack() {
     attempt.current++;
+    setDrawn(undefined);
     setOutcome(undefined);
     setFen(cur.s.fen()); // a wrong move never entered the session
     setNoted(undefined);
@@ -460,6 +468,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
   function showSolution(auto = false) {
     attempt.current++;
     onShown?.();
+    setDrawn(newEnding(start.fen, start.solution[0]));
     const c = new Chess(start.fen);
     const steps = start.solution.map((u) => ({ san: c.move(parseUci(u)).san, fen: c.fen(), last: squares(u) }));
     setSol({ steps, at: 1 }); // its first move at once, not an empty line; ‹ goes back to the position
@@ -553,7 +562,8 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
           );
           const note = tree && noted && tree.note(noted.played, noted.n);
           // a result of the caller's own (critical moments, the clock) carries the only verdict
-          if (overResult) return <>{overResult}{shownReview}</>;
+          const panel = drawn && !rep && <div className="c-panel c-new c-result solo-off"><PanelArt key={drawn.fen} p={drawn} /></div>;
+          if (overResult) return <div className="c-over"><div>{overResult}{shownReview}{panel}</div></div>;
           if (fast || phase !== 'over') return (
             <>
               {/* two lines reserved: "Black played … Your turn: …" wraps on phones and would push the move box down */}
@@ -569,7 +579,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
           const miss = outcome === 'failed' && !sol && !exhausted;
           const back = 'min-h-11 underline underline-offset-4 hover:text-ink';
           return (
-            <ResultBlock verdictTestid="puzzle-status" tone={outcome === 'failed' && !sol ? 'text-danger' : ''} scroll={false} stick
+            <div className="c-over"><div><ResultBlock verdictTestid="puzzle-status" tone={outcome === 'failed' && !sol ? 'text-danger' : ''} scroll={false} stick
               verdict={<span role="status">{verdict}</span>}
               actions={<>
                 <button type="button" onClick={onNext} className={buttonClass('primary')}>{nextText ?? t(rep ? 'puzzles.rep.next' : 'puzzles.board.next')}</button>
@@ -581,6 +591,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
                   <button type="button" onClick={onRetry} className={back}>{t('puzzles.board.retry')}</button>
                 </div>
               )}>
+              {panel}
               {/* after a miss too: the pattern's name is a hint for the next try, not the move */}
               {motifs.length > 0 && (
                 <ul data-testid="puzzle-motifs" className="solo-off">
@@ -589,7 +600,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
               )}
               {note}
               {shownReview}
-            </ResultBlock>
+            </ResultBlock></div></div>
           );
         })()}
       </div>

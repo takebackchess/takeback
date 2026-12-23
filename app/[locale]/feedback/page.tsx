@@ -10,7 +10,7 @@ export default async function FeedbackPage() {
   const t = await getT();
   return (
     <main className="px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
-      <PageHeader title={t('feedback.title')} lead={t('feedback.lead')} />
+      <PageHeader art="feedback" title={t('feedback.title')} lead={t('feedback.lead')} />
       {/* useSearchParams is request data: Suspense, so the page around it still prerenders */}
       <Suspense fallback={null}><FeedbackForm /></Suspense>
     </main>

@@ -16,7 +16,9 @@ const OPEN = [25, 97] as const; // still to be played for before it; a free piec
 const FIRST = 6; // the first three moves each are opening theory, not a mistake to find
 export const BUDGET_MS = 45_000;
 
-export type FirstMistake = { game: GameRow; ply: number; fen: string; san: string; uci: string; bestUci: string; prevUci: string; spentMs?: number };
+export type FirstMistake = { game: GameRow; ply: number; fen: string; san: string; uci: string; bestUci: string; prevUci: string; spentMs?: number;
+  /** what the engine expects after it, their reply first */
+  line: string[] };
 export type Reading = { game: GameRow; fen: string; uci: string };
 
 /** Lost games first, those Lichess has already evaluated before the rest (they take no search), newest first. */
@@ -84,6 +86,6 @@ async function deeper(engine: Search, game: GameRow, plies: MoveRow[], i: number
   const real = await engine.analyse(plies[i + 1].fen, 18, 700);
   if (moverWinPct(best.score, me) - moverWinPct(real.score, me) < DROP) return null;
   const tc = timeControlOf(game);
-  return { game, ply: p.ply, fen: p.fen, san: p.san, uci: p.uci, bestUci: best.bestUci, prevUci: plies[i - 1].uci,
+  return { game, ply: p.ply, fen: p.fen, san: p.san, uci: p.uci, bestUci: best.bestUci, prevUci: plies[i - 1].uci, line: real.pv?.length ? real.pv : real.bestUci ? [real.bestUci] : [],
     spentMs: spentMs(plies, i, parseInitialMs(tc), incrementMs(tc), tc) };
 }

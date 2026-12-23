@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 // rule; no sides, no fill, no corners. On a phone the label sits above its field and the note under it.
 
 /** The sheet the groups sit on; the page header's rule (PageHeader) is its top. */
-export const FORM = 'border-b-[1.5px] border-ink';
+export const FORM = 'box bg-surface px-4 sm:px-6';
 /** A group (a <section> or <form>): on an ink rule, except the first, which has the sheet's. */
 export const GROUP = 'border-t-[1.5px] border-ink first:border-t-0';
 /** A note: soft ink, beside the field on a desktop, under it on a phone. */

@@ -125,7 +125,7 @@ export default function SeasonSheet() {
 
   return (<>
     {/* the one action (today's session) sits by the title, so a phone meets it before the sheets */}
-    <PageHeader title={<span data-testid="overview-title" className={`block ${sheetTitle()}`}>{title}</span>}
+    <PageHeader art="profile" title={<span data-testid="overview-title" className={`block ${sheetTitle()}`}>{title}</span>}
       actions={data.analysed > 0 && <div data-testid="overview-next"><ButtonLink variant="primary" href="/">{t('home.session.title')}</ButtonLink></div>} />
     <div className="grid gap-x-6 gap-y-6 lg:grid-cols-12">
       {/* phones: a blank sheet puts its one action (the margin) first */}

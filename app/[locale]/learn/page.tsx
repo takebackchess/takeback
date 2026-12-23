@@ -37,7 +37,7 @@ export default async function LearnPage() {
   return (
     <main className="px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
       {/* the words come after every lesson: on a phone that is 10,000px down */}
-      <PageHeader title={t('learn.title')} lead={t('learn.intro')} actions={<a href="#glossary" className={buttonClass('quiet')}>{t('learn.jump')}</a>} />
+      <PageHeader art="learn" title={t('learn.title')} lead={t('learn.intro')} actions={<a href="#glossary" className={buttonClass('quiet')}>{t('learn.jump')}</a>} />
       <div className="space-y-16">
         {/* the lessons (components/learn/Lesson.tsx): a ruled list a group, one row each; the row reads the device's progress */}
         <section aria-labelledby="lessons-h">

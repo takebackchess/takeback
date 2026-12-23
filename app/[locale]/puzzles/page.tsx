@@ -12,7 +12,8 @@ import { listHomework, removeHomework, summary, type HomeworkSet } from '@/lib/s
 import { dueDay } from '@/lib/share/homework';
 import type { AttemptRow, MistakeRow, PuzzleRunRow } from '@/lib/types';
 import { Button, ButtonLink, SectionHead } from '@/components/ui';
-import { COL_HEAD, GroupRow, ROW, ROW_CELLS, ROW_FIGURE, ROW_LINK, Sheet, sheetTitle } from '@/components/ui/Sheet';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { COL_HEAD, GroupRow, ROW, ROW_CELLS, ROW_FIGURE, ROW_LINK, Sheet } from '@/components/ui/Sheet';
 import Link from '@/components/LocaleLink';
 import NextBoard, { shownOf, type Shown } from '@/components/puzzle/NextBoard';
 import OfflinePuzzles from '@/components/puzzle/OfflinePuzzles';
@@ -70,7 +71,7 @@ function First({ due, card, tags, themes }: Pick<Data, 'due' | 'card' | 'tags' |
     return () => { alive = false; };
   }, [mode, pool]);
   return (
-    <section aria-labelledby="first-h" data-testid="first-drill" className="mt-5 grid gap-x-10 gap-y-3 border-t-[1.5px] border-ink pt-5 sm:grid-cols-[18rem_minmax(0,1fr)] sm:items-center">
+    <section aria-labelledby="first-h" data-testid="first-drill" className="c-boxed grid gap-x-10 gap-y-3 sm:grid-cols-[18rem_minmax(0,1fr)] sm:items-center">
       <NextBoard at={mode === 'mistakes' ? card && { fen: card.fen } : at} href={`/puzzles/${mode}`} className="max-sm:w-64" />
       <div className="max-sm:order-first sm:pb-6">
         <h2 id="first-h" className="font-display text-[2rem] leading-[2.125rem] font-bold text-balance sm:text-headline sm:leading-[1.08]">
@@ -126,7 +127,7 @@ export default function PuzzlesPage() {
     el.scrollIntoView();
   }, [shown, loaded]);
 
-  const title = <h1 id="puzzles-h" className={sheetTitle()}>{t('puzzles.title')}</h1>;
+  const title = <PageHeader id="puzzles-h" art="puzzles" title={t('puzzles.title')} />;
   if (error) return <main className={MAIN}>{title}<p role="alert" className="mt-6">{error}</p></main>;
   if (!data || !loaded) return <main className={MAIN}>{title}<p className="mt-6">{t('puzzles.loading')}</p></main>; // prefs too: a strong player never sees the club hub flash first
   const { rating, tags, themes, due, card, homework, games: imported, tries, runs } = data;

@@ -216,7 +216,7 @@ export default function PrepPage() {
 
   return (
     <main className={MAIN}>
-      <PageHeader title={t('prep.title')} lead={t('prep.lead')} />
+      <PageHeader art="prep" title={t('prep.title')} lead={t('prep.lead')} />
 
       {sheet && (
         <div data-testid="prep-sheet" className="mb-10 max-w-[48rem] space-y-4">
@@ -349,7 +349,7 @@ export default function PrepPage() {
 
       <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-2">
       <div>
-      <details data-testid="prep-build" open={formOpen} onToggle={(e) => { if (e.currentTarget.open !== formOpen) setUnfold(e.currentTarget.open); }} className="group max-w-[40rem]">
+      <details data-testid="prep-build" open={formOpen} onToggle={(e) => { if (e.currentTarget.open !== formOpen) setUnfold(e.currentTarget.open); }} className="box group max-w-[40rem] bg-surface p-5">
         {/* set as the "Saved sheets" head beside it: the section face, the row's hairline above (globals.css .section-head) */}
         <summary className="flex min-h-11 cursor-pointer items-center">
           {/* the row is flex for that hairline, which drops the native triangle: the head draws it */}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { liveQuery } from 'dexie';
 import FirstWeek, { useWeekOpen } from '@/components/guide/FirstWeek';
+import DaySheet, { type DayPanel, type Origin } from '@/components/comic/DaySheet';
 import QueueItem, { type Result } from '@/components/puzzle/QueueItem';
 import { useLocale, useT } from '@/components/i18n/I18nProvider';
 import { T } from '@/components/i18n/T';
@@ -42,8 +43,6 @@ const keyOf = (e: Entry) => `${itemKey(e.item)}${e.retry ? ':again' : ''}`;
 const tagOf = (tag: string | undefined) => TAGS.find((x) => x === tag);
 const RULES = [...OVERLOOKED, 'rushed'] as const;
 const SAN = { b: (x: string) => <span className="whitespace-nowrap"><San>{x}</San></span> }; // a move never breaks after its number
-const SCALE_MS = 60_000; // a gauge's full width; a longer think reads as full
-const pct = (ms: number) => `${Math.max(2, (Math.min(ms, SCALE_MS) / SCALE_MS) * 100)}%`;
 const FIGURE = 'font-num font-bold leading-none';
 // how training is going per pattern (lib/skillRecord.ts): shown beside a result, never needed to play
 const loadForm = () => db.puzzleAttempts.toArray().then(loadTrainingForm);
@@ -70,6 +69,8 @@ export default function Session() {
   const [reads, setReads] = useState(0);
   const [tried, setTried] = useState<{ n: number; solved: number }>(); // puzzles done with no game here yet
   const [lastGame, setLastGame] = useState<string>();
+  const [open, setOpen] = useState(false); // a position is on the board; closed: the day's page
+  const [origins, setOrigins] = useState<Record<string, Origin>>({});
   const [today, setToday] = useState(0);
   const [week, setWeek] = useState<DayRow[]>([]);
   const saving = useRef<Promise<unknown>>(Promise.resolve());
@@ -87,6 +88,10 @@ export default function Session() {
       setDone(saved.done);
       setQueue(entries);
       setMore(more);
+      const from = [...entries.map((e) => e.item), ...saved.done.flatMap((d) => d.item ?? [])]
+        .flatMap((it) => { const m = it.kind === 'cards' ? it.mistake : it.kind === 'critical' ? it.critical : undefined; return m ? [{ key: itemKey(it), m }] : []; });
+      void Promise.all([db.moves.bulkGet(from.map(({ m }) => [m.gameId, m.ply - 1])), db.opportunities.bulkGet(from.map(({ m }) => [m.gameId, m.ply]))])
+        .then(([prev, o]) => { if (alive) setOrigins(Object.fromEntries(from.map(({ key }, i) => [key, { prev: prev[i]?.uci, ms: o[i]?.spentMs }]))); }, () => {}); // the page is drawn without them
       setForm(f);
       setLastRule(RULES.find((r) => r === rule));
       setLastGame(games.find((g) => g.analysis === 'done')?.id);
@@ -131,7 +136,7 @@ export default function Session() {
   }, [head, t]);
 
   // the top bar's clock: the time this position has had, from the moment it is shown (thinking starts before the first touch)
-  const waiting = !!headKey && judged?.key !== headKey;
+  const waiting = open && !!headKey && judged?.key !== headKey;
   useEffect(() => {
     if (!waiting) return;
     const t0 = Date.now();
@@ -174,12 +179,13 @@ export default function Session() {
     const gameMs = about && about.key === headKey ? about.gameMs : undefined;
     const tag = it.kind === 'cards' ? it.mistake.tags[0] : it.kind === 'missed' ? tagsOf(it.missed.puzzle.themes)[0] : undefined;
     setJudged({ key: headKey!, solved: r.solved, at: done.length });
-    store([...done, { ms: r.timeMs, solved: r.solved, key: itemKey(it), ...(gameMs !== undefined && { gameMs }), ...(tag && { tag }), ...(head.retry ? { retry: true as const } : !r.solved && { item: it }) }]);
+    store([...done, { ms: r.timeMs, solved: r.solved, key: itemKey(it), ...(gameMs !== undefined && { gameMs }), ...(tag && { tag }), ...(r.art && { art: r.art }), ...(head.retry ? { retry: true as const } : !r.solved && { item: it }) }]);
     setElapsed(r.timeMs);
     setFocus(false);
   }
   const onJudged = (id: string, j: { bestListed: boolean; missedKinds: string[] }) => void saving.current.then(() => addJudging(id, j)).catch(() => {});
   const next = () => { setQueue((q) => q && q.slice(1)); setJudged(null); setSaveError(''); setElapsed(0); };
+  const close = () => { setOpen(false); setElapsed(0); setFocus(false); };
   const why = (w: Overlooked) => { if (judged) store(done.map((d, i) => (i === judged.at ? { ...d, why: w } : d))); };
 
   const rounds = roundsOf(done);
@@ -187,7 +193,7 @@ export default function Session() {
   const row = (label: string, size: number, current: number | undefined) => (
     <div className="grid grid-cols-[1fr_auto] items-center gap-x-7 gap-y-2 sm:flex sm:flex-wrap">
       <div className="focus-dim sm:w-44">
-        <p className="font-bold">{t('home.session.title')}</p>
+        {judged ? <p className="font-bold">{t('home.session.title')}</p> : <Button variant="quiet" onClick={close}>{t('comic.day.back')}</Button>}
         <p className="text-sm text-ink-soft max-sm:hidden">{new Date(today).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       </div>
       <div className={`focus-dim sm:order-last ${rounds.length ? '' : 'invisible'}`}>
@@ -203,6 +209,15 @@ export default function Session() {
   const training = (tag: Tag) => form[tag] && t('profile.ledger.form', { solved: form[tag].available - form[tag].missed, of: form[tag].available });
 
   const first = done.filter((d) => !d.retry);
+  // the day's page: a panel a position, in the order played
+  const panels: DayPanel[] = [
+    ...first.map((d, i): DayPanel => {
+      const art = d.art ?? done.find((r) => r.retry && r.solved && r.key === d.key)?.art, solved = d.solved || rounds[i].pts > 0;
+      return { key: d.key ?? `round:${i}`, state: head?.retry && d.key === itemKey(head.item) ? 'now' : solved ? 'found' : 'missed', item: d.item, art: solved ? art : undefined };
+    }),
+    ...queue.filter((e) => !e.retry).map((e, i): DayPanel => ({ key: itemKey(e.item), state: i || head?.retry ? 'wait' : 'now', item: e.item })),
+  ];
+  const drawnCount = panels.filter((p) => p.state === 'found').length;
   const moreDue = (className: string) => more > 0 && (
     <Sheet className={className}>
       <tbody>
@@ -238,19 +253,19 @@ export default function Session() {
       .sort((x, y) => x.found / x.of - y.found / y.of).slice(0, 5);
     return (
       <section aria-labelledby="session-h" className="space-y-8">
-        <div className="grid items-end gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
+        <DaySheet panels={panels} origins={origins}>
+          <h1 id="session-h" data-testid="session-total">{t('home.session.total', { points: points(scoreOf(rounds)), total: rounds.length })}</h1>
           <div>
-            <h1 id="session-h" data-testid="session-total" className="text-display font-bold lg:text-poster">{t('home.session.total', { points: points(scoreOf(rounds)), total: rounds.length })}</h1>
-            <p role="status" className="mt-2 text-title">{t('home.session.done')} {t('home.session.summary', { found, total: first.length, time: clock(done.reduce((a, d) => a + d.ms, 0)) })}</p>
+            <p role="status" className="text-title">{t('home.session.done')} {t('home.session.summary', { found, total: first.length, time: clock(done.reduce((a, d) => a + d.ms, 0)) })}</p>
             {found < first.length && <p className="mt-1 text-ink-soft">{t('home.session.back', { count: first.length - found })}</p>}
           </div>
           {rule && (
-            <div data-testid="session-rule" className="border-y-[1.5px] border-ink py-3">
-              <h2 className="text-sm text-ink-soft">{t('home.session.rule.title')}</h2>
+            <div data-testid="session-rule" className="w-full border-y-2 border-ink py-3">
+              <h2 className="!text-title">{t('home.session.rule.title')}</h2>
               <p className="mt-1 text-title font-bold">{t(`home.session.rule.${rule}`)}</p>
             </div>
           )}
-        </div>
+        </DaySheet>
         <Crosstable rows={withDay(week, { day, rounds })} today={day} />
         <div className="grid gap-x-14 gap-y-8 lg:grid-cols-2">
           {(worst || table.length > 0) && (
@@ -288,6 +303,32 @@ export default function Session() {
     );
   }
 
+  if (!open) {
+    const n = panels.findIndex((p) => p.state === 'now') + 1, rushed = panels.filter((p) => p.state !== 'found' && p.state !== 'missed' && (origins[p.key]?.ms ?? RUSHED_MS) < RUSHED_MS).length;
+    const timed = panels.map((p, i) => ({ n: i + 1, game: origins[p.key]?.ms, now: rounds[i]?.ms })).filter((x) => x.game !== undefined || x.now !== undefined);
+    return (
+      <section aria-labelledby="session-h" className="space-y-8">
+        <DaySheet panels={panels} origins={origins} onOpen={() => setOpen(true)}>
+          <h1 id="session-h">{drawnCount ? t('comic.day.title', { done: drawnCount, total: panels.length }) : t(done.length ? 'comic.day.none' : 'comic.day.start')}</h1>
+          <p>{t('comic.day.lead')}</p>
+          <Button variant="primary" onClick={() => setOpen(true)}>{t(head.retry ? 'comic.day.again' : 'comic.day.draw', { n })}</Button>
+          {rushed > 0 && <p>{t('comic.day.fast', { n: rushed })}</p>}
+          {!done.length && lastRule && <p data-testid="session-last-rule">{t('home.session.rule.last', { rule: t(`home.session.rule.${lastRule}`) })}</p>}
+          {timed.length > 0 && (
+            <details className="w-full border-t-2 border-ink pt-3">
+              <summary className="min-h-11 cursor-pointer content-center">{t('comic.day.times')}</summary>
+              <table className="w-full text-start">
+                <thead><tr><td /><th scope="col" className="text-start">{t('home.session.strip.game')}</th><th scope="col" className="text-start">{t('home.session.strip.now')}</th></tr></thead>
+                <tbody>{timed.map((x) => <tr key={x.n} className="border-t border-ink"><th scope="row" className="py-1 text-start font-normal">{t('comic.day.panel', { n: x.n })}</th><td>{x.game !== undefined && clock(x.game)}</td><td>{x.now !== undefined && clock(x.now)}</td></tr>)}</tbody>
+              </table>
+            </details>
+          )}
+        </DaySheet>
+        <FirstWeek />
+      </section>
+    );
+  }
+
   const settled = !!judged && !head.retry; // the head already counts in `done`
   const total = first.length + queue.filter((e) => !e.retry).length - (settled ? 1 : 0);
   const count = head.retry ? t('home.session.again') : t('home.session.count', { n: Math.min(total, first.length + (judged ? 0 : 1)), total });
@@ -313,20 +354,14 @@ export default function Session() {
             {best && <Corrected><span className="sr-only">{t('home.session.best')} </span><San>{best}</San></Corrected>}
           </p>
         )}
-        <h1 id="session-h" data-testid="session-result" className="text-headline font-bold text-balance lg:text-[3.75rem] lg:leading-[0.95]">
+        <h1 id="session-h" data-testid="session-result" className="text-[1.5rem] text-balance lg:text-[1.75rem]">
           {result.gameMs !== undefined ? t('home.session.now.game', { now: clock(result.ms), game: clock(result.gameMs) }) : t('home.session.now', { now: clock(result.ms) })}
         </h1>
-        {result.gameMs !== undefined && (
-          <div aria-hidden="true" className="border-b border-rule border-t-[1.5px] border-t-ink py-1.5">
-            {gauge(t('home.session.strip.now'), result.ms, 'bg-ink')}
-            {gauge(t('home.session.strip.game'), result.gameMs, result.gameMs < RUSHED_MS ? 'bg-danger' : 'bg-rule-strong')}
-          </div>
-        )}
         {/* the pattern waits for the result: before it, its name would give the move away */}
         {tag && (
           <p data-testid="session-pattern" className="flex flex-wrap items-center gap-x-3 text-ink-soft">
             <span className="min-w-0 flex-1"><span className="font-bold text-ink">{t(`tag.${tag}`)}.</span> {training(tag)}</span>
-            {trainHref(tag) && <ButtonLink href={trainHref(tag)!}>{t('review.practise')}</ButtonLink>}
+            {trainHref(tag) && <ButtonLink variant="quiet" href={trainHref(tag)!}>{t('review.practise')}</ButtonLink>}
           </p>
         )}
         {!judged.solved && (result.why
@@ -335,7 +370,7 @@ export default function Session() {
             <fieldset data-testid="session-why">
               <legend className="font-bold">{t('home.session.why')}</legend>
               <div className="mt-2 flex flex-wrap gap-2">
-                {OVERLOOKED.map((w) => <Button key={w} onClick={() => why(w)}>{t(`home.session.why.${w}`)}</Button>)}
+                {OVERLOOKED.map((w) => <Button key={w} className="!min-h-11 !border-2 !px-3 !font-semibold !shadow-none" onClick={() => why(w)}>{t(`home.session.why.${w}`)}</Button>)}
               </div>
             </fieldset>
           ))}
@@ -354,7 +389,6 @@ export default function Session() {
                 : count}
         </h1>
         {a && !a.found && pace && <p className="text-ink-soft">{t(`home.session.${pace}.hint`)}</p>}
-        {!done.length && lastRule && <p data-testid="session-last-rule" className="text-sm text-ink-soft">{t('home.session.rule.last', { rule: t(`home.session.rule.${lastRule}`) })}</p>}
       </div>
     );
   }
@@ -394,14 +428,6 @@ export default function Session() {
     </section>
   );
 }
-
-const gauge = (label: string, ms: number, tone: string) => (
-  <div className="grid grid-cols-[6.5rem_1fr_3.25rem] items-center gap-3 py-1">
-    <span className="text-sm text-ink-soft">{label}</span>
-    <span className="relative h-3"><span className={`absolute inset-y-0 start-0 ${tone}`} style={{ width: pct(ms) }} /></span>
-    <span className={`${FIGURE} text-end text-[1.625rem]`}>{clock(ms)}</span>
-  </div>
-);
 
 const verdict = (r: Round) => `home.session.verdict.${r.pts === 1 ? 'found' : r.pts ? 'half' : 'missed'}` as const;
 

@@ -795,9 +795,10 @@ test("show solution: the whole line from the start, stepped with the arrow keys,
   const shown = page.getByTestId("puzzle-solution");
   // the step buttons stay put while the status above the line changes length: a second click lands on the same one
   const fwd = page.getByRole("button", { name: "Next move" });
-  const at = (await fwd.boundingBox())!;
+  const row = fwd.locator(".."); // the button itself sinks while pressed
+  const at = (await row.boundingBox())!;
   await fwd.click();
-  expect((await fwd.boundingBox())!.y).toBe(at.y);
+  expect((await row.boundingBox())!.y).toBe(at.y);
   await page.getByRole("button", { name: "Previous move" }).click();
   await expect(shown).not.toContainText(` ${sans[1]}`);
   for (let i = 1; i < sans.length; i++) await page.keyboard.press("ArrowRight");

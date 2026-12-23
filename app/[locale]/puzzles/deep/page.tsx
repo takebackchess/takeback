@@ -1,5 +1,6 @@
 'use client';
 
+import Blank from '@/components/comic/Blank';
 import ResetOnHide from '@/components/ResetOnHide';
 import FromDue from '@/components/puzzle/FromDue';
 import { useEffect, useRef, useState } from 'react';
@@ -169,7 +170,7 @@ function DeepPage() {
   let body;
   if (error) body = <p role="alert">{error}</p>;
   else if (!list) body = <p className="text-ink-soft">{t('puzzles.loading')}</p>;
-  else if (!ex) body = <p className="text-ink-soft">{t(list.length || attempts.length ? 'puzzles.deep.done' : 'puzzles.deep.none')}</p>;
+  else if (!ex) body = <Blank done={!!(list.length || attempts.length)}>{t(list.length || attempts.length ? 'puzzles.deep.done' : 'puzzles.deep.none')}</Blank>;
   else {
     const e = ex;
     const busy = !!progress;

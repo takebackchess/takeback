@@ -1,5 +1,6 @@
 'use client';
 
+import Blank from '@/components/comic/Blank';
 import ResetOnHide from '@/components/ResetOnHide';
 import FromDue from '@/components/puzzle/FromDue';
 import { useEffect, useRef, useState } from 'react';
@@ -132,7 +133,7 @@ function PositionalPage() {
   let body;
   if (error) body = <p role="alert">{error}</p>;
   else if (!list) body = <p className="text-ink-soft">{t('puzzles.loading')}</p>;
-  else if (!pos) body = <p className="text-ink-soft">{t(list.length || attempts.length ? 'puzzles.positional.done' : 'puzzles.positional.none')}</p>;
+  else if (!pos) body = <Blank done={!!(list.length || attempts.length)}>{t(list.length || attempts.length ? 'puzzles.positional.done' : 'puzzles.positional.none')}</Blank>;
   else {
     const p = pos;
     const best = top?.uci;

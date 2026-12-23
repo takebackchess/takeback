@@ -134,7 +134,7 @@ export default function ProfileFrame<D extends { base: Base }>({ section, load, 
 
 /** The profile's header, also on the report: the title as a fact, one small lead line, the page's own actions. */
 export function ProfileHeader({ fact, lead, actions }: { fact: string; lead?: ReactNode; actions?: ReactNode }) {
-  return <PageHeader title={<span className={`block ${sheetTitle(fact.length > 32)}`}>{fact}</span>}
+  return <PageHeader art="profile" title={<span className={`block ${sheetTitle(fact.length > 32)}`}>{fact}</span>}
     lead={lead && <span className="text-xs">{lead}</span>} actions={actions} />;
 }
 
@@ -181,7 +181,7 @@ export function ProfileStrip({ current, children }: { current: Section | 'week';
   // a phone scrolls the strip to the current page, which may sit past its edge (the report, the last one)
   useEffect(() => { list.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [current]);
   return (
-    <div className="tabs -mt-4 mb-12 flex flex-wrap items-center justify-between gap-x-6 border-b border-rule">
+    <div className="tabs mb-6 flex flex-wrap items-center justify-between gap-x-6 border-b border-rule">
       <nav aria-label={t('profile.nav.label')} className="min-w-0 max-w-full max-sm:basis-full">
         {/* one line: too wide for a phone, it scrolls sideways rather than drop one section alone onto a second line;
             the speed filter then takes the next line */}

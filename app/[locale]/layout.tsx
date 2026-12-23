@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "../globals.css";
+import "../comic.css";
 import { Suspense } from "react";
 import Nav, { NavBar } from "@/components/Nav";
 import AutoSync from "@/components/AutoSync";
@@ -11,7 +12,7 @@ import DataNotice from "@/components/DataNotice";
 import Arrival from "@/components/guide/Arrival";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
 import { PrefsProvider } from "@/components/prefs/PrefsProvider";
-import { body, condensed } from "@/lib/fonts";
+import { body, condensed, hand, poster } from "@/lib/fonts";
 import { isLocale, LOCALES } from "@/lib/i18n/config";
 import { getT, routeMessages } from "@/lib/i18n/server";
 import { rich } from "@/lib/i18n/t";
@@ -25,7 +26,7 @@ import FeedbackLink, { FeedbackLinkHere } from "@/components/feedback/FeedbackLi
 export const generateStaticParams = () => LOCALES.map((locale) => ({ locale }));
 
 // The browser's own bar takes the hall green of the top bar, in both themes.
-export const viewport: Viewport = { themeColor: "#1d5a3c" };
+export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#ffffff" }, { media: "(prefers-color-scheme: dark)", color: "#0c1226" }] };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -45,10 +46,10 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
   const t = await getT(locale);
   // suppressHydrationWarning: the theme script may set data-theme on <html> before React hydrates.
   return (
-    <html
+    <html data-look="comic"
       suppressHydrationWarning
       lang={locale}
-      className={`${body.variable} ${condensed.variable} h-full antialiased`}
+      className={`${body.variable} ${condensed.variable} ${poster.variable} ${hand.variable} h-full antialiased`}
     >
       <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
       <body className="min-h-full"><I18nProvider locale={locale} messages={routeMessages(locale, "root")}><PrefsProvider>

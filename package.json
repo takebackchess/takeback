@@ -18,8 +18,8 @@
     "postinstall": "node scripts/copy-engine.mjs"
   },
   "dependencies": {
-    "@fontsource/fira-sans-extra-condensed": "^5.3.1",
-    "@fontsource/sofia-sans-extra-condensed": "^5.3.1",
+    "@fontsource/dela-gothic-one": "^5.3.1",
+    "@fontsource/shantell-sans": "^5.3.1",
     "@lichess-org/chessground": "10.5.0",
     "chess.js": "1.4.0",
     "dexie": "4.4.7",

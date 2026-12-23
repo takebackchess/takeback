@@ -4,6 +4,8 @@ test("games list filters narrow the list and survive a reload", async ({ page })
   await page.goto("/games");
   // the app creates its database on load; seeding before that would make an empty one
   await expect(page.getByRole("heading", { name: "Games", level: 1 })).toBeVisible();
+  // the heading comes from the server, before the database
+  await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === "blindspot" && d.version! > 1))).toBe(true);
   await page.evaluate(() => new Promise<void>((res, rej) => {
     const open = indexedDB.open("blindspot");
     open.onsuccess = () => {

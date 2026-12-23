@@ -53,9 +53,9 @@ export default function ExplorerPanel({ fen, played }: { fen: string; played?: s
             <thead className="text-sm text-ink-soft">
               <tr className="border-b border-rule">
                 <th scope="col" className="text-start py-1 pe-3 font-normal">{t('masters.explorer.move')}</th>
-                <th scope="col" className="py-1 pe-3 text-end font-normal">{t('masters.explorer.games')}</th>
-                <th scope="col" className="py-1 pe-3 text-end font-normal">{t('masters.explorer.white')}</th>
-                <th scope="col" className="py-1 pe-3 text-end font-normal">{t('masters.explorer.draw')}</th>
+                <th scope="col" className="py-1 pe-3 text-end font-normal max-sm:pe-1.5">{t('masters.explorer.games')}</th>
+                <th scope="col" className="py-1 pe-3 text-end font-normal max-sm:pe-1.5">{t('masters.explorer.white')}</th>
+                <th scope="col" className="py-1 pe-3 text-end font-normal max-sm:pe-1.5">{t('masters.explorer.draw')}</th>
                 <th scope="col" className="py-1 text-end font-normal">{t('masters.explorer.black')}</th>
               </tr>
             </thead>
@@ -65,9 +65,9 @@ export default function ExplorerPanel({ fen, played }: { fen: string; played?: s
                 return (
                   <tr key={m.uci} aria-current={mine ? 'true' : undefined} className={`border-b border-rule-soft last:border-0 ${mine ? 'bg-surface-2 font-bold' : ''}`}>
                     <th scope="row" className="text-start py-1.5 ps-2 pe-3 font-bold">{figurines(m.san)}{mine && <span className="font-normal text-ink-soft"> {t('masters.explorer.played')}</span>}</th>
-                    <td className={`py-1.5 pe-3 text-end ${ROW_FIGURE}`}>{f.number(m.games)}</td>
-                    <td className={`py-1.5 pe-3 text-end ${ROW_FIGURE}`}>{pct(m.white, m.games)}</td>
-                    <td className={`py-1.5 pe-3 text-end ${ROW_FIGURE}`}>{pct(m.draws, m.games)}</td>
+                    <td className={`py-1.5 pe-3 text-end max-sm:pe-1.5 ${ROW_FIGURE}`}>{f.number(m.games)}</td>
+                    <td className={`py-1.5 pe-3 text-end max-sm:pe-1.5 ${ROW_FIGURE}`}>{pct(m.white, m.games)}</td>
+                    <td className={`py-1.5 pe-3 text-end max-sm:pe-1.5 ${ROW_FIGURE}`}>{pct(m.draws, m.games)}</td>
                     <td className={`py-1.5 text-end ${ROW_FIGURE}`}>{pct(m.black, m.games)}</td>
                   </tr>
                 );

@@ -10,7 +10,7 @@ import './otto.css'; // plain CSS: Turbopack's Tailwind rule (next.config.ts) dr
 // says is text beside it. Settings can switch Otto off (the `otto` flag); the words stay.
 export type OttoPose = 'look' | 'point' | 'think' | 'band' | 'read' | 'rest';
 
-const DARK = 'var(--on-now)', WHITE = 'var(--on-hall)'; // the same in both schemes
+const DARK = 'var(--on-now)', WHITE = 'var(--bubble)'; // the same in both schemes
 
 /** An arm: `d` its outline, open at the shoulder, `hand` where it ends, `finger` one on from the hand. */
 const Arm = ({ d, hand: [x, y], finger }: { d: string; hand: [number, number]; finger?: string }) => (

@@ -70,7 +70,7 @@ export default function MoveList({ moves, ply, onSelect, evals = false, noted = 
   // and every row a snap point: the list always starts and ends on a row boundary, no row cut in half.
   // shortcut: a saved line between moves is taller than a row, so below one the last row can still be cut; fine while lines are rare.
   return (
-    <ol ref={list} className="relative grid content-start max-h-[calc(22.5rem+3px)] snap-y snap-mandatory grid-cols-2 gap-x-1 overflow-y-auto border-y-[1.5px] border-ink tabular-nums max-sm:max-h-[calc(22rem+3px)]" aria-label={t('review.moves')}>
+    <ol ref={list} className="c-moves relative grid content-start max-h-[calc(22.5rem+3px)] snap-y snap-mandatory grid-cols-2 gap-x-1 overflow-y-auto border-y-[1.5px] border-ink tabular-nums max-sm:max-h-[calc(22rem+3px)]" aria-label={t('review.moves')}>
       {tree(0)}
       {moves.map((m) => (
         <Fragment key={m.ply}>

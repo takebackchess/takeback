@@ -292,7 +292,7 @@ export default function GameReview({ game, moves, mistakes, initialPly, self, on
           <div className="min-w-0 space-y-5 lg:col-start-2 lg:row-start-1 wide-low:row-span-2">
           {self && <SelfResult game={game} moves={moves} self={self} mistakes={mistakes} onSelect={jump} />}
           <Moments game={game} moves={moves} mistakes={mistakes} ply={line ? -1 : ply} onSelect={jump} opened={opened} onShow={(p) => { reveal(p); jump(p - 1); }} />
-          <div data-testid="mistake-panel" className="min-h-12 space-y-1 border-t-[1.5px] border-ink pt-3">
+          <div data-testid="mistake-panel" className="box min-h-12 space-y-1 bg-surface p-4">
             {line ? <p className="text-ink-soft">{t('review.line.hint')}</p> : <>
             {ply === 0 && <p className="text-ink-soft">{t('review.hint')}</p>}
             {ply === 0 && biggest !== undefined && <Button variant="quiet" onClick={() => jump(biggest)}>{t('review.biggest')}</Button>}
@@ -368,7 +368,7 @@ export default function GameReview({ game, moves, mistakes, initialPly, self, on
             <MoveList moves={moves} ply={ply} onSelect={go} evals={level === 'strong'} noted={notes}
               vars={{ lines: L.lines, active: L.line ? { id: L.line.id, at: L.at } : null, onSelect: (from, id, at) => { setPly(from); L.select(id, at); } }} />
           </div>
-          <div className="w-full max-w-[var(--board-max,520px)] space-y-3 border-t-[1.5px] border-ink pt-3 lg:col-start-1 lg:row-start-3 lg:mt-2">
+          <div className="w-full box max-w-[var(--board-max,520px)] space-y-3 bg-surface p-4 lg:col-start-1 lg:row-start-3 lg:mt-2">
             <EvalGraph wins={wins} moves={moves} ply={ply} onSelect={go} />
             <p className="text-sm text-ink-soft">{t('review.legend')}</p>
             <p className="text-sm text-ink-soft pointer-coarse:hidden">{t('review.keys')}</p>

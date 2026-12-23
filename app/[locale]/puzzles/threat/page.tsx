@@ -1,5 +1,6 @@
 'use client';
 
+import Blank from '@/components/comic/Blank';
 import ResetOnHide from '@/components/ResetOnHide';
 import FromDue from '@/components/puzzle/FromDue';
 import { useEffect, useRef, useState } from 'react';
@@ -157,7 +158,7 @@ function ThreatPage() {
   if (error) body = <p role="alert">{error}</p>;
   else if (!list) body = <p className="text-ink-soft">{t('puzzles.loading')}</p>;
   else if (looking) body = <p className="text-ink-soft" data-testid="threat-looking">{t('puzzles.threat.looking', { n: checked })}</p>;
-  else if (over || !threat) body = <p className="text-ink-soft">{t(shown || list.length ? 'puzzles.threat.done' : 'puzzles.threat.none')}</p>;
+  else if (over || !threat) body = <Blank done={!!(shown || list.length)}>{t(shown || list.length ? 'puzzles.threat.done' : 'puzzles.threat.none')}</Blank>;
   else {
     const th = threat;
     const them = th.userColor === 'white' ? 'black' : 'white';

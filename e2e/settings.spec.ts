@@ -60,7 +60,7 @@ test("colour theme: dark is applied before paint after a reload, without hydrati
 
   await page.reload({ waitUntil: "domcontentloaded" });
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--paper").trim())).toBe("#0e1712");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--paper").trim())).toBe("#0c1226");
   await page.waitForLoadState("networkidle");
   await expect(theme.getByLabel("Dark")).toBeChecked();
 
@@ -68,7 +68,7 @@ test("colour theme: dark is applied before paint after a reload, without hydrati
   await expect.poll(() => storedTheme(page)).toBe("light");
   await page.emulateMedia({ colorScheme: "dark" });
   await page.reload({ waitUntil: "domcontentloaded" });
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--paper").trim())).toBe("#f5f6f1");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--paper").trim())).toBe("#ffffff");
 
   await page.waitForLoadState("networkidle");
   await theme.getByLabel("Same as this device").check();
@@ -106,10 +106,10 @@ test("board colours and coordinates are applied before paint after a reload", as
 
   // The home page's board picks the colours up and hides its coordinates.
   await page.goto("/");
-  await expect(page.locator(".hero-board cg-board piece").first()).toBeVisible();
+  await expect(page.locator(".c-board cg-board piece").first()).toBeVisible();
   // the board paints its dark colour underneath and lays the light squares over it (app/globals.css)
-  expect(await page.locator(".hero-board cg-board").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(93, 109, 126)");
-  await expect(page.locator(".hero-board .cg-wrap coords").first()).toBeHidden();
+  expect(await page.locator(".c-board cg-board").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(93, 109, 126)");
+  await expect(page.locator(".c-board .cg-wrap coords").first()).toBeHidden();
 });
 
 test("backup: download, then restore into an empty browser", async ({ page, browser }) => {

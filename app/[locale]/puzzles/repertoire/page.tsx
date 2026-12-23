@@ -154,7 +154,7 @@ export default function RepertoirePage() {
       )}
       <TabPanel id="rep-view" value={tab} bare={!all.length}>
       {tab === 'drill' && (
-        <section aria-label={t('puzzles.rep.drill')} className={`mt-4 ${playing ? '[--board-above:18rem]' : '[--board-above:14.5rem]'} [main:has([data-testid=puzzle-for])_&]:[--board-above:17.5rem]`}>
+        <section aria-label={t('puzzles.rep.drill')} className={`mt-4 ${playing ? '[--board-above:18rem]' : '[--board-above:15.5rem]'} [main:has([data-testid=puzzle-for])_&]:[--board-above:18.5rem]`}>
           <div className="space-y-3">
             {playing ? (
               <LineDrill key={playing.ch.key} playing={playing} lines={view.fileLines} cards={lines}
@@ -182,7 +182,7 @@ export default function RepertoirePage() {
         </section>
       )}
 
-      {tab === 'board' && <section aria-label={t('puzzles.rep.tab.board')} className="mt-4 [--board-above:14.5rem] [main:has([data-testid=puzzle-for])_&]:[--board-above:17.5rem]"><Explore key={color} data={view} side={color} /></section>}
+      {tab === 'board' && <section aria-label={t('puzzles.rep.tab.board')} className="mt-4 [--board-above:15.5rem] [main:has([data-testid=puzzle-for])_&]:[--board-above:18.5rem]"><Explore key={color} data={view} side={color} /></section>}
 
       {/* first in the tab: the play-out's end links here */}
       {tab === 'lines' && <Repairs repairs={both ? repairs.filter((r) => r.id.startsWith(`${color}:`)) : repairs} data={view} onPractise={(id) => { setFocus(id); setTab('drill'); }} />}

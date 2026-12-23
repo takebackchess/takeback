@@ -1,5 +1,6 @@
 'use client';
 
+import { MARK } from '@/lib/pwa/icon-art';
 import Link from '@/components/LocaleLink';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -47,11 +48,10 @@ function useDue(path: string | null): number {
   return due;
 }
 
-// The brand mark: four squares of a board, the last one yellow: the square you are on.
+// The brand mark (lib/pwa/icon-art.tsx).
 const Mark = () => (
-  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" className="shrink-0">
-    <rect width="9" height="9" fill="#fff" /><rect x="11" width="9" height="9" fill="#7fa992" />
-    <rect y="11" width="9" height="9" fill="#7fa992" /><rect x="11" y="11" width="9" height="9" fill="var(--now)" />
+  <svg aria-hidden="true" width="30" height="30" viewBox="0 1 64 63" className="shrink-0">
+    <path d={MARK.bubble} fill="#ffd91a" stroke="#14110f" strokeWidth="5" strokeLinejoin="round" /><path d={MARK.pawn} fill="#14110f" />
   </svg>
 );
 

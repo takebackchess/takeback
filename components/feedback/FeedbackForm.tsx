@@ -46,7 +46,7 @@ export default function FeedbackForm() {
   const over = text.length > FEEDBACK_MAX_CHARS;
   const near = text.length >= NEAR;
   return (
-    <form onSubmit={(e) => void send(e)} className="max-w-[40rem] space-y-4">
+    <form onSubmit={(e) => void send(e)} className="box max-w-[40rem] space-y-4 bg-surface p-5">
       <Field label={t('feedback.label')} hint={t('feedback.hint')}>
         <textarea required rows={8} value={text} onChange={(e) => setText(e.target.value)}
           aria-invalid={over || undefined} aria-describedby={near ? countId : undefined} />

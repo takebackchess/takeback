@@ -1,5 +1,6 @@
 'use client';
 
+import Blank from '@/components/comic/Blank';
 import ResetOnHide from '@/components/ResetOnHide';
 import { useEffect, useRef, useState } from 'react';
 import Board from '@/components/Board';
@@ -99,7 +100,7 @@ function ComparePage() {
   let body;
   if (error) body = <p role="alert">{error}</p>;
   else if (!list) body = <p className="text-ink-soft">{t('puzzles.loading')}</p>;
-  else if (!p) body = <p className="text-ink-soft">{t(list.length || attempts.length ? 'puzzles.compare.done' : 'puzzles.compare.none') /* compared them all lately: not "none yet" */}</p>;
+  else if (!p) body = <Blank done={!!(list.length || attempts.length)}>{t(list.length || attempts.length ? 'puzzles.compare.done' : 'puzzles.compare.none') /* compared them all lately: not "none yet" */}</Blank>;
   else {
     const side = p.fen.split(' ')[1] === 'b' ? 'black' : 'white';
     body = (

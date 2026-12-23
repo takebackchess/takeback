@@ -44,7 +44,7 @@ export default function PlanPage() {
   if (error || !data)
     return (
       <main className={MAIN}>
-        <PageHeader title={t('plan.title')} />
+        <PageHeader art="plan" title={t('plan.title')} />
         {error ? <LoadFailed message={error} retryLabel={t('queue.retry')} retry={() => { setError(''); setTick((n) => n + 1); }} /> : <Placeholder label={t('home.loading')} className="mt-6 h-40 max-w-[48rem]" />}
       </main>
     );
@@ -74,7 +74,7 @@ export default function PlanPage() {
   const ROW_SETTING = 'py-3';
   return (
     <main className={MAIN}>
-      <PageHeader title={title} />
+      <PageHeader art="plan" title={title} />
       <div className="grid gap-x-6 gap-y-6 lg:grid-cols-12">
         <div className="min-w-0 space-y-14 lg:col-span-8">
           <section aria-labelledby="lesson-h">

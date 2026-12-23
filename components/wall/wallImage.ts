@@ -2,7 +2,7 @@ import type { Tile } from '@/lib/wall/load';
 
 // The wall as a 1200x630 PNG, drawn on a canvas in the browser from the boards on the page: nothing leaves the device.
 const W = 1200, H = 630, M = 22, GAP = 14, FOOT = 104, MAX = 21;
-const HALL = '#1d5a3c', PAPER = '#f5f6f1', INK = '#10231a', RED = '#b3261a';
+const HALL = '#7cc8ff', PAPER = '#ffffff', INK = '#14110f', RED = '#97100a';
 const ROLE: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 
 /** The most columns-by-rows room `n` boards can have: how many columns, and a board's side. */
@@ -71,7 +71,7 @@ export async function wallPng(list: Tile[], board: Element, words: { title: stri
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(found ? '1' : '0', x0 + side - c / 2, y0 + side - c / 2);
   });
-  ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = INK; ctx.textBaseline = 'middle';
   ctx.textAlign = 'left'; ctx.font = `800 58px ${num}`; ctx.fillText(words.title, M, H - FOOT / 2 + 4, 820);
   ctx.textAlign = 'right'; ctx.font = `700 34px ${num}`; ctx.fillText(words.site, W - M, H - FOOT / 2 + 4, 320);
   return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('canvas.toBlob gave nothing'))), 'image/png'));

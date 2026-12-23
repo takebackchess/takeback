@@ -80,7 +80,7 @@ function Picker({ games, onPick }: { games: Classic[]; onPick: (g: Classic) => v
     return () => { alive = false; };
   }, [games]);
   return (
-    <ul className="divide-y divide-rule-soft border-b-[1.5px] border-ink" aria-label={t('masters.guess.list')}>
+    <ul className="box divide-y divide-rule-soft px-4 sm:px-6" aria-label={t('masters.guess.list')}>
       {games.map((g) => {
         const best = bests[g.id];
         return (

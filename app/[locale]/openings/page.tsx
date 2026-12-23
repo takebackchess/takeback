@@ -23,7 +23,7 @@ export default async function OpeningsPage() {
   const moves = (id: GuideId) => { const g = guide(id)!; return g.line.slice(0, g.start).map((m, i) => (i % 2 ? m : numbered(g.line, i))).join(' '); };
   return (
     <main className="px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
-      <PageHeader title={t('openings.title')} lead={t('openings.lead')} />
+      <PageHeader art="openings" title={t('openings.title')} lead={t('openings.lead')} />
       <div className="space-y-14">
         <section aria-labelledby="basics-h" className="flex flex-col gap-x-10 gap-y-5 sm:flex-row sm:items-center">
           <MiniBoard fen={after(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'O-O']).fen} className="w-40 shrink-0" />

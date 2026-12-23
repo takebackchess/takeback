@@ -1,7 +1,7 @@
 // The report as a 1200x630 PNG, drawn on a canvas in the browser: nothing leaves the device. It is the page's ruled
 // sheet on paper and ink: an ink rule above and below, soft rules between rows, no boxes, tints or pills.
 // Always the light page (the light tokens of globals.css): a shared image doesn't follow the viewer's colour scheme.
-const PAPER = '#f5f6f1', INK = '#10231a', INK_SOFT = '#536259', RULE_SOFT = '#dde3db';
+const PAPER = '#ffffff', INK = '#14110f', INK_SOFT = '#3a4650', RULE_SOFT = '#cfdde6';
 const W = 1200, H = 630, M = 60;
 // the sheets open on the header's ink rule (TOP): one rule there, not two 36px apart
 const ROW = 46, HEAD = 36, TOP = 160; // a sheet row at its least, the column-head row, the sheets' top
@@ -72,7 +72,9 @@ export async function reportPng(card: Card): Promise<Blob> {
     return top + 2;
   };
 
-  fill(0, 0, W, H, PAPER);
+  fill(0, 0, W, H, '#7cc8ff');
+  fill(24, 24, W - 48, H - 48, INK);
+  fill(28, 28, W - 56, H - 56, PAPER);
   // the page header: the title in the display face, the period, the wordmark at the end; one ink rule under it
   text(card.title, M, 104, `600 60px ${num}`, INK);
   text('Takeback', W - M, 104, `600 24px ${num}`, INK_SOFT, true);

@@ -29,7 +29,7 @@ import { points as score } from '@/lib/session';
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 // a filter term in the sentence: the native select, drawn as an underlined word. The rule is painted 0.6em below the
 // box's middle, so it sits under the word, not under the box, whatever its height (44px on a phone, for the thumb)
-const TERM = 'cursor-pointer appearance-none rounded-none border-0 bg-transparent p-0 font-bold leading-normal text-ink [field-sizing:content] max-sm:min-h-11 '
+const TERM = 'c-term cursor-pointer appearance-none rounded-none border-0 bg-transparent p-0 font-bold leading-normal text-ink [field-sizing:content] max-sm:min-h-11 '
   + 'bg-[image:linear-gradient(var(--ink-soft),var(--ink-soft))] bg-[length:100%_1.5px] bg-[position:0_calc(50%_+_0.6em)] bg-no-repeat hover:bg-[image:linear-gradient(var(--ink),var(--ink))]';
 const SAN = { b: (x: string) => <span className="whitespace-nowrap"><San>{x}</San></span> }; // a move never breaks after its number
 const COLS = 7;
@@ -78,7 +78,7 @@ function toRow(g: GameRow, moves: MoveRow[], held: boolean): Row {
 
 export default function GamesPage() {
   const t = useT();
-  return <Suspense fallback={<main className={MAIN}><PageHeader title={<span className={`block ${sheetTitle()}`}>{t('games.title')}</span>} /><Placeholder label={t('home.loading')} /></main>}><Games /></Suspense>;
+  return <Suspense fallback={<main className={MAIN}><PageHeader art="games" title={<span className={`block ${sheetTitle()}`}>{t('games.title')}</span>} /><Placeholder label={t('home.loading')} /></main>}><Games /></Suspense>;
 }
 
 /** One game's row. Memoised: the queue reports every position it analyses, and 2000 rows can't be drawn again each time. */
@@ -119,7 +119,7 @@ const GameTr = memo(function GameTr({ r, no, imported, live }: { r: Row; no: num
       </td>
       <td className="max-sm:hidden">{turned()}</td>
       <td className={`${ROW_FIGURE} text-end max-md:hidden`} data-testid="accuracy">{acc === undefined ? '' : fmt.number(acc, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
-      <td className={`${ROW_FIGURE} whitespace-nowrap text-end`}>{g.undated ? '–' : fmt.day(g.date)}</td>
+      <td className={`${ROW_FIGURE} text-end max-sm:!text-base sm:whitespace-nowrap`}>{g.undated ? '–' : fmt.day(g.date)}</td>
     </tr>
   );
 });
@@ -183,14 +183,14 @@ function Games() {
   if (error || !rows)
     return (
       <main className={MAIN}>
-        <PageHeader title={<span className={`block ${sheetTitle()}`}>{t('games.title')}</span>} />
+        <PageHeader art="games" title={<span className={`block ${sheetTitle()}`}>{t('games.title')}</span>} />
         <div>{error ? <LoadFailed message={error} retryLabel={t('queue.retry')} retry={() => { setError(''); setTries((n) => n + 1); }} /> : <Placeholder label={t('home.loading')} />}</div>
       </main>
     );
   if (rows.length === 0)
     return (
       <main className={MAIN}>
-        <PageHeader title={<span className={`block ${sheetTitle()}`}>{t('games.title')}</span>} />
+        <PageHeader art="games" title={<span className={`block ${sheetTitle()}`}>{t('games.title')}</span>} />
         <p className="text-title">{t('games.empty')}</p>
         <ButtonLink variant="primary" href="/import" className="mt-6">{t('home.hero.import')}</ButtonLink>
         <Joke at="games-empty" className="mt-10" />
@@ -256,7 +256,7 @@ function Games() {
 
   return (
     <main className={MAIN}>
-      <PageHeader id="games-h" title={<span className={`block ${sheetTitle(long)}`}><T k={titleKey} vars={titleVars} components={SAN} /></span>} />
+      <PageHeader art="games" id="games-h" title={<span className={`block ${sheetTitle(long)}`}><T k={titleKey} vars={titleVars} components={SAN} /></span>} />
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <search aria-label={t('games.filter.label')} className="min-w-0">
           <details ref={openWide}>
@@ -267,7 +267,7 @@ function Games() {
             </p>
           </details>
         </search>
-        <div className="flex shrink-0 flex-wrap gap-x-5">
+        <div className="flex flex-wrap sm:shrink-0 gap-x-5">
           {rows.some((r) => r.g.analysis === 'error') && <Button variant="quiet" onClick={retry}>{t('games.retryFailed')}</Button>}
           <ButtonLink variant="quiet" href="/wall">{t('wall.title')}</ButtonLink>
           <Button variant="quiet" disabled={done.length === 0} onClick={exportAll}>{t('games.exportAll')}</Button>

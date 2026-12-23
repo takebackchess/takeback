@@ -10,7 +10,7 @@ test("RU: home, import and games stay Russian and under /ru", async ({ page }) =
     route.fulfill({ status: 200, contentType: "application/x-ndjson", body: readFileSync(FIXTURE, "utf8") }),
   );
   await page.goto("/ru");
-  await expect(page.getByRole("heading", { name: "Верните тот ход." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Перерисуйте концовку." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Посмотрите, что вы тренируете" })).toBeVisible();
   await expect(page.getByRole("main").getByText("Партии остаются у вас", { exact: true })).toBeVisible();
 
@@ -50,5 +50,5 @@ test("ES: plan, profile and import are Spanish and under /es", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Importar partidas" })).toBeVisible();
 
   await page.goto("/es");
-  await expect(page.getByRole("heading", { name: "Retira esa jugada." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Redibuja el final." })).toBeVisible();
 });

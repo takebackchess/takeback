@@ -1,4 +1,4 @@
-// Checks WCAG contrast of the text colours in app/globals.css (light :root and the dark data-theme block).
+// Checks WCAG contrast of the text colours in app/globals.css (light :root and the dark data-theme block) and app/comic.css.
 // Run: node docs/design/contrast-check.mjs   (exits 1 if any pair is under 4.5:1)
 import { readFileSync } from "node:fs";
 
@@ -32,6 +32,17 @@ for (const [name, t] of [["light", light], ["dark", dark]]) {
   for (const [f, g] of graphics) {
     const r = ratio(t[f], t[g]);
     if (!(r >= 3)) { failed++; console.log(`${name}: ${f} on ${g} = ${r.toFixed(2)} FAIL (graphic, 3:1)`); }
+  }
+}
+// The comic look (app/comic.css): its own inks on its own grounds, by day and in the night edition.
+const comic = readFileSync(new URL("../../app/comic.css", import.meta.url), "utf8");
+const part = (start) => { const i = comic.indexOf(start); if (i < 0) throw new Error("not found: " + start); return vars(comic.slice(i, comic.indexOf("}", i))); };
+const day = part('--ground: #'), night = { ...day, ...part(':root[data-look="comic"][data-theme="dark"] {') };
+for (const [name, t] of [["comic day", day], ["comic night", night]]) {
+  for (const f of ["ink", "ink-soft", "accent", "danger"]) for (const g of ["ground", "surface", "surface-2", "play"]) {
+    if (g === "play" && (f === "accent" || f === "danger")) continue; // no coloured words stand on the panel you play in
+    const r = ratio(t[f], t[g]);
+    if (!(r >= 4.5)) { failed++; console.log(`${name}: ${f} on ${g} = ${r.toFixed(2)} FAIL`); }
   }
 }
 console.log(failed ? `${failed} pair(s) under 4.5:1` : "all text pairs >= 4.5:1 and graphics >= 3:1 in light and dark");

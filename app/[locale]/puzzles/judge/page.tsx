@@ -1,5 +1,6 @@
 'use client';
 
+import Blank from '@/components/comic/Blank';
 import ResetOnHide from '@/components/ResetOnHide';
 import { useEffect, useRef, useState } from 'react';
 import Board from '@/components/Board';
@@ -102,7 +103,7 @@ function JudgePage() {
   let body;
   if (error) body = <p role="alert">{error}</p>;
   else if (!list) body = <p className="text-ink-soft">{t('puzzles.loading')}</p>;
-  else if (!p) body = <p className="text-ink-soft">{t(list.length ? 'puzzles.judge.done' : 'puzzles.judge.none')}</p>;
+  else if (!p) body = <Blank done={!!(list.length)}>{t(list.length ? 'puzzles.judge.done' : 'puzzles.judge.none')}</Blank>;
   else {
     const truth = bucket(p.win);
     const best = p.bestUci && toSan(p.fen, p.bestUci);

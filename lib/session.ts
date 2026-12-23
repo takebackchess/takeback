@@ -26,7 +26,9 @@ export const OVERLOOKED = ['unseen', 'reply', 'loose', 'order'] as const;
 export type Overlooked = (typeof OVERLOOKED)[number];
 /** One position played: time now, time in the game, and a retry of a miss (which counts for nothing but the relearning).
  *  `key`: the position (itemKey); `item`: kept on a first-try miss, so its retry survives a reload. */
-export type Done = { ms: number; gameMs?: number; solved: boolean; retry?: true; why?: Overlooked; tag?: string; key?: string; item?: DueItem };
+export type Done = { ms: number; gameMs?: number; solved: boolean; retry?: true; why?: Overlooked; tag?: string; key?: string; item?: DueItem;
+  /** the move that solved it, for its panel on the day's page */
+  art?: { fen: string; uci: string } };
 
 /** The rule for the next game: the commonest reason given for today's misses (the first given wins a tie); with none
  *  given, `rushed` when a missed position's game move was played in a hurry. */

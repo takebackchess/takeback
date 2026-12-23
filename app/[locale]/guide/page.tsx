@@ -23,7 +23,7 @@ export default async function GuidePage() {
   );
   return (
     <main className="px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
-      <PageHeader title={t('guide.title')} lead={t('guide.lead')} />
+      <PageHeader art="guide" title={t('guide.title')} lead={t('guide.lead')} />
       <GuideProgress>
         <section aria-labelledby="loop-h">
           <SectionHead id="loop-h" className="max-lg:mb-4">{t('guide.loop.title')}</SectionHead>

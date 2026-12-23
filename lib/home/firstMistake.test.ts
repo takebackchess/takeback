@@ -2,11 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Analysis } from '@/lib/engine/uci';
 import type { GameRow } from '@/lib/types';
 import { firstMistake, readingOrder } from './firstMistake';
-import { SAFE, SANS, STORY, STRONG, TURN } from './story';
 import { Chess } from 'chess.js';
 
 const row = (o: Partial<GameRow>): GameRow => ({ id: 'g', source: 'lichess', white: 'me', black: 'you', userColor: 'white', result: '0-1',
   date: 1, pgn: '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1', importedAt: 1, analysis: 'pending', ...o });
+// an old trap: White takes a pawn on move 4 and is mated on move 7
+const SANS = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nd4', 'Nxe5', 'Qg5', 'Nxf7', 'Qxg2', 'Rf1', 'Qxe4+', 'Be2', 'Nf3#'], TURN = 6;
+const c = new Chess(), STORY = [{ fen: c.fen() }, ...SANS.map((x) => ({ fen: c.move(x).after }))];
 const BEFORE = STORY[TURN].fen, AFTER = STORY[TURN + 1].fen;
 
 /** White is fine until 4.Nxe5, and lost after it. */
@@ -47,12 +49,5 @@ describe('firstMistake', () => {
   it('reads lost games first, the evaluated and newest of them before the others', () => {
     const g = [row({ id: 'won', result: '1-0', date: 9 }), row({ id: 'old', date: 1 }), row({ id: 'new', date: 5 }), row({ id: 'scored', date: 2, lichessAnalysis: [] })];
     expect(readingOrder(g).map((x) => x.id)).toEqual(['scored', 'new', 'old', 'won']);
-  });
-});
-
-describe('the story on the first screen', () => {
-  it('ends in mate, and every move it judges is legal where White goes wrong', () => {
-    expect(new Chess(STORY.at(-1)!.fen).isCheckmate()).toBe(true);
-    expect(new Chess(BEFORE).moves()).toEqual(expect.arrayContaining([...STRONG, ...SAFE, 'Nxe5']));
   });
 });

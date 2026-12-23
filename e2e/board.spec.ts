@@ -1,14 +1,14 @@
 import { test, expect, type Page } from "@playwright/test";
 import { CHESSCOM_GAMES, LICHESS_GAMES } from "./helpers";
 
-// The home page's first screen: a game plays itself, White grabs a pawn on move 4 and is mated; then the move is the
-// visitor's to take back (lib/home/story.ts).
-async function dragOnBoard(page: Page, from: [number, number], to: [number, number]) {
-  const box = (await page.locator(".hero-board cg-board").boundingBox())!;
-  const sq = ([file, rank]: [number, number]) => ({
-    x: box.x + (file + 0.5) * (box.width / 8),
-    y: box.y + (8 - rank - 0.5) * (box.height / 8),
-  });
+// The home page's first screen: a lost game as a comic strip, whose last panel is the visitor's to play
+// (components/home/Hero.tsx, lib/home/story.ts). `black`: the board is seen from Black's side.
+async function dragOnBoard(page: Page, from: string, to: string, black = false) {
+  const box = (await page.locator(".c-board cg-board").boundingBox())!;
+  const sq = (s: string) => {
+    const file = "abcdefgh".indexOf(s[0]), rank = Number(s[1]) - 1;
+    return { x: box.x + ((black ? 7 - file : file) + 0.5) * (box.width / 8), y: box.y + ((black ? rank : 7 - rank) + 0.5) * (box.height / 8) };
+  };
   const a = sq(from), b = sq(to);
   await page.mouse.move(a.x, a.y);
   await page.mouse.down();
@@ -16,37 +16,67 @@ async function dragOnBoard(page: Page, from: [number, number], to: [number, numb
   await page.mouse.up();
 }
 
-const says = (page: Page) => page.getByTestId("hero-says");
+const says = (page: Page) => page.getByTestId("comic-says");
+const strip = (page: Page) => page.getByTestId("comic-strip").locator("> li");
 
-test("the first screen plays the lost game, then takes a better move", async ({ page }) => {
+test("the strip tells the lost game, a wrong move ends as badly, the better one redraws the ending", async ({ page }) => {
   await page.goto("/");
-  await expect(says(page)).toHaveText("Three moves later: checkmate.", { timeout: 20_000 });
-  await expect(says(page)).toHaveText("Now find the better move.", { timeout: 15_000 });
-  await dragOnBoard(page, [2, 3], [5, 6]); // Bxf7+
-  await expect(says(page)).toHaveText("Not this one. Try again.");
-  await expect(says(page)).toHaveText("Now find the better move."); // the piece is back
-  await dragOnBoard(page, [5, 2], [3, 3]); // Nxd4
-  await expect(says(page)).toHaveText("Found it.");
-  await expect(page.getByTestId("hero-compare")).toContainText("then, 0:04");
-  await page.getByRole("button", { name: "Watch it again" }).click();
-  await expect(says(page)).toHaveText("You have White. Your turn.");
+  await expect(strip(page)).toHaveCount(3);
+  await expect(strip(page).nth(0)).toContainText("You think for 2 seconds.");
+  await expect(strip(page).nth(1)).toContainText("Only the king is guarding me!");
+  await expect(strip(page).nth(2)).toContainText("A bishop guards that square.");
+  await expect(says(page)).toContainText("You are Black.");
+  await dragOnBoard(page, "g8", "f6", true);
+  await expect(page.getByRole("heading", { name: "Same trouble." })).toBeVisible();
+  await expect(says(page)).toContainText("f7 is guarded only by your king");
+  await page.getByRole("button", { name: "Take it back" }).click();
+  await expect(says(page)).toContainText("You are Black."); // the piece is back
+  await dragOnBoard(page, "d8", "e7", true);
+  await expect(page.getByRole("heading", { name: "The ending is redrawn." })).toBeVisible();
+  await expect(says(page)).toContainText("Your queen now guards f7.");
+  await expect(strip(page).nth(2)).toContainText("I've got f7.");
+  await page.getByRole("button", { name: "Next comic" }).click();
+  await expect(says(page)).toContainText("You are White.");
 });
 
-test("the game can be skipped and its answer shown without dragging; nothing moves but the board", async ({ page }) => {
+test("the answer can be shown without dragging; nothing moves but the board", async ({ page }) => {
   await page.goto("/");
-  const top = () => page.locator(".hero-board cg-board").evaluate((el) => Math.round(el.getBoundingClientRect().top));
-  await expect(page.locator(".hero-board cg-board piece").first()).toBeVisible();
+  const top = () => page.locator(".c-board cg-board").evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  await expect(page.locator(".c-board cg-board piece").first()).toBeVisible();
   const before = await top();
-  await page.getByRole("button", { name: "Skip to your move" }).click();
   await page.getByRole("button", { name: "Show the answer" }).click();
-  await expect(says(page)).toHaveText("This was the move.");
+  await expect(says(page)).toContainText("was the move.");
   expect(await top()).toBe(before);
 });
 
-test("reduced motion: no self-playing game, the question at once", async ({ page }) => {
+test("reduced motion: the whole strip at once, and nothing is torn", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(says(page)).toHaveText("Now find the better move.");
+  await expect(strip(page).nth(2)).toContainText("A bishop guards that square.");
+  await page.getByRole("button", { name: "Show the answer" }).click();
+  await expect(strip(page).nth(2)).toContainText("The new ending.");
+  await expect(page.locator(".c-half")).toHaveCount(0);
+});
+
+test("a comic is sent as a link: the friend gets the strip and the empty last panel, never the answer", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Show the answer" }).click();
+  await page.getByTestId("comic-send").click();
+  await expect(page.getByTestId("comic-send")).toHaveText("Link copied");
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+  expect(url).toMatch(/\/comic\/[\w-]+$/);
+  await page.goto(url);
+  await expect(page.getByRole("heading", { level: 1, name: "What would you play?" })).toBeVisible();
+  await expect(strip(page)).toHaveCount(3);
+  await expect(page.locator("meta[name=robots]")).toHaveAttribute("content", /noindex/);
+  const picture = await page.request.get(new URL((await page.locator("meta[property='og:image']").first().getAttribute("content"))!).pathname);
+  expect(picture.headers()["content-type"]).toBe("image/png");
+  await dragOnBoard(page, "d8", "e7", true);
+  await expect(says(page)).toContainText("works.");
+  await expect(page.getByRole("link", { name: "Draw my own games" })).toBeVisible();
+  await page.goto("/comic/not-a-comic-at-all-000");
+  await expect(page.getByTestId("comic-strip")).toHaveCount(0);
 });
 
 // Black hangs a bishop on move 4 and White castles past it: the one clear mistake of the game.
@@ -59,10 +89,10 @@ test("a name finds one of the visitor's own mistakes, and keeping the games open
   await page.route(LICHESS_GAMES, (r) => r.fulfill({ status: 200, contentType: "application/x-ndjson", body: JSON.stringify(GAME) + "\n" }));
   await page.goto("/");
   await page.getByRole("textbox", { name: "Your Lichess or Chess.com name" }).fill("Sample_Visitor");
-  await page.getByRole("button", { name: "Find my mistakes" }).click();
-  await expect(says(page)).toContainText("Here you played O-O", { timeout: 60_000 });
-  await dragOnBoard(page, [6, 1], [7, 2]); // gxh3
-  await expect(says(page)).toHaveText("Found it.");
+  await page.getByRole("button", { name: "Draw my game" }).click();
+  await expect(page.getByTestId("hero-says")).toContainText("Here you played O-O", { timeout: 60_000 });
+  await dragOnBoard(page, "g2", "h3");
+  await expect(says(page)).toContainText("gxh3 works.");
   await page.getByRole("button", { name: /^Train with/ }).click();
   await expect(page.locator("#hero-h")).toHaveCount(0, { timeout: 20_000 });
   await expect(page.locator("h1")).toHaveCount(1);

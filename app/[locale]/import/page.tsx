@@ -206,7 +206,7 @@ export default function ImportPage() {
 
   return (
     <main className="px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
-      <PageHeader title={<span className={`block ${sheetTitle()}`}>{stored ? t('import.titleCount', { count: stored }) : t('import.title')}</span>} lead={t('import.lead')} />
+      <PageHeader art="import" title={<span className={`block ${sheetTitle()}`}>{stored ? t('import.titleCount', { count: stored }) : t('import.title')}</span>} lead={t('import.lead')} />
       {/* the result, once there is one, between the title and the sheet */}
       <div ref={result} tabIndex={-1} className={`outline-none ${status ? 'mb-6 space-y-3' : ''}`}>
         <p aria-live="polite" data-testid="import-status" className="font-bold">{status}</p>
@@ -222,8 +222,7 @@ export default function ImportPage() {
         </>}
       </div>
 
-      {/* under a result the sheet takes its own top rule again */}
-      <div className={`${FORM} ${status ? 'border-t-[1.5px]' : ''}`}>
+      <div className={FORM}>
         <form onSubmit={lichess} className={GROUP} aria-labelledby="h-lichess">
           {head(1, 'h-lichess', 'Lichess')}
           <Row label={t('import.liUser')} htmlFor="li-user"><input ref={liUser} onBlur={look} id="li-user" name="username" required className={FIELD} /></Row>

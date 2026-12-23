@@ -30,6 +30,7 @@ test("a session finished after midnight closes the day it was started on, not th
   await expect(page.getByTestId("plan-memory")).toBeVisible(); // the database exists now
   await seed(page, [new Date("2026-12-10T12:00:00"), new Date("2026-12-11T00:05:00")]);
   await page.goto("/");
+  await page.getByRole("button", { name: "Draw panel 1" }).click();
   await expect(page.locator("[data-puzzle-id]")).toHaveAttribute("data-puzzle-id", MIX[0][0]);
   await expect(page.getByTestId("puzzle-status")).toContainText("Your turn", { timeout: 30_000 });
   await page.clock.setFixedTime(NEXT_DAY);
@@ -44,6 +45,7 @@ test("a session finished after midnight closes the day it was started on, not th
   await expect(page.getByTestId("session-total")).toBeVisible();
   // the new day has a session of its own
   await page.reload();
+  await page.getByRole("button", { name: "Draw panel 1" }).click();
   await expect(page.locator("[data-puzzle-id]")).toHaveAttribute("data-puzzle-id", MIX[1][0]);
 });
 

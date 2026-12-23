@@ -133,7 +133,7 @@ test("md and up: one line, and the Index opens every group, marks the page and c
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/games");
   const nav = page.locator("nav.site-nav");
-  expect((await nav.boundingBox())!.height).toBeLessThanOrEqual(58); // one 56px bar, no sidebar
+  expect((await nav.boundingBox())!.height).toBeLessThanOrEqual(59); // one 56px bar and its 3px line, no sidebar
   await expect(nav.getByRole("link", { name: "Takeback, home", exact: true })).toHaveAttribute("href", "/");
   const index = nav.getByRole("button", { name: "Index" });
   await expect(index).toHaveAttribute("aria-expanded", "false");

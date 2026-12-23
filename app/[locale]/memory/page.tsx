@@ -319,7 +319,7 @@ function MemoryPage() {
   return (
     // overflow-x-clip: chessground file coords overhang the board by ~1 px at 375 px
     <main className={`${MAIN} overflow-x-clip`}>
-      {run.phase === 'settings' ? <PageHeader title={t('memory.title')} lead={t('memory.intro')} /> : <DrillHeader title={t('memory.title')} />}
+      {run.phase === 'settings' ? <PageHeader art="memory" title={t('memory.title')} lead={t('memory.intro')} /> : <DrillHeader title={t('memory.title')} />}
       <p role="status" className="sr-only">{message}</p>
       {error && <p role="alert" className="mb-6 font-bold text-danger">{error}</p>}
       <div className={run.phase === 'settings' ? SETUP : ''}>

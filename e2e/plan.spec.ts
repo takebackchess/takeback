@@ -41,7 +41,7 @@ test("fresh profile: plan asks for games and keeps the memory drill; home has no
   await expect(page.getByTestId("plan-week")).toHaveText("0 of 3 sessions");
   await expect(budget.getByRole("radio", { name: "15 min" })).toHaveAttribute("aria-checked", "true");
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Take that move back." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Redraw the ending." })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toHaveCount(0);
 });

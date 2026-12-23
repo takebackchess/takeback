@@ -1,5 +1,6 @@
 'use client';
 
+import Blank from '@/components/comic/Blank';
 import { displayName } from '@/lib/names';
 import { useEffect, useRef, useState } from 'react';
 import ResetOnHide from '@/components/ResetOnHide';
@@ -189,7 +190,7 @@ function PlayoutPage() {
   else if (!drill) {
     const now = Date.now();
     body = list.length === 0 ? (
-      <p className="text-ink-soft">{t('puzzles.playout.empty')}</p>
+      <Blank>{t('puzzles.playout.empty')}</Blank>
     ) : (
       <ul role="list" className="divide-y divide-rule-soft border-b-[1.5px] border-ink">
         {list.map((p) => (
