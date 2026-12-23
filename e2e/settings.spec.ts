@@ -106,10 +106,10 @@ test("board colours and coordinates are applied before paint after a reload", as
 
   // The home page's board picks the colours up and hides its coordinates.
   await page.goto("/");
-  await expect(page.locator("cg-board piece")).toHaveCount(16);
+  await expect(page.locator(".hero-board cg-board piece").first()).toBeVisible();
   // the board paints its dark colour underneath and lays the light squares over it (app/globals.css)
-  expect(await page.locator("cg-board").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(93, 109, 126)");
-  await expect(page.locator(".cg-wrap coords").first()).toBeHidden();
+  expect(await page.locator(".hero-board cg-board").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(93, 109, 126)");
+  await expect(page.locator(".hero-board .cg-wrap coords").first()).toBeHidden();
 });
 
 test("backup: download, then restore into an empty browser", async ({ page, browser }) => {

@@ -75,6 +75,7 @@
   "puzzles.board.unchecked": "El motor no pudo comprobar esa jugada a tiempo; prefería {best}. Resuelto hasta aquí.",
   "puzzles.board.solution": "Solución: {san}",
   "puzzles.board.yourMove": "Tu jugada",
+  "puzzles.board.howToMove": "Toca una pieza y luego una casilla. O escribe tu jugada:",
   "puzzles.board.placeholder": "Cf3 o e2e4",
   "puzzles.board.showSolution": "Ver la solución",
   "puzzles.board.about": "Sobre este problema",

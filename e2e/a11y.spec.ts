@@ -7,7 +7,7 @@ import { importFixture, LICHESS_GAMES } from "./helpers";
 import { TAGS_VERSION } from "../lib/analysis/tags";
 
 // Later tasks append their routes. /games and /profile here show their empty states.
-const ROUTES: string[] = ["/", "/import", "/games", "/profile", "/puzzles", "/memory", "/play", "/blindfold", "/blindfold/lines", "/blindfold/play?level=5", "/puzzles/streak", "/puzzles/storm", "/puzzles/race", "/masters", "/masters/guess", "/masters/lessons/opera", "/plan", "/due", "/offline", "/nope", "/settings", "/about", "/learn", "/es/play", "/es/blindfold", "/es/blindfold/1", "/es", "/es/import", "/es/games", "/es/profile", "/es/plan", "/es/due", "/es/puzzles", "/es/puzzles/streak", "/es/puzzles/storm", "/es/puzzles/race", "/es/memory", "/es/offline", "/es/masters", "/es/masters/guess", "/es/nope", "/es/settings", "/es/about", "/es/learn", "/report", "/prep", "/puzzles/judge", "/puzzles/repertoire", "/puzzles/critical", "/puzzles/playout", "/puzzles/cycle", "/es/report", "/es/prep", "/es/puzzles/judge", "/profile/patterns", "/profile/thinking", "/profile/openings", "/es/profile/thinking", "/homework", "/homework/nope", "/shared/nope", "/es/shared/nope", "/puzzles/homework", "/guide", "/es/guide", "/openings", "/openings/italian", "/openings/basics", "/openings/play"];
+const ROUTES: string[] = ["/", "/import", "/games", "/wall", "/profile", "/puzzles", "/memory", "/play", "/blindfold", "/blindfold/lines", "/blindfold/play?level=5", "/puzzles/streak", "/puzzles/storm", "/puzzles/race", "/masters", "/masters/guess", "/masters/lessons/opera", "/plan", "/due", "/offline", "/nope", "/settings", "/about", "/learn", "/es/play", "/es/blindfold", "/es/blindfold/1", "/es", "/es/import", "/es/games", "/es/profile", "/es/plan", "/es/due", "/es/puzzles", "/es/puzzles/streak", "/es/puzzles/storm", "/es/puzzles/race", "/es/memory", "/es/offline", "/es/masters", "/es/masters/guess", "/es/nope", "/es/settings", "/es/about", "/es/learn", "/report", "/prep", "/puzzles/judge", "/puzzles/repertoire", "/puzzles/critical", "/puzzles/playout", "/puzzles/cycle", "/es/report", "/es/prep", "/es/puzzles/judge", "/profile/patterns", "/profile/thinking", "/profile/openings", "/es/profile/thinking", "/homework", "/homework/nope", "/shared/nope", "/es/shared/nope", "/puzzles/homework", "/guide", "/es/guide", "/openings", "/openings/italian", "/openings/basics", "/openings/play"];
 
 // Axe (light/dark is set by the caller), keyboard focus on the first three tab stops, and no page scroll at 360px.
 async function check(page: Page) {
@@ -59,7 +59,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await importFixture(page);
     await expect(page.locator('tbody tr[data-analysis="done"]')).toHaveCount(2, { timeout: 300_000 });
-    for (const route of ["/games", `/games/${encodeURIComponent("lichess:HqjDTU4A")}`, "/profile", "/profile/patterns", "/profile/thinking", "/profile/openings", "/plan", "/"]) {
+    for (const route of ["/games", "/wall", `/games/${encodeURIComponent("lichess:HqjDTU4A")}`, "/profile", "/profile/patterns", "/profile/thinking", "/profile/openings", "/plan", "/"]) {
       await page.goto(route);
       await expect(page.locator("main, [data-testid=review]").first()).toBeVisible();
       if (route.startsWith("/games/")) {

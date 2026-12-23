@@ -195,22 +195,23 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
     const delta = result && result.after - result.before;
     rated = (
         <p role="status" data-testid="puzzle-rating" className="text-sm text-ink-soft">
-          {ratingProvisional(state.n + Number(!!result)) ? t('rating.provisional', { what: t('puzzles.rating') }) : t('puzzles.rating')}{' '}
+          {level !== 'new' && ratingProvisional(state.n + Number(!!result)) ? t('rating.provisional', { what: t('puzzles.rating') }) : t('puzzles.rating')}{' '}
           <span className={`${ROW_FIGURE} text-ink`}>{result ? result.after : state.rating}</span>
           {delta !== undefined && <span className={`font-num font-bold ${delta >= 0 ? 'text-accent' : 'text-danger'}`}>{` (${delta >= 0 ? '+' : '-'}${Math.abs(delta)})`}</span>}
         </p>
     );
+    const lengths = len && (
+      <div className="space-y-2">
+        <Segmented label={t('puzzles.length.label')} value={len} onChange={(v) => { setLen(v); void setLineLength(v); }}
+          options={LINE_LENGTHS.map((v) => ({ value: v, label: t(`puzzles.length.${v}`) }))} />
+        <p className="note text-sm text-ink-soft">{t('puzzles.length.hint')}</p>
+      </div>
+    );
     body = (
-      <PuzzleBoard id={p.id} start={toSessionStart(p)} themes={p.themes} game={p.game} onDone={onDone} onJudged={onJudged} onNext={next}>
+      <PuzzleBoard id={p.id} start={toSessionStart(p)} themes={p.themes} game={p.game} onDone={onDone} onJudged={onJudged} onNext={next} option={level === 'new' && lengths}>
         {tally.last !== undefined && report}
         {/* it sets the next puzzle, so it stands last in the column, out of the board's way */}
-        {len && (
-          <div className="space-y-2">
-            <Segmented label={t('puzzles.length.label')} value={len} onChange={(v) => { setLen(v); void setLineLength(v); }}
-              options={LINE_LENGTHS.map((v) => ({ value: v, label: t(`puzzles.length.${v}`) }))} />
-            <p className="note text-sm text-ink-soft">{t('puzzles.length.hint')}</p>
-          </div>
-        )}
+        {level !== 'new' && lengths}
         {own}
       </PuzzleBoard>
     );

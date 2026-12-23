@@ -24,6 +24,8 @@ type Props = {
   arrows?: { from: string; to: string }[];
   /** Announce drag moves in a live region; off when the parent announces moves itself. */
   announce?: boolean;
+  /** No move sounds: a board that plays by itself. */
+  silent?: boolean;
 };
 
 function view(chess: Chess) {
@@ -44,7 +46,7 @@ function view(chess: Chess) {
 
 const SQUARE = /^[a-h][1-8]$/;
 
-export default function Board({ fen, orientation = "white", onMove, interactive = true, lastMove, arrows, announce: speak = true }: Props) {
+export default function Board({ fen, orientation = "white", onMove, interactive = true, lastMove, arrows, announce: speak = true, silent = false }: Props) {
   const t = useT();
   const el = useRef<HTMLDivElement>(null);
   const api = useRef<Api>(null);
@@ -140,7 +142,7 @@ export default function Board({ fen, orientation = "white", onMove, interactive 
     chess.current = new Chess(fen);
     const v = view(chess.current);
     // a sound when the position moves by a move or two (lib/sound nearMove), not on the first draw, a reset or a jump
-    if (prefs.sound && lastFen.current && lastFen.current !== fen && lastMove && nearMove(lastFen.current, fen))
+    if (prefs.sound && !silent && lastFen.current && lastFen.current !== fen && lastMove && nearMove(lastFen.current, fen))
       playMove(soundFor(lastFen.current, fen, chess.current.inCheck()));
     lastFen.current = fen;
     api.current?.set({

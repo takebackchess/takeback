@@ -24,7 +24,7 @@ export default function QueueItem({ item, onDone, onJudged, onNext, onHandOff, l
   const fmt = useFormat();
   // D12, the home session: its sentence stands beside the board and its strip under it, the options folded away
   const board = { themes: [], onDone, onJudged, onNext, ...(lead !== undefined && { lead, under, plain: true, retryText }) };
-  if (item.kind === 'cards') return <Card m={item.mistake} board={board} />;
+  if (item.kind === 'cards') return <MistakeCard m={item.mistake} board={board} />;
   if (item.kind === 'lines') {
     const l = item.line;
     return (
@@ -74,7 +74,7 @@ export default function QueueItem({ item, onDone, onJudged, onNext, onHandOff, l
 }
 
 // A mistake card as on its own page: the engine's line is read from the stored move first.
-function Card({ m, board }: { m: MistakeRow; board: Omit<Parameters<typeof PuzzleBoard>[0], 'id' | 'start'> }) {
+export function MistakeCard({ m, board }: { m: MistakeRow; board: Omit<Parameters<typeof PuzzleBoard>[0], 'id' | 'start'> }) {
   const [solution, setSolution] = useState<string[]>();
   useEffect(() => {
     let alive = true;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { db } from '@/lib/db';
 import { RETURNING_KEY } from '@/lib/theme';
 
@@ -9,7 +9,6 @@ const watch = (f: () => void) => { const o = new MutationObserver(f); o.observe(
 /** Whether games or solved work are stored here, as the attribute on <html> says. CSS hides the other half of the home page; this keeps
  *  its main heading out of the document too, so there is one h1. */
 export const useReturning = () => useSyncExternalStore(watch, () => document.documentElement.hasAttribute(FLAG), () => false);
-export const NewVisitor = ({ children }: { children: ReactNode }) => (useReturning() ? null : children);
 
 /** Keeps the returning-player flag (read before paint by the layout's script) in step with what is stored here: games, or
  *  anything solved without them. */

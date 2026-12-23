@@ -419,5 +419,22 @@
   "games.bot.1": "Bot (ganz am Anfang)",
   "games.bot.3": "Bot (Anfänger)",
   "games.bot.5": "Bot (Gelegenheitsspieler)",
-  "games.bot.8": "Bot (Vereinsspieler)"
+  "games.bot.8": "Bot (Vereinsspieler)",
+  "wall.title": "Die Wand",
+  "wall.meta": "Deine Partien als Bretter auf einer Seite, jede angehalten, wo sie kippte. Öffne eine und finde den besseren Zug.",
+  "wall.heading": "Deine Partien an der Wand.",
+  "wall.lead": "Jedes Brett hält dort an, wo die Partie kippte. Beginne mit dem gelben und finde den Zug.",
+  "wall.leadDone": "Jedes Brett hält dort an, wo die Partie kippte. Du hast alle versucht; jedes lässt sich wieder öffnen.",
+  "wall.empty": "Hier hängt noch nichts. Importiere deine Partien, und jede mit einem Fehler bekommt ein Brett.",
+  "wall.waiting": "Die Engine liest deine Partien. Jede mit einem Fehler bekommt hier ein Brett, sobald sie fertig ist.",
+  "wall.count": "Gefunden: {found} von {total}",
+  "wall.start": "Diesen Zug finden",
+  "wall.save": "Als Bild speichern",
+  "wall.saveError": "Speichern nicht möglich: {error}",
+  "wall.tile": "Partie gegen {opponent}, {date}. Deine Farbe: {side}.",
+  "wall.next": "Das nächste zum Lösen.",
+  "wall.found": "Du hast den Zug gefunden.",
+  "wall.missed": "Beim letzten Mal verfehlt.",
+  "wall.solve": "Deine Partie gegen {opponent}",
+  "wall.back": "Zurück zur Wand"
 }

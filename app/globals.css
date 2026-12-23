@@ -314,13 +314,6 @@
   -webkit-text-fill-color: currentColor;
 }
 
-/* The home demo's answer arrow (a chessground line, about 2 board units long) draws on. */
-.demo-solved cg-container svg line { animation: arrow-draw var(--dur-slow) var(--ease-out) both; stroke-dasharray: 3; }
-@keyframes arrow-draw {
-  from { stroke-dashoffset: 3; opacity: 0; }
-  25% { opacity: 1; }
-  to { stroke-dashoffset: 0; }
-}
 /* Reduced motion: every animation and transition jumps to its end state, so entrances render finished.
    JS animations (BoardField) check the same query themselves. */
 @media (prefers-reduced-motion: reduce) {
@@ -724,6 +717,39 @@ main:has(> .head-compact .for-line) { --board-above: 12.5rem; } /* the line that
 /* on the green bar the green focus ring would vanish */
 .site-nav > div :focus-visible { outline-color: var(--now); }
 :root[data-returning] .returning-hide { display: none; }
+
+/* The first screen for someone new: as wide as the window, words left, the whole board and its moves right. */
+.home-hero { --moves: clamp(4.25rem, 8svh, 6rem); display: grid; align-items: center; gap: 2rem clamp(1.5rem, 4vw, 5.5rem); padding: 1.5rem clamp(1rem, 4vw, 5.5rem) 2.5rem; }
+.hero-words { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1rem, 2.6svh, 2rem); }
+.hero-title { font-size: clamp(4rem, 19vw, 6.5rem); line-height: 0.92; overflow-wrap: break-word; }
+.hero-lead { font-size: clamp(1.125rem, 1.25vw, 1.625rem); line-height: 1.45; }
+.hero-says { font-size: clamp(2.5rem, 3.7vw, 5rem); line-height: 1; }
+/* chessground rounds its board down to whole squares: the moves under it keep the same edges */
+.hero-board { width: round(down, 100%, 8px); --board-max: 100%; }
+.hero-moves > li { height: var(--moves); }
+.nav-visit { display: none; }
+:root:not([data-returning]) #main:has(.home-hero) { max-width: none; }
+@media (min-width: 64rem) {
+  .home-hero { min-height: calc(100svh - 3.5rem); grid-template-columns: minmax(0, 1fr) auto; }
+  .hero-board { width: round(down, min(100svh - 11.25rem - var(--moves), 50vw), 8px); }
+  .hero-title { font-size: clamp(4rem, min(9.6vw, 19svh), 14rem); }
+  :root:not([data-returning]) body:has(.home-hero) .nav-visit { display: flex; }
+  :root:not([data-returning]) body:has(.home-hero) .nav-days { display: none; }
+}
+
+/* The wall (/wall): your games as boards on the hall's green, softened so the one you are at stands out. */
+#main:has(.wall) { max-width: none; }
+.wall { min-height: calc(100svh - 3.5rem); padding: clamp(0.75rem, 1.1vw, 1.5rem); background: var(--hall);
+  --wall-light: color-mix(in srgb, var(--sq-light) 88%, var(--sq-dark)); --wall-dark: color-mix(in srgb, var(--sq-dark) 62%, #fff); }
+.wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(9rem, 12.6vw, 16rem), 1fr)); gap: clamp(0.75rem, 1.1vw, 1.5rem); align-items: start; }
+.wall-panel { grid-column: 1 / -1; align-self: stretch; display: grid; align-content: center; gap: clamp(0.75rem, 1vw, 1.5rem); padding: clamp(1.25rem, 1.8vw, 3rem); background: var(--paper); }
+.wall-title { font-size: clamp(3.25rem, 5.2vw, 7.5rem); line-height: 0.95; }
+.wall-tile { position: relative; display: block; }
+.wall-tile:not([data-now], :hover, :focus-visible) .cg-wrap { --sq-light: var(--wall-light); --sq-dark: var(--wall-dark); }
+.wall-tile[data-now] { outline: 6px solid var(--now); }
+.wall-tile:is(:hover, :focus-visible) { outline: 6px solid #fff; }
+.wall-mark { position: absolute; inset-inline-end: 0; bottom: 0; z-index: 4; display: grid; place-content: center; width: 30%; aspect-ratio: 1; background: var(--paper); font-family: var(--num-stack); font-size: clamp(1.25rem, 1.8vw, 2rem); font-weight: 700; line-height: 1; }
+@media (min-width: 48rem) { .wall-panel { grid-column: span 3; grid-row: span 2; } }
 
 /* ── Sheet (components/ui/Sheet.tsx) ──────────────────────────────────────────────────────────────────────────
    A list on ruled paper: a 1.5px ink rule above and below, a 1px soft rule between rows, a group's row on an ink

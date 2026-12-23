@@ -137,7 +137,7 @@ test("profile page shows tactic rates with sample sizes and a chart over time", 
   // with an analysed game here, the home page opens on your training instead of the introduction
   await page.goto("/");
   await expect(page.locator("#session-h")).toBeVisible(); // D12: home is today's session
-  await expect(page.getByRole("heading", { name: "Train on your own games, then see if it shows." })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Take that move back." })).toBeHidden();
   await page.setViewportSize({ width: 375, height: 800 });
   // a phone sorts from a select, as its folded columns have no head
   await page.goto("/profile/thinking");

@@ -10,11 +10,11 @@ test("RU: home, import and games stay Russian and under /ru", async ({ page }) =
     route.fulfill({ status: 200, contentType: "application/x-ndjson", body: readFileSync(FIXTURE, "utf8") }),
   );
   await page.goto("/ru");
-  await expect(page.getByRole("heading", { name: "Тренируйтесь на своих партиях и проверяйте результат." })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Что вы тренируете" })).toBeVisible();
-  await expect(page.getByRole("main").getByText("Партии остаются у вас.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Верните тот ход." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Посмотрите, что вы тренируете" })).toBeVisible();
+  await expect(page.getByRole("main").getByText("Партии остаются у вас", { exact: true })).toBeVisible();
 
-  await page.getByRole("main").getByRole("link", { name: "Загрузить свои партии" }).click();
+  await page.getByRole("main").getByRole("link", { name: "вставьте PGN-файлы" }).click();
   await expect(page).toHaveURL(/\/ru\/import$/);
   await expect(page.getByRole("heading", { name: "Загрузка партий" })).toBeVisible();
   await page.getByLabel("Имя пользователя на Lichess").fill("DrNykterstein");
@@ -50,5 +50,5 @@ test("ES: plan, profile and import are Spanish and under /es", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Importar partidas" })).toBeVisible();
 
   await page.goto("/es");
-  await expect(page.getByRole("heading", { name: "Entrena con tus propias partidas y comprueba si se nota." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Retira esa jugada." })).toBeVisible();
 });

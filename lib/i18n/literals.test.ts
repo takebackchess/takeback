@@ -6,7 +6,7 @@ import { sourceFiles } from './sources';
 // Attributes people read or hear; their string literals must come from the messages too.
 const TEXT_ATTRS = new Set(['aria-label', 'title', 'placeholder', 'alt', 'label', 'hint']);
 // Text that stays as is in every language: the brand mark, product names, chess notation, symbols.
-const ALLOW = new Set(['Takeback', 'Lichess', 'Chess.com', 'Stockfish', 'FEN']);
+const ALLOW = new Set(['Takeback', 'Lichess', 'Chess.com', 'takebackchess.com', 'Stockfish', 'FEN']);
 const SAN = /^(?:[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?|O-O(?:-O)?)[+#]?$/;
 
 /** JSX text and text-attribute string literals containing a letter, as "line: text". */

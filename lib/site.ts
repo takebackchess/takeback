@@ -6,7 +6,7 @@ export const SITE_URL = new URL(
 );
 
 // The public, indexable routes (no per-game or per-mode pages, nor /settings, which is noindex).
-export const PUBLIC_PATHS = ['/', '/plan', '/due', '/games', '/import', '/profile', '/profile/patterns', '/profile/thinking', '/profile/openings', '/puzzles', '/report', '/prep', '/masters', '/openings', '/memory', '/blindfold', '/about', '/learn', '/guide'] as const;
+export const PUBLIC_PATHS = ['/', '/plan', '/due', '/games', '/wall', '/import', '/profile', '/profile/patterns', '/profile/thinking', '/profile/openings', '/puzzles', '/report', '/prep', '/masters', '/openings', '/memory', '/blindfold', '/about', '/learn', '/guide'] as const;
 
 /** hreflang targets for one path: English unprefixed, the rest under /{locale}. */
 export const languages = (path: string) => ({

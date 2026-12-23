@@ -18,6 +18,14 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // The share picture reads these by path, so the build cannot see them: unlisted, it fails online and works here.
+  outputFileTracingIncludes: {
+    "/*/opengraph-image": [
+      "node_modules/@fontsource/sofia-sans-extra-condensed/files/*-latin-800-normal.woff",
+      "node_modules/@fontsource/fira-sans-extra-condensed/files/*-cyrillic-800-normal.woff",
+      "node_modules/@lichess-org/chessground/assets/chessground.cburnett.css",
+    ],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

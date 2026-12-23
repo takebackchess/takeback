@@ -21,7 +21,7 @@ const SIDE: (readonly [string, MsgKey])[] = [['/blindfold', 'nav.blindfold'], ['
 const MAIN: (readonly [string, MsgKey])[] = [['/', 'nav.today'], ['/games', 'nav.games'], ['/plan', 'nav.plan'], ['/puzzles', 'nav.puzzles'], ['/profile', 'nav.profile']];
 const groups = (strong: boolean): Group[] => [
   { key: 'nav.group.start', links: [['/', 'nav.home'], ['/overview', 'nav.overview'], ['/guide', 'nav.guide']] },
-  { key: 'nav.group.review', links: [['/games', 'nav.games'], ['/prep', 'nav.prep']] },
+  { key: 'nav.group.review', links: [['/games', 'nav.games'], ['/wall', 'wall.title'], ['/prep', 'nav.prep']] },
   { key: 'nav.group.train', links: [['/due', 'nav.due'], ['/puzzles', 'nav.puzzles'], ...(strong ? [] : SIDE)] },
   { key: 'nav.group.progress', links: [['/plan', 'nav.plan'], ['/profile', 'nav.profile'], ['/report', 'nav.report']] },
   { key: 'nav.group.study', links: [['/learn', 'learn.lessons.title'], ['/openings', 'nav.openings'], ['/puzzles/repertoire', 'nav.repertoire'], ...(strong ? [] : [['/masters', 'nav.masters'] as const])] },
@@ -114,7 +114,11 @@ export function NavBar({ path, due = 0 }: { path: string | null; due?: number })
         <Link href="/" aria-label={`Takeback${t('nav.homeSuffix')}`} className="me-4 inline-flex min-h-11 shrink-0 items-center gap-2.5 font-display text-[1.875rem] font-bold leading-none text-on-hall no-underline hover:text-on-hall">
           <Mark />Takeback
         </Link>
-        <ul className="hidden items-center gap-x-1 lg:flex">
+        {/* someone new on the home page has no games or plan yet: two links into the page instead (globals.css .nav-visit) */}
+        <p className="nav-visit gap-x-6 text-on-hall [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:font-semibold [&>a]:text-on-hall [&>a]:no-underline [&>a]:hover:underline">
+          <Link href="/#how-h">{t('home.how.title')}</Link><Link href="/#train-h">{t('home.train.title')}</Link>
+        </p>
+        <ul className="nav-days hidden items-center gap-x-1 lg:flex">
           {MAIN.map(([href, key]) => (
             <li key={href}>
               {/* the report is a profile tab, so the bar marks Profile there */}

@@ -75,6 +75,7 @@
   "puzzles.board.unchecked": "Die Engine konnte diesen Zug nicht rechtzeitig prüfen; sie bevorzugte {best}. Bis hierher gelöst.",
   "puzzles.board.solution": "Lösung: {san}",
   "puzzles.board.yourMove": "Dein Zug",
+  "puzzles.board.howToMove": "Tippe auf eine Figur, dann auf ein Feld. Oder gib den Zug ein:",
   "puzzles.board.placeholder": "Sf3 oder e2e4",
   "puzzles.board.showSolution": "Lösung zeigen",
   "puzzles.board.about": "Über diese Aufgabe",

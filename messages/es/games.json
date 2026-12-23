@@ -419,5 +419,22 @@
   "games.bot.1": "Bot (recién empieza)",
   "games.bot.3": "Bot (principiante)",
   "games.bot.5": "Bot (aficionado)",
-  "games.bot.8": "Bot (jugador de club)"
+  "games.bot.8": "Bot (jugador de club)",
+  "wall.title": "La pared",
+  "wall.meta": "Tus partidas como tableros en una página, cada una parada donde se torció. Abre una y busca la mejor jugada.",
+  "wall.heading": "Tus partidas, en la pared.",
+  "wall.lead": "Cada tablero se para donde la partida se torció. Empieza por el amarillo y busca la jugada.",
+  "wall.leadDone": "Cada tablero se para donde la partida se torció. Los has intentado todos; puedes volver a abrir cualquiera.",
+  "wall.empty": "Aquí todavía no hay nada. Importa tus partidas y cada una con un error tendrá su tablero.",
+  "wall.waiting": "El motor está leyendo tus partidas. Cada una con un error tendrá aquí su tablero cuando termine.",
+  "wall.count": "Encontradas: {found} de {total}",
+  "wall.start": "Buscar esta jugada",
+  "wall.save": "Guardar como imagen",
+  "wall.saveError": "No se pudo guardar: {error}",
+  "wall.tile": "Partida contra {opponent}, {date}. Tu color: {side}.",
+  "wall.next": "La siguiente por resolver.",
+  "wall.found": "Encontraste la jugada.",
+  "wall.missed": "La última vez no la encontraste.",
+  "wall.solve": "Tu partida contra {opponent}",
+  "wall.back": "Volver a la pared"
 }

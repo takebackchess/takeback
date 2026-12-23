@@ -28,6 +28,7 @@ export const LOOP = [
   ] }] },
   { id: 'review', groups: [{ id: 'main', features: [
     own('review', '/games', undefined, '/games/[id]'),
+    { id: 'wall', href: '/wall', name: 'wall.title', text: 'wall.meta' },
     own('self', '/settings#prefs-h', 'self.start'),
     { id: 'patterns', href: '/profile/patterns', name: 'profile.patterns.title', text: 'profile.patterns.lead' },
     own('thinking', '/profile/thinking', 'profile.thinking.title'),

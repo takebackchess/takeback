@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 // D13: the coach's red pen. It marks two things only: the game move after a miss (components/home/Session.tsx) and
-// the moves that decided a game (components/review/Moments.tsx); the landing page shows one invented example of the first. Strokes are drawn by hand, so no two rings match a
+// the moves that decided a game (components/review/Moments.tsx); the landing page shows invented examples of both. Strokes are drawn by hand, so no two rings match a
 // border; the ring draws itself once (globals.css `draw`), and stands finished under reduced motion and in lists.
 const INK = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
@@ -14,6 +14,18 @@ export function Circled({ children }: { children: ReactNode }) {
         {/* in a list (a table row, a list item) it stands drawn: rows mount as their data lands, and a ring caught
             mid-stroke reads as a broken mark */}
         <path {...INK} pathLength={1} strokeDasharray={1} strokeDashoffset={1} className="animate-draw in-[tr,li]:animate-none in-[tr,li]:[stroke-dashoffset:0]" d="M52 4 C24 2 5 10 6 21 C7 33 30 38 56 36 C80 34 96 28 94 17 C92 7 70 1 40 6" />
+      </svg>
+    </span>
+  );
+}
+
+/** A ring around a square of the board it is laid over (White below). */
+export function RingSquare({ square }: { square: string }) {
+  const at = { left: `${(square.charCodeAt(0) - 97) * 12.5 - 3}%`, top: `${(8 - Number(square[1])) * 12.5 - 3}%` };
+  return (
+    <span key={square} aria-hidden="true" dir="ltr" className="board-over pointer-events-none">
+      <svg viewBox="0 0 100 100" style={at} className="absolute size-[18.5%] overflow-visible text-(--on-now-danger)">
+        <path {...INK} strokeWidth={5} pathLength={1} strokeDasharray={1} strokeDashoffset={1} className="animate-draw" d="M20 26C44 2 88 10 93 44C98 82 58 99 30 90C2 80 0 42 26 18" />
       </svg>
     </span>
   );

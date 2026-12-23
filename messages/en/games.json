@@ -419,5 +419,22 @@
   "games.bot.1": "Bot (just starting)",
   "games.bot.3": "Bot (beginner)",
   "games.bot.5": "Bot (casual player)",
-  "games.bot.8": "Bot (club player)"
+  "games.bot.8": "Bot (club player)",
+  "wall.title": "The wall",
+  "wall.meta": "Your games as boards on one page, each stopped where it turned. Open one and find the better move.",
+  "wall.heading": "Your games, on the wall.",
+  "wall.lead": "Each board stops where the game turned. Start with the yellow one and find the move.",
+  "wall.leadDone": "Each board stops where the game turned. You have tried them all; open any of them again.",
+  "wall.empty": "Nothing hangs here yet. Import your games, and each one with a mistake in it gets a board.",
+  "wall.waiting": "The engine is reading your games. Each one with a mistake in it gets a board here when it is done.",
+  "wall.count": "Found: {found} of {total}",
+  "wall.start": "Find this move",
+  "wall.save": "Save as a picture",
+  "wall.saveError": "Could not save: {error}",
+  "wall.tile": "Game against {opponent}, {date}. You have {side}.",
+  "wall.next": "The next one to solve.",
+  "wall.found": "You found the move.",
+  "wall.missed": "You missed it last time.",
+  "wall.solve": "Your game against {opponent}",
+  "wall.back": "Back to the wall"
 }

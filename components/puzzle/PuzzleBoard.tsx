@@ -75,6 +75,8 @@ type Props = {
   under?: ReactNode;
   /** The options (calculation, candidates, the key list) fold under one line, so the board and the question stand alone. */
   plain?: boolean;
+  /** One more option for the next puzzle, folded with the others. */
+  option?: ReactNode;
   /** The status when a retry ("Try again") is solved, in place of "Solved.": the home session says what it is worth. */
   retryText?: string;
   /** A lesson's first guided position (components/learn/Lesson.tsx): this square is ringed while the puzzle is played. */
@@ -96,12 +98,14 @@ type Played = { san: string; reply: string; replySan: string; mid: string /* the
 type Solution = { steps: { fen: string; san: string; last: [string, string] }[]; at: number };
 
 /** `retry`: a second try at the same puzzle, which reports nothing: the first try is the result. `misses`: wrong tries so far. */
-function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, onShown, fast, autoFocus, children, review, alternative, kind, ask, result, resultView, alsoText, tree, clockOnTouch, lead, under, plain, retryText, mark, retry, onRetry, calc, onCalc, listFirst, onListFirst, misses, onMiss }:
+function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, onShown, fast, autoFocus, children, review, alternative, kind, ask, result, resultView, alsoText, tree, clockOnTouch, lead, under, plain: asked, option, retryText, mark, retry, onRetry, calc, onCalc, listFirst, onListFirst, misses, onMiss }:
   Props & { retry: boolean; onRetry: () => void; calc: boolean; onCalc: (on: boolean) => void; listFirst: boolean; onListFirst: (on: boolean) => void;
     misses: number; onMiss: () => void }) {
   const t = useT();
   const locale = useLocale();
-  const { moveOn } = usePrefs();
+  const { moveOn, level } = usePrefs();
+  const novice = level === 'new' && !fast; // just starting: how to move, in words, and the options folded away
+  const plain = asked || novice;
   const solo = useSolo();
   const color = start.fen.split(' ')[1] === 'b' ? 'black' : 'white';
   const played = (san: string) => t(color === 'white' ? 'puzzles.board.playedBlack' : 'puzzles.board.playedWhite', { san });
@@ -233,6 +237,12 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
     const under = document.querySelector('.site-nav')?.getBoundingClientRect().bottom ?? 0;
     if (plain && phase === 'over' && el && el.getBoundingClientRect().top < under) el.scrollIntoView({ block: 'nearest' });
   }, [plain, phase]);
+  // a phone scrolled down to the last result: the next position starts with the whole board. The solution puts the board
+  // at the top, so its words have room under it
+  useEffect(() => {
+    const under = document.querySelector('.site-nav')?.getBoundingClientRect().bottom ?? 0;
+    if ((solving && innerWidth < 1024) || (boardWrap.current?.getBoundingClientRect().top ?? under) < under) boardWrap.current?.scrollIntoView({ block: 'start' });
+  }, [solving]);
 
   function finish(solved: boolean) {
     setPhase('over');
@@ -491,7 +501,8 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
       <div ref={boardWrap} className={`relative scroll-mt-16 ${lead ? 'lg:col-start-1 lg:row-span-2 lg:row-start-1' : ''}`}>
         <Board key={boardKey} fen={shown} orientation={flipped === (color === 'white') ? 'black' : 'white'} interactive={phase === 'play' && !calculating} lastMove={shownLast} arrows={arrow ? [arrow] : mark && phase !== 'over' && line.length === 0 ? [{ from: mark, to: mark }] : undefined} onMove={onDrag} announce={false} />
         {/* the diagram's printed caption, for the shown position; the status line already says it to a screen reader */}
-        <div className="mt-1 grid max-w-[var(--board-max,480px)] grid-cols-[1fr_auto_1fr] items-start text-sm text-ink-soft xl:max-w-[var(--board-max,600px)]">
+        {/* a phone's result needs the row's height, so its words and its buttons fit under the board without moving it */}
+        <div className={`${phase === 'over' && !sol && !solo && !fast ? 'max-lg:hidden' : ''} mt-1 grid max-w-[var(--board-max,480px)] grid-cols-[1fr_auto_1fr] items-start text-sm text-ink-soft xl:max-w-[var(--board-max,600px)]`}>
           <p aria-hidden="true" className={`board-caption col-start-2 ${phase === 'over' && !sol ? 'invisible' : ''}`}>{t(`puzzles.board.caption.${toMove}`)}</p>
           {/* 44px to press, hanging into the gap under the caption, so the row stays one line high */}
           {!fast && <button type="button" data-testid="focus-toggle" title={t('puzzles.board.focusHint')} onClick={() => setSolo(!solo)}
@@ -550,18 +561,18 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
           const miss = outcome === 'failed' && !sol && !exhausted;
           const back = 'min-h-11 underline underline-offset-4 hover:text-ink';
           return (
-            <ResultBlock verdictTestid="puzzle-status" tone={outcome === 'failed' && !sol ? 'text-danger' : ''} scroll={false}
+            <ResultBlock verdictTestid="puzzle-status" tone={outcome === 'failed' && !sol ? 'text-danger' : ''} scroll={false} stick
               verdict={<span role="status">{verdict}</span>}
               actions={<>
                 <button type="button" onClick={onNext} className={buttonClass('primary')}>{nextText ?? t(rep ? 'puzzles.rep.next' : 'puzzles.board.next')}</button>
                 {miss && <button type="button" onClick={rep ? onRetry : () => showSolution()} className={buttonClass('quiet')}>{t(rep ? 'puzzles.board.retry' : 'puzzles.board.showSolution')}</button>}
-                {miss && !rep && (
-                  <span className="flex basis-full flex-wrap gap-x-4 text-sm text-ink-soft">
-                    <button type="button" onClick={oneBack} className={back}>{t('puzzles.board.oneBack')}</button>
-                    <button type="button" onClick={onRetry} className={back}>{t('puzzles.board.retry')}</button>
-                  </span>
-                )}
-              </>}>
+              </>}
+              after={miss && !rep && (
+                <div className="flex flex-wrap gap-x-4 text-sm text-ink-soft lg:!mt-3">
+                  <button type="button" onClick={oneBack} className={back}>{t('puzzles.board.oneBack')}</button>
+                  <button type="button" onClick={onRetry} className={back}>{t('puzzles.board.retry')}</button>
+                </div>
+              )}>
               {/* after a miss too: the pattern's name is a hint for the next try, not the move */}
               {motifs.length > 0 && (
                 <ul data-testid="puzzle-motifs" className="solo-off">
@@ -611,7 +622,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
         }}
         className="w-full max-w-md"
       >
-        <label htmlFor={`move-${id}`} className="block font-medium">{t('puzzles.board.yourMove')}</label>
+        <label htmlFor={`move-${id}`} className="block font-medium">{t(novice ? 'puzzles.board.howToMove' : 'puzzles.board.yourMove')}</label>
         <div className="mt-1.5 flex gap-2">
           <input
             ref={input}
@@ -625,12 +636,12 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
             autoCapitalize="off"
             spellCheck={false}
             placeholder={t('puzzles.board.placeholder')}
-            aria-describedby={fast ? undefined : `move-${id}-hint`}
+            aria-describedby={fast || novice ? undefined : `move-${id}-hint`}
             className="block min-h-11 w-full min-w-0 flex-1 rounded-sm border border-ink-soft bg-surface px-3 py-2 text-ink placeholder:text-ink-soft disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           />
           <button type="submit" disabled={phase !== 'play' && phase !== 'check'} aria-disabled={phase === 'check'} className={buttonClass('secondary', 'shrink-0')}>{t('puzzles.board.play')}</button>
         </div>
-        {!fast && <p id={`move-${id}-hint`} className="solo-off mt-1 note text-sm text-ink-soft">{t('puzzles.board.lineHint')}</p>}
+        {!fast && !novice && <p id={`move-${id}-hint`} className="solo-off mt-1 note text-sm text-ink-soft">{t('puzzles.board.lineHint')}</p>}
       </form>
       )}
       {calculating && listed && <p data-testid="cand-yours"><span className="font-medium">{t('puzzles.cands.yours')}</span> <San>{cands.map((c) => c.san).join(', ')}</San></p>}
@@ -652,6 +663,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
           {t('puzzles.cands.toggle')}
         </label>
       )}
+      {option}
       {plain && keys}
       </Fold>
       </div>

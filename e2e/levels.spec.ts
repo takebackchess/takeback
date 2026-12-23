@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
 
 test("the level picked on the home page drives the steps, shows on /settings and survives a reload", async ({ page }) => {
   await page.goto("/");
-  const start = page.getByRole("region", { name: "Where to start" }), hero = page.getByRole("radiogroup", { name: "How do you play?" });
+  const start = page.getByRole("region", { name: "Where to start" }), hero = start.getByRole("radiogroup", { name: "How do you play?" });
   const steps = start.getByTestId("start-steps").getByRole("link");
   // nothing chosen yet: the lowest level is on show, before and after prefs load
   await expect(hero.getByRole("radio", { name: "Just starting" })).toBeChecked();
@@ -57,18 +57,7 @@ test("a beginner with no games gets an easy puzzle at once, then Today with the 
   const dir = path.join(__dirname, "fixtures", "puzzles");
   await page.route("**/puzzles/**/*.json", (r) => r.fulfill({ path: path.join(dir, new URL(r.request().url()).pathname.replace(/^\/puzzles\//, "")) }));
   await page.goto("/");
-  // the answer has its room from the start: showing it moves nothing
-  const top = () => page.evaluate(() => ["#hero-h", "#example cg-board"].map((s) => Math.round(document.querySelector(s)!.getBoundingClientRect().top)));
-  await expect(page.locator("#example cg-board")).toBeVisible();
-  const before = await top();
-  await page.getByRole("button", { name: "Show the answer" }).click();
-  await expect(page.getByTestId("demo-status")).toContainText("Missed fork.");
-  expect(await top()).toEqual(before);
-  // the example lands with its heading clear of the sticky bar
-  await page.getByRole("link", { name: "See an example" }).click();
-  await expect.poll(() => page.evaluate(() => document.querySelector("#sample-h")!.getBoundingClientRect().top - document.querySelector(".site-nav")!.getBoundingClientRect().bottom)).toBeGreaterThan(8);
-
-  await page.getByRole("link", { name: "Solve a puzzle now" }).click();
+  await page.getByRole("link", { name: "Never played online? Start here" }).click();
   await expect(page.getByText("800", { exact: true }).first()).toBeVisible(); // the lowest level's rating
   await expect(page.getByTestId("puzzle-status")).toContainText("Your turn", { timeout: 30_000 });
   const id = await page.locator("[data-puzzle-id]").getAttribute("data-puzzle-id");

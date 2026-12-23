@@ -18,7 +18,7 @@ const PAGE_PATHS = [
   '/', '/puzzles', '/puzzles/rated', '/puzzles/streak', '/puzzles/storm', '/puzzles/race',
   '/puzzles/targeted', '/puzzles/theme', '/puzzles/mistakes', '/puzzles/critical',
   '/puzzles/judge', '/puzzles/repertoire', '/puzzles/playout', '/puzzles/clock', '/puzzles/threat', '/puzzles/compare', '/puzzles/positional', '/puzzles/defence', '/puzzles/deep', '/puzzles/cycle',
-  '/memory', '/offline', '/plan', '/due', '/learn', '/guide', '/report', '/prep', '/games',
+  '/memory', '/offline', '/plan', '/due', '/learn', '/guide', '/report', '/prep', '/games', '/wall',
   '/profile', '/profile/patterns', '/profile/thinking', '/profile/openings',
   '/settings', '/overview', '/import', '/about', '/openings', '/openings/basics', '/openings/play',
 ];

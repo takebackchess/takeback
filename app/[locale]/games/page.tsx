@@ -269,6 +269,7 @@ function Games() {
         </search>
         <div className="flex shrink-0 flex-wrap gap-x-5">
           {rows.some((r) => r.g.analysis === 'error') && <Button variant="quiet" onClick={retry}>{t('games.retryFailed')}</Button>}
+          <ButtonLink variant="quiet" href="/wall">{t('wall.title')}</ButtonLink>
           <Button variant="quiet" disabled={done.length === 0} onClick={exportAll}>{t('games.exportAll')}</Button>
         </div>
       </div>

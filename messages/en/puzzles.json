@@ -75,6 +75,7 @@
   "puzzles.board.unchecked": "The engine couldn't check that move in time; it preferred {best}. Solved up to here.",
   "puzzles.board.solution": "Solution: {san}",
   "puzzles.board.yourMove": "Your move",
+  "puzzles.board.howToMove": "Tap a piece, then a square. Or type your move:",
   "puzzles.board.placeholder": "Nf3 or e2e4",
   "puzzles.board.showSolution": "Show solution",
   "puzzles.board.about": "About this puzzle",

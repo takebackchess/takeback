@@ -22,7 +22,8 @@ export async function GET(request: NextRequest) {
   }
   let up: Response;
   try {
-    up = await fetch(url, { headers: { 'User-Agent': 'Takeback/0.1' }, signal: AbortSignal.timeout(50_000) });
+    // Chess.com writes to the address in the user agent before it blocks an app
+    up = await fetch(url, { headers: { 'User-Agent': 'Takeback/0.1 (+https://takebackchess.com; hello@takebackchess.com)' }, signal: AbortSignal.timeout(50_000) });
   } catch (e) {
     return upstreamFailed(e);
   }

@@ -75,6 +75,7 @@
   "puzzles.board.unchecked": "Движок не успел проверить этот ход; он предпочёл {best}. Решено до этого места.",
   "puzzles.board.solution": "Решение: {san}",
   "puzzles.board.yourMove": "Ваш ход",
+  "puzzles.board.howToMove": "Нажмите на фигуру, затем на поле. Или введите ход:",
   "puzzles.board.placeholder": "Кf3 или e2e4",
   "puzzles.board.showSolution": "Показать решение",
   "puzzles.board.about": "Об этой задаче",
