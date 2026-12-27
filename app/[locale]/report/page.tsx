@@ -73,6 +73,7 @@ function ReportView() {
   const acc = (w: Week) => (w.accuracy === undefined ? DASH : fmt.percent(w.accuracy / 100, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
   const solve = (w: Week) => (w.tries ? fmt.percent(w.solved / w.tries) : DASH);
   const rating = r.provisional ? t('rating.provisional', { what: String(r.rating) }) : String(r.rating); // in text: "2205 (provisional)"
+  const ratingLabel = r.provisional ? t('rating.provisional', { what: t('report.rating') }) : t('report.rating'); // on the page and the image
   const change = r.ratingChange === undefined ? DASH : r.ratingChange > 0 ? `+${r.ratingChange}` : r.ratingChange < 0 ? `−${-r.ratingChange}` : '0';
   const fixed = t('report.fixedValue', { fixed: r.fixed, total: r.judged });
   const range = { from: fmt.day(r.week.start), to: fmt.day(r.week.end - 1) };
@@ -105,7 +106,7 @@ function ReportView() {
       range: t('report.range', range),
       cols: [t(k('report.week')), t(k('report.prev'))],
       rows: rows.filter((x) => !x[3]).map(([label, week, prev]) => [label, String(week), String(prev)]),
-      lines: [[t(k('report.ratingChange')), change], [t('report.rating'), rating], [t('report.fixed'), fixed]],
+      lines: [[t(k('report.ratingChange')), change], [ratingLabel, String(r.rating)], [t('report.fixed'), fixed]],
       patternsTitle: t('report.patterns'),
       patterns: patterns.map((p) => [p.name, p.move]), // the by-games note stays on the page
       none: t(none, { count: r.toCompare ?? 0 }),
@@ -137,7 +138,7 @@ function ReportView() {
 
   const lines: [string, ReactNode, string?][] = [
     [t(k('report.ratingChange')), figurines(change), 'report-rating-change'],
-    [r.provisional ? t('rating.provisional', { what: t('report.rating') }) : t('report.rating'), r.rating],
+    [ratingLabel, r.rating],
     [t('report.fixed'), fixed],
   ];
 
@@ -147,18 +148,18 @@ function ReportView() {
       <ProfileHeader fact={t(k('report.title'))}
         lead={<>{t(k('report.lead'), range)}{speedsLine && <span className="block">{speedsLine}</span>}
           {filtered && <span className="block">{t('report.noSpeedFilter')}</span>}</>}
-        actions={<>
+        actions={<div className="relative flex flex-wrap gap-x-5 gap-y-3">
           <Button variant="primary" onClick={() => void download().catch((e) => setStatus((e as Error).message))}>{t('report.download')}</Button>
           <Button onClick={copy}>{t('report.copy')}</Button>
-          <p aria-live="polite" data-testid="report-status" className="min-h-5 basis-full text-sm text-ink-soft empty:max-sm:hidden sm:text-end">{status}</p>
-        </>} />
+          <p aria-live="polite" data-testid="report-status" className="w-0 min-w-full text-sm text-ink-soft empty:max-lg:hidden lg:absolute lg:inset-x-0 lg:top-full lg:mt-2 lg:text-end">{status}</p>
+        </div>} />
       <ProfileStrip current="week">
         <Segmented label={t('report.span')} value={r.span} onChange={pick} className="max-sm:mb-3 max-sm:[&>button]:px-2"
           options={SPANS.map((s) => ({ value: s, label: t(`report.span.${s}`) }))} />
       </ProfileStrip>
 
-      <div className="max-w-[48rem] overflow-x-auto">
-        <Sheet>
+      <div className="grid items-start grid-cols-[minmax(0,1fr)] gap-(--gutter) lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="overflow-x-auto"><Sheet>
           <caption className="sr-only">{t(k('report.title'))}</caption>
           <thead>
             <tr>
@@ -170,27 +171,32 @@ function ReportView() {
           <tbody>
             {rows.map(([label, week, prev, sub]) => (
               <tr key={label} className="h-11">
-                <th scope="row" className={`py-1.5 pe-2 text-start ${sub ? 'ps-6 text-sm font-normal text-ink-soft' : 'font-medium'}`}>{label}</th>
+                <th scope="row" className={`py-1.5 pe-2 text-start [overflow-wrap:anywhere] hyphens-auto ${sub ? 'ps-6 text-sm font-normal text-ink-soft' : 'font-medium'}`}>{label}</th>
                 <td className={`px-2 py-1.5 text-end ${ROW_FIGURE}`}>{week}</td>
                 <td className="py-1.5 ps-2 text-end font-num text-[1.375rem] leading-[1.625rem] text-ink-soft">{prev}</td>
               </tr>
             ))}
           </tbody>
-          {/* the figures that have no earlier period: one sheet with the rows above, under a group's rule */}
+        </Sheet></div>
+        {/* the figures that have no earlier period */}
+        <div>
+        <Sheet>
+          <caption className="sr-only">{t('report.group')}</caption>
           <tbody>
-            <GroupRow span={3}>{t('report.group')}</GroupRow>
+            <GroupRow span={2}>{t('report.group')}</GroupRow>
             {lines.map(([label, value, id]) => (
               <tr key={label} className="h-11">
-                <th scope="row" className="py-1.5 pe-2 text-start font-medium">{label}</th>
-                <td colSpan={2} data-testid={id} className={`py-1.5 ps-2 text-end ${ROW_FIGURE}`}>{value}</td>
+                <th scope="row" className="py-1.5 pe-2 text-start [overflow-wrap:anywhere] hyphens-auto font-medium">{label}</th>
+                <td data-testid={id} className={`whitespace-nowrap py-1.5 ps-2 text-end ${ROW_FIGURE}`}>{value}</td>
               </tr>
             ))}
           </tbody>
         </Sheet>
+        <p className="mt-2 note text-sm text-ink-soft">{t('report.fixedNote')}</p>
+        </div>
       </div>
-      <p className="mt-2 note text-sm text-ink-soft">{t('report.fixedNote')}</p>
 
-      <section aria-labelledby="patterns-h" className="mt-16 max-w-[48rem]">
+      <section aria-labelledby="patterns-h" className="mt-16">
         <SectionHead id="patterns-h">{t('report.patterns')}</SectionHead>
         <p className="mt-2 text-ink-soft">{t(k('report.patterns.lead'), { n: MIN_GAMES })}</p>
         {patterns.length === 0 ? (

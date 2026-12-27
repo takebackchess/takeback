@@ -255,6 +255,7 @@ for (const [width, height] of [[1366, 650], [375, 812]] as const) {
     await expect(page.locator("cg-board piece").first()).toBeVisible();
     await expect(board).toBeVisible({ timeout: 5000 }); // back after two seconds
     await expect(reply).toContainText(/Sprout: \S+/); // your move again
+    page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: "Resign" }).click();
     await expect(page.getByTestId("blindfold-result")).toContainText("Peeks: 1");
   });

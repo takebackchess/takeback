@@ -74,7 +74,7 @@ test("what was put away on Due today is asked again the next day, on a page that
 
 test("the home page has one main heading, for a new visitor and for a returning player", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#hero-h")).toBeVisible();
+  await expect(page.locator(".o-home h1")).toBeVisible();
   await page.waitForTimeout(1000); // what a second heading would take to load
   await expect(page.locator("h1")).toHaveCount(1);
   await seed(page, []);

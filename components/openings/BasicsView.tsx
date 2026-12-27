@@ -7,7 +7,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import MoveInput from '@/components/play/MoveInput';
 import ResultBlock from '@/components/puzzle/ResultBlock';
 import { Button, ButtonLink } from '@/components/ui';
-import { after, BASICS, type BasicsText } from '@/lib/openings/guides';
+import { after, BASICS, judgeBasics, type BasicsText } from '@/lib/openings/guides';
 import { toSan } from '@/lib/play/game';
 import { Split, useFlash } from './parts';
 
@@ -16,7 +16,7 @@ export default function BasicsView({ text }: { text: BasicsText }) {
   const t = useT();
   const [k, setK] = useState(0);
   const [played, setPlayed] = useState('');
-  const [wrong, setWrong] = useState(false);
+  const [wrong, setWrong] = useState<'loses' | 'other'>();
   const [flash, setFlash] = useFlash();
   const heading = useRef<HTMLHeadingElement>(null);
   const over = k === BASICS.length;
@@ -25,8 +25,9 @@ export default function BasicsView({ text }: { text: BasicsText }) {
   const view = flash ?? (played ? after([...b.line, played]) : over ? after([...b.line, b.accept[0]]) : start);
   const answer = (san: string | null) => {
     if (!san || played || flash) return;
-    if (b.accept.includes(san)) { setWrong(false); setPlayed(san); return; }
-    setWrong(true);
+    const how = judgeBasics(b, san);
+    if (how === 'right') { setWrong(undefined); setPlayed(san); return; }
+    setWrong(how);
     setFlash(after([...b.line, san]));
   };
   const next = () => { setK(k + 1); setPlayed(''); heading.current?.focus(); };
@@ -50,7 +51,7 @@ export default function BasicsView({ text }: { text: BasicsText }) {
             <p>{figurines(words.text)}</p>
           </div>
           {!played && <p data-testid="basics-ask" className="max-w-[40rem] text-title font-bold">{words.ask}</p>}
-          <p role="status" className="max-w-[40rem]">{played ? words.good : wrong ? `${t('openings.basics.wrong')} ${words.hint}` : ''}</p>
+          <p role="status" className="max-w-[40rem]">{played ? words.good : wrong === 'loses' ? t('openings.basics.loses') : wrong ? `${t('openings.basics.wrong')} ${words.hint}` : ''}</p>
           {played
             ? <Button variant="primary" onClick={next}>{t(k === BASICS.length - 1 ? 'openings.basics.finish' : 'openings.basics.next')}</Button>
             : <MoveInput fen={start.fen} onMove={answer} disabled={!!flash} />}

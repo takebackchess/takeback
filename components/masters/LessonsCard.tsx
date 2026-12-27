@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from '@/components/LocaleLink';
+import Cover from '@/components/comic/Cover';
 import { ButtonLink, SectionHead } from '@/components/ui';
 import { OttoSays } from '@/components/mascot/OttoSays';
 import { useT } from '@/components/i18n/I18nProvider';
+import { GAME_ART } from '@/lib/comic/lessons';
 import { GAME_LESSONS, LEVEL, loadProgress, type GameLessonId, type Progress } from '@/lib/masters/lessons';
 
 /** The game lessons on /masters: the one to go on with as the button, then all of them with where you are in each. */
@@ -35,19 +36,14 @@ export default function LessonsCard() {
           {fresh ? t('masters.lessons.start') : t(going ? 'masters.lessons.continue' : 'masters.lesson.nextLesson', { name: t(`masters.lesson.${next}.title`) })}
         </ButtonLink>
       )}
-      <ol aria-label={t('masters.lessons.title')} className="grid gap-x-8 border-t-2 border-ink lg:grid-cols-2">
+      <ol aria-label={t('masters.lessons.title')} className="c-covers c-covers-4">
         {GAME_LESSONS.map((id) => {
           const p = kept?.[id];
           return (
-            <li key={id} className="relative flex items-baseline justify-between gap-x-6 border-b border-rule py-3 transition-colors duration-150 hover:bg-surface-2 focus-within:bg-surface-2">
-              <p className="min-w-0">
-                <Link href={`/masters/lessons/${id}`} className="block font-bold text-ink no-underline after:absolute after:inset-0 after:content-['']">{t(`masters.lesson.${id}.title`)}</Link>
-                <span className="block text-ink-soft">{t(`masters.lesson.${id}.teaches`)}</span>
-              </p>
-              <span data-testid="lesson-state" className={`shrink-0 text-end text-sm tabular-nums ${p && (under(id) || p.done) ? 'font-semibold' : 'text-ink-soft'}`}>
+            <Cover key={id} art={GAME_ART[id]} href={`/masters/lessons/${id}`} title={t(`masters.lesson.${id}.title`)} text={t(`masters.lesson.${id}.teaches`)}
+              state={<p data-testid="lesson-state" className={`mt-1 text-sm tabular-nums ${p && (under(id) || p.done) ? 'font-semibold' : 'text-ink-soft'}`}>
                 {under(id) ? t('masters.lesson.at', { n: p!.at, total: p!.total! }) : p?.done ? t('masters.lessons.done') : t(`masters.lesson.level.${LEVEL[id]}`)}
-              </span>
-            </li>
+              </p>} />
           );
         })}
       </ol>

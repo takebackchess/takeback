@@ -18,7 +18,7 @@ import { buildSnapshot, NAME_MAX } from '@/lib/share/snapshot';
 
 /** Errors from /api/share, in words; `kind`: the link being made (each kind has its own cap). */
 export const shareError = (t: ReturnType<typeof useT>, e: string, kind: 'profile' | 'homework' = 'profile') =>
-  e === 'cap' ? (kind === 'homework' ? t('share.error.capHomework', { max: MAX_HOMEWORK_LINKS }) : t('share.error.cap', { max: MAX_LINKS })) : e === 'rate' ? t('share.error.rate') : e === 'signin' ? t('share.error.signin') : t('share.error.failed');
+  e === 'account' ? t('share.error.account') : e === 'cap' ? (kind === 'homework' ? t('share.error.capHomework', { max: MAX_HOMEWORK_LINKS }) : t('share.error.cap', { max: MAX_LINKS })) : e === 'rate' ? t('share.error.rate') : e === 'signin' ? t('share.error.signin') : t('share.error.failed');
 
 /** "Share with your coach": a read-only link to these figures, for a signed-in player. */
 export default function ShareProfile({ games, opps, ledger, attempts }: { games: number; opps: OpportunityRow[]; ledger: LedgerRow[]; attempts: AttemptRow[] }) {

@@ -230,7 +230,21 @@ export async function retryFailed(): Promise<number> {
   return db.games.where('analysis').equals('error').modify({ analysis: 'pending', error: undefined });
 }
 
-export function createQueue(engineFactory: () => QueueEngine) {
+/** Claims a game's analysis for this tab, so two open tabs never analyse the same one: the way to give it back, or null
+ *  while another tab has it. A closed tab's claim ends with it. Without the Web Locks API every claim succeeds. */
+async function claim(id: string): Promise<(() => void) | null> {
+  const locks = globalThis.navigator?.locks as LockManager | undefined; // absent outside a secure context
+  if (!locks) return () => {};
+  return new Promise((ok) => {
+    locks.request(`blindspot-analysis:${id}`, { ifAvailable: true }, (lock) => (lock ? new Promise<void>((free) => ok(free)) : ok(null)))
+      .catch(() => ok(() => {})); // locks refused: as without them
+  });
+}
+/** How long to wait before looking again, when every game left is being analysed in another tab. */
+export const ELSEWHERE_MS = 3000;
+
+/** `tabs`: the channel that carries Pause and Resume to the app's other tabs. */
+export function createQueue(engineFactory: () => QueueEngine, tabs?: Pick<BroadcastChannel, 'postMessage' | 'onmessage'>) {
   let state: QueueState = { status: 'idle', done: 0, total: 0, pending: 0, finished: 0 };
   const listeners = new Set<(s: QueueState) => void>();
   let running = false;
@@ -241,6 +255,8 @@ export function createQueue(engineFactory: () => QueueEngine) {
   let spent = 0, timed = 0; // time and count of games analysed in this run
   let pausedMs = 0; // time spent waiting at the pause gate: not analysis time
   let flagged: string[] = []; // re-tagged games waiting for the deep pass alone, newest first
+  let release: (() => void) | null = null; // gives back the claim on the current game
+  const giveBack = () => { release?.(); release = null; };
   const uncached = new Set<string>(); // flagged games this device can't check light: not tried again this session
   const flaggedIds = async () => (await db.games.where('analysis').equals('done').filter((x) => !!x.recheck && !uncached.has(x.id)).sortBy('date'))
     .reverse().map((x) => x.id);
@@ -273,21 +289,42 @@ export function createQueue(engineFactory: () => QueueEngine) {
     },
   };
 
+  /** How many games wait, for a queue that is paused before it has counted them: without it "paused" and Resume don't show. */
+  const recount = async () => {
+    const pending = gate ? await db.games.where('analysis').equals('pending').count() : 0;
+    if (gate && running) set({ pending });
+  };
+
   async function loop() {
     for (;;) {
+      giveBack();
+      await recount();
       await wait();
       again = false;
       const pending = (await db.games.where('analysis').equals('pending').sortBy('date')).reverse(); // newest first
       if (first && !pending.some((x) => x.id === first)) first = null; // no longer waiting: done, deleted or failed
-      let g: GameRow | undefined = pending.find((x) => x.id === first) ?? pending[0];
+      let g: GameRow | undefined;
+      for (const x of [...pending.filter((p) => p.id === first), ...pending.filter((p) => p.id !== first)]) {
+        release = await claim(x.id);
+        if (release) { g = x; break; }
+      }
+      if (g && (await db.games.get(g.id))?.analysis !== 'pending') continue; // another tab finished it since the list was read
+      if (!g && pending.length) { // all in other tabs' hands: shown as running, and taken over if such a tab is closed
+        set({ gameId: pending[0].id, done: 0, total: 0, phase: undefined, pending: pending.length, light: false });
+        await new Promise((r) => setTimeout(r, ELSEWHERE_MS));
+        continue;
+      }
       // then games re-tagged to the inaccuracy definition (GameRow.recheck): the deep pass alone, from the eval cache.
       // The flag isn't indexed, so the ids are read once, and once more when they run out (games flagged meanwhile)
       const light = !g;
       if (light) {
         if (!flagged.length) flagged = await flaggedIds();
         while (!g && flagged.length) {
-          const x = await db.games.get(flagged.shift()!);
-          if (x?.analysis === 'done' && x.recheck) g = x;
+          const id = flagged.shift()!;
+          release = await claim(id);
+          if (!release) continue; // another tab is on it
+          const x = await db.games.get(id);
+          if (x?.analysis === 'done' && x.recheck) g = x; else giveBack();
         }
       }
       if (!g) {
@@ -333,6 +370,7 @@ export function createQueue(engineFactory: () => QueueEngine) {
         engine = null;
         if (ENGINE_LEVEL.test(msg)) { // not this game's fault: keep it pending, stop until the user retries
           running = false;
+          giveBack();
           return set({ status: 'error', error: msg });
         }
         // a failed light check leaves the game's analysis as it was
@@ -341,30 +379,41 @@ export function createQueue(engineFactory: () => QueueEngine) {
     }
   }
 
+  const pause = () => {
+    if (gate) return;
+    let open!: () => void;
+    gate = { promise: new Promise<void>((r) => (open = r)), open };
+    if (running) set({ status: 'paused' });
+  };
+  const resume = () => {
+    gate?.open();
+    gate = null;
+    if (running) set({ status: 'running' });
+  };
+  if (tabs) tabs.onmessage = (e) => {
+    if (e.data === 'pause') pause();
+    else if (e.data === 'resume') resume();
+    else if (e.data === 'paused?' && gate) tabs.postMessage('pause'); // a tab opened during the pause (254)
+  };
+  tabs?.postMessage('paused?');
+
   return {
     start() {
-      if (running) { again = true; return; }
+      if (running) { again = true; void recount().catch(() => {}); return; }
       running = true;
       set({ status: gate ? 'paused' : 'running', error: undefined });
       loop().catch((e) => {
         running = false;
+        giveBack();
         set({ status: 'error', error: e instanceof Error ? e.message : String(e) });
       });
     },
-    pause() {
-      if (gate) return;
-      let open!: () => void;
-      gate = { promise: new Promise<void>((r) => (open = r)), open };
-      if (running) set({ status: 'paused' });
-    },
+    /** Here and in the app's other open tabs, as is resume(). */
+    pause() { pause(); tabs?.postMessage('pause'); },
     paused: () => gate !== null,
     /** Analyse this game next (it must be pending). */
     prioritise(id: string) { first = id; },
-    resume() {
-      gate?.open();
-      gate = null;
-      if (running) set({ status: 'running' });
-    },
+    resume() { resume(); tabs?.postMessage('resume'); },
     subscribe(fn: (s: QueueState) => void) {
       listeners.add(fn);
       notify(fn);
@@ -373,4 +422,5 @@ export function createQueue(engineFactory: () => QueueEngine) {
   };
 }
 
-export const queue = createQueue(() => new Engine(new Worker(pickEngineFile(crossOriginIsolated))));
+export const queue = createQueue(() => new Engine(new Worker(pickEngineFile(crossOriginIsolated))),
+  typeof window !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('blindspot-queue') : undefined); // not on the server: an open channel keeps it running

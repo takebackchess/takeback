@@ -157,7 +157,9 @@ describe('share links', () => {
   it('only the owner can revoke; a revoked link is gone', async () => {
     fakeStore();
     const { id } = await (await create('ana', { kind: 'profile', data: SNAP })).json();
-    expect((await del('bo', id)).status).toBe(404);
+    const other = await del('bo', id);
+    expect(other.status).toBe(403);
+    expect(await other.json()).toEqual({ error: 'account' }); // not "expired", which the page reads as revoked
     expect((await get(id)).status).toBe(200);
     expect((await del('ana', id)).status).toBe(204);
     expect((await get(id)).status).toBe(404);

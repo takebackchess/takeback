@@ -6,6 +6,8 @@ import { db } from '@/lib/db';
 import { LESSONS, lessonKey, statusOf } from '@/lib/lessons/lesson';
 import type { StepNo } from '@/lib/guide';
 import { againstBot } from '@/lib/names';
+import { targetThemes } from '@/lib/puzzles/targets';
+import { countedOpportunities } from '@/lib/stats';
 
 /** In the order a new player meets them; the days are an order too, not dates. `step`: the step of the loop
  *  (lib/guide.ts LOOP, from 1) it belongs to. `look`: a page to look at, which stores nothing of its own: opening it
@@ -28,6 +30,7 @@ export type Status = 'done' | 'skipped' | 'open';
 /** `next`: the first step still open (undefined: none is). `step`: where the player is in the loop now. */
 export type Progress = { status: Status[]; next: number | undefined; step: StepNo };
 
+const NEEDS_GAMES: ReadonlySet<WeekId> = new Set(['games', 'review', 'targeted', 'thinking']);
 const TODAY: StepNo = 3; // with the first week behind, every day starts at "Know what to do today"
 
 /** The player is at the loop step of the first thing still open, whatever was done out of order after it. */
@@ -72,5 +75,16 @@ export async function loadGuideProgress(now = Date.now()): Promise<Progress> {
     for (const id of ['review', 'targeted', 'thinking'] as const) skipped.add(id);
     if (!(await rows('missed:'))) skipped.add('due');
   }
-  return guideProgress(new Set([...marked('seen'), ...FIRST_WEEK.map((w) => w.id).filter((id) => stored[id])]), skipped);
+  const did = new Set([...marked('seen'), ...FIRST_WEEK.map((w) => w.id).filter((id) => stored[id])]);
+  const p = guideProgress(did, skipped);
+  // a beginner with no game anywhere: bringing them in waits until everything else is done (335)
+  if (p.next !== undefined && NEEDS_GAMES.has(FIRST_WEEK[p.next].id) && (await db.settings.get('level'))?.value === 'new' && !(await db.games.count())) {
+    const back = await db.settings.where('key').startsWith('missed:').filter((r) => ((r.value as { due?: number } | null)?.due ?? Infinity) <= now).count();
+    const next = p.status.findIndex((s, i) => s === 'open' && !NEEDS_GAMES.has(FIRST_WEEK[i].id) && (back > 0 || FIRST_WEEK[i].id !== 'due'));
+    if (next >= 0) return { ...p, next, step: FIRST_WEEK[next].step };
+  }
+  // too few games to name a weak spot with puzzles: its page could only say so, and the step comes back once there is one
+  if (p.next === FIRST_WEEK.findIndex((w) => w.id === 'targeted') && !(await countedOpportunities().then((o) => targetThemes(o).themes.length, () => 0)))
+    return guideProgress(did, skipped.add('targeted'));
+  return p;
 }

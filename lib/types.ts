@@ -7,7 +7,7 @@ export type GameSource = 'lichess' | 'chesscom' | 'pgn';
 export type LichessEval = { eval?: number; mate?: number; best?: string; variation?: string };
 export interface GameRow { id: string; source: GameSource; url?: string; white: string; black: string;
   userColor: 'white' | 'black'; result: '1-0' | '0-1' | '1/2-1/2' | '*'; timeControl?: string; speed?: string;
-  date: number; undated?: true /* the PGN had no date: `date` is its import time */; pgn: string; importedAt: number; analysis: 'pending' | 'done' | 'error'; error?: string;
+  date: number; undated?: true /* the PGN had no full date: `date` is its year or month, else its import time */; pgn: string; importedAt: number; analysis: 'pending' | 'done' | 'error'; error?: string;
   lichessAnalysis?: LichessEval[]; accuracy?: { white: number; black: number };
   /** Your own rating in this game, as the site or the PGN gave it (not indexed); sets the level after the first import. */
   rating?: number;
@@ -52,7 +52,7 @@ export interface AttemptRow { id?: number; puzzleId: string; mode: 'targeted' | 
   credit?: number /* positional mode: 0..1 by centipawns lost (lib/puzzles/positional.ts); defence: 1 held, 0.5 nearly, 0 collapsed (lib/puzzles/defence.ts) */; lossCp?: number;
   points?: number; maxPoints?: number /* deep mode: points scored of the exercise's worth (lib/puzzles/deep.ts) */;
   tag?: Tag /* positional mode: the positional tag its position's error carried, the only one the attempt trains (lib/skills.ts trainingStarts); absent: general practice */ }
-export interface OpportunityRow { gameId: string; ply: number; date: number /* game date */; undated?: true /* the PGN had no date: `date` is its import time */; phase: Phase;
+export interface OpportunityRow { gameId: string; ply: number; date: number /* game date */; undated?: true /* the PGN had no full date: `date` is its year or month, else its import time */; phase: Phase;
   endgame?: EndgameType; spentMs?: number; bad: boolean /* an error class at analysis (tags.ts taggedFor) */; available: Tag[]; missed: Tag[];
   cls?: MoveClass /* the move's class; absent on rows saved before it was kept (profile.ts oneDefinition) */ }
 export interface SnapshotRow { weekStart: string /* YYYY-MM-DD */; rates: Partial<Record<Tag, { missed: number; available: number }>> }

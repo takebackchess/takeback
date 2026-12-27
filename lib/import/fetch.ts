@@ -11,8 +11,8 @@ import type { T } from '@/lib/i18n/t';
 
 // invalid: unparseable, variant or zero-ply; since: the auto-since cutoff used (latest stored game);
 // calibrated: the level this import set from your ratings (lib/import/calibrate.ts); unmatched: PGN games neither of
-// whose players has your names
-export type Counts = { added: number; skipped: number; invalid: number; since?: number; calibrated?: Calibration; unmatched?: number;
+// whose players has your names, and `players`: who plays in them, the most frequent first
+export type Counts = { added: number; skipped: number; invalid: number; since?: number; calibrated?: Calibration; unmatched?: number; players?: string[];
   searched?: number /* Chess.com: stopped after this many monthly archives (MAX_MONTHS) */ };
 
 let chain: Promise<unknown> = Promise.resolve();
@@ -229,9 +229,12 @@ export async function importPgnText(text: string, userColor: 'white' | 'black', 
   const now = Date.now();
   const keys = nameKeys(names);
   const side = keys.length ? keys : userColor;
-  const unmatch = Symbol();
-  const all = await Promise.all(splitPgns(text).map((p) => pgnToGame(p, side, now, speed).then((g) => g ?? unmatch, () => null)));
-  const unmatched = all.filter((r) => r === unmatch).length;
-  const counts = await store(all.filter((r): r is GameRow | null => r !== unmatch));
-  return unmatched ? { ...counts, unmatched } : counts;
+  const pgns = splitPgns(text);
+  const all = await Promise.all(pgns.map((p) => pgnToGame(p, side, now, speed).then((g) => g ?? undefined, () => null))); // undefined: not yours
+  const counts = await store(all.filter((r) => r !== undefined));
+  const theirs = pgns.filter((_, i) => all[i] === undefined);
+  if (!theirs.length) return counts;
+  const seen = new Map<string, number>();
+  for (const p of theirs) { const h = parsePgn(p).headers; for (const n of [h.White, h.Black]) if (/\p{L}/u.test(n ?? '')) seen.set(n, (seen.get(n) ?? 0) + 1); }
+  return { ...counts, unmatched: theirs.length, players: [...seen].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n]) => n) };
 }

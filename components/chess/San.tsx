@@ -1,8 +1,9 @@
 import type { HTMLAttributes, ReactNode } from 'react';
+import { PieceLetter } from './PieceLetter';
 import { splitMoves, splitPieces } from '@/lib/figurine';
 
 // Moves as a chess book prints them: each piece letter becomes a figurine. The letter stays in the text, painted
-// over by the piece (.fig in globals.css), so screen readers, copying and tests still get "Nf3". Text that holds no
+// over by the piece (.fig in globals.css), so screen readers and copying still get "Nf3" ("Sf3" in German). Text that holds no
 // move (an eval, a name, the words of a sentence) passes through unchanged, so a whole status line can go through it.
 // Each run of moves, and each signed number, is isolated as an LTR element, not with invisible marks that
 // would be copied along: in a Hebrew sentence "exd5+" would otherwise read "+exd5", "12... Nf6" "Nf6 ...12" and
@@ -10,7 +11,7 @@ import { splitMoves, splitPieces } from '@/lib/figurine';
 const pieces = (run: string) => {
   const parts = splitPieces(run);
   return parts.flatMap((p, i): ReactNode[] => i % 3 === 0 ? [p] : i % 3 === 1
-    ? [<span key={i} className="whitespace-nowrap"><span className={`fig fig-${p}`}>{p}</span>{parts[i + 1]}</span>] : []);
+    ? [<span key={i} className="whitespace-nowrap"><span className={`fig fig-${p}`}><PieceLetter p={p} /></span>{parts[i + 1]}</span>] : []);
 };
 
 export const figurines = (text: string, letters = false) =>

@@ -2,6 +2,7 @@
 
 import { isolated, ltr, type MsgKey } from '@/lib/i18n/t';
 import { Fragment, memo, Suspense, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Link from '@/components/LocaleLink';
 import { listGames, getMoves, movesOf } from '@/lib/games';
@@ -11,10 +12,11 @@ import type { GameRow, MoveRow } from '@/lib/types';
 import { STAMP } from '@/lib/db';
 import { Button, ButtonLink, LoadFailed, PageHeader, Placeholder } from '@/components/ui';
 import { COL_HEAD, GroupRow, ROW, ROW_FIGURE, ROW_LINK, Sheet, sheetTitle } from '@/components/ui/Sheet';
-import { ColourMark, DecidingMove, RESULT, useRowName } from '@/components/games/GameRow';
+import { moveNo } from '@/lib/puzzles/line';
+import { ColourMark, DecidingMove, playedOn, RESULT, useRowName } from '@/components/games/GameRow';
 import { openingName, points } from '@/lib/openings';
 import { SPEEDS as SPEED_FILTERS } from '@/lib/settings';
-import { COLORS, GROUPS, RESULTS, filterGames, gameGroup, filterQuery, formatResult, newestFirst, outcome, parseFilter, tagValue, type GameFilter } from '@/lib/games/filter';
+import { COLORS, PAGE, RESULTS, filterGames, filterQuery, formatResult, groupRows, newestFirst, outcome, parseFilter, tagValue, type GameFilter, type Group } from '@/lib/games/filter';
 import { useOpeningNames } from '@/components/openings/names';
 import { againstBot, BOT_EVENT, displayName } from '@/lib/names';
 import { useFormat, useT } from '@/components/i18n/I18nProvider';
@@ -25,6 +27,7 @@ import { San } from '@/components/chess/San';
 import { incrementMs, spentMs } from '@/lib/clock';
 import { parseInitialMs, timeControlOf } from '@/lib/analysis/tags';
 import { points as score } from '@/lib/session';
+import { ownMove } from '@/lib/comic/own';
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 // a filter term in the sentence: the native select, drawn as an underlined word. The rule is painted 0.6em below the
@@ -36,7 +39,7 @@ const COLS = 7;
 
 type Bad = 'inaccuracy' | 'mistake' | 'blunder' | 'missedWin';
 /** The move the game turned on: your move that cost the most, numbered ("28.Bd2"), and the time you spent on it. */
-type Turn = { move: string; cls: Bad; drop: number; ms?: number };
+type Turn = { move: string; fen: string; uci: string; cls: Bad; drop: number; ms?: number };
 type Row = { g: GameRow; opening: string; turn?: Turn; held?: boolean };
 
 const SPEEDS = new Set(['ultraBullet', 'bullet', 'blitz', 'rapid', 'classical', 'correspondence']);
@@ -70,7 +73,7 @@ function toRow(g: GameRow, moves: MoveRow[], held: boolean): Row {
   });
   const turn = best && (({ drop, i }) => {
     const m = moves[i];
-    return { move: `${Math.ceil(m.ply / 2)}${m.ply % 2 ? '.' : '...'}${m.san}`, cls: m.cls as Bad, drop,
+    return { move: `${moveNo(m.fen)}${m.san}`, fen: m.fen, uci: m.uci, cls: m.cls as Bad, drop,
       ms: spentMs(moves, i, parseInitialMs(timeControlOf(g)), incrementMs(timeControlOf(g)), timeControlOf(g)) };
   })(best);
   return { g, opening, turn, held };
@@ -78,7 +81,7 @@ function toRow(g: GameRow, moves: MoveRow[], held: boolean): Row {
 
 export default function GamesPage() {
   const t = useT();
-  return <Suspense fallback={<main className={MAIN}><PageHeader art="games" title={<span className={`block ${sheetTitle()}`}>{t('games.title')}</span>} /><Placeholder label={t('home.loading')} /></main>}><Games /></Suspense>;
+  return <Suspense fallback={<main className={MAIN}><PageHeader art={null} title={<span className={`block ${sheetTitle()}`}>{t('games.title')}</span>} /><Placeholder label={t('home.loading')} /></main>}><Games /></Suspense>;
 }
 
 /** One game's row. Memoised: the queue reports every position it analyses, and 2000 rows can't be drawn again each time. */
@@ -119,7 +122,7 @@ const GameTr = memo(function GameTr({ r, no, imported, live }: { r: Row; no: num
       </td>
       <td className="max-sm:hidden">{turned()}</td>
       <td className={`${ROW_FIGURE} text-end max-md:hidden`} data-testid="accuracy">{acc === undefined ? '' : fmt.number(acc, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
-      <td className={`${ROW_FIGURE} text-end max-sm:!text-base sm:whitespace-nowrap`}>{g.undated ? '–' : fmt.day(g.date)}</td>
+      <td className={`${ROW_FIGURE} text-end max-sm:!text-sm sm:whitespace-nowrap`}>{playedOn(g, fmt.day) ?? '–'}</td>
     </tr>
   );
 });
@@ -143,6 +146,7 @@ function Games() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [tries, setTries] = useState(0); // a retry after a failed read subscribes again
+  const [more, setMore] = useState<Partial<Record<Group, number>>>({}); // the rows asked for past the first PAGE, by group
   const seq = useRef(0);
   const t = useT();
   const named = useOpeningNames();
@@ -183,7 +187,7 @@ function Games() {
   if (error || !rows)
     return (
       <main className={MAIN}>
-        <PageHeader art="games" title={<span className={`block ${sheetTitle()}`}>{t('games.title')}</span>} />
+        <PageHeader art={error ? 'games' : null} title={<span className={`block ${sheetTitle()}`}>{t('games.title')}</span>} />
         <div>{error ? <LoadFailed message={error} retryLabel={t('queue.retry')} retry={() => { setError(''); setTries((n) => n + 1); }} /> : <Placeholder label={t('home.loading')} />}</div>
       </main>
     );
@@ -215,6 +219,13 @@ function Games() {
     } catch (e) {
       setError(t('games.retryError', { error: (e as Error).message }));
     }
+  };
+
+  // the group's next rows stand where its button was; the focus goes on to the first of them
+  const showMore = (grp: Group, button: HTMLElement) => {
+    const above = button.closest('tr')?.previousElementSibling;
+    flushSync(() => setMore((m) => ({ ...m, [grp]: (m[grp] ?? 0) + PAGE })));
+    above?.nextElementSibling?.querySelector('a')?.focus({ preventScroll: true });
   };
 
   // the game being analysed now: how far, in words
@@ -256,7 +267,7 @@ function Games() {
 
   return (
     <main className={MAIN}>
-      <PageHeader art="games" id="games-h" title={<span className={`block ${sheetTitle(long)}`}><T k={titleKey} vars={titleVars} components={SAN} /></span>} />
+      <PageHeader art={ownMove(worst) ?? 'games'} id="games-h" title={<span className={`block ${sheetTitle(long)}`}><T k={titleKey} vars={titleVars} components={SAN} /></span>} />
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <search aria-label={t('games.filter.label')} className="min-w-0">
           <details ref={openWide}>
@@ -280,7 +291,7 @@ function Games() {
       </div>}
       {filtered && shown.length === 0 ? <p className="mt-8">{t('games.filter.none')}</p> :
       <div className="mt-6" aria-busy={loading}>
-        <Sheet aria-labelledby="games-h">
+        <Sheet aria-labelledby="games-h" className="max-sm:[&_td]:px-1 max-sm:[&_thead_th]:px-1">
           <thead><tr>
             <th scope="col" className={`${COL_HEAD} w-10 text-start max-md:hidden`}>{t('games.col.no')}</th>
             <th scope="col" className={`${COL_HEAD} w-14 text-center`}>{t('games.col.result')}</th>
@@ -288,16 +299,19 @@ function Games() {
             <th scope="col" className={`${COL_HEAD} text-start`}>{t('games.col.opponent')}</th>
             <th scope="col" className={`${COL_HEAD} w-56 text-start max-sm:hidden`}>{t('games.col.turned')}</th>
             <th scope="col" className={`${COL_HEAD} w-20 text-end max-md:hidden`}>{t('games.col.accuracy')}</th>
-            <th scope="col" className={`${COL_HEAD} w-28 text-end`}>{t('games.col.date')}</th>
+            <th scope="col" className={`${COL_HEAD} w-28 text-end max-sm:w-21`}>{t('games.col.date')}</th>
           </tr></thead>
-          {GROUPS.map((grp) => [grp, shown.filter((r) => gameGroup(r.g) === grp)] as const).filter(([, rs]) => rs.length).map(([grp, rs]) => {
-            const ended = rs.filter((r) => outcome(r.g));
+          {groupRows(shown, more).map(({ group: grp, all: rs, drawn }) => {
+            const ended = rs.filter((r) => outcome(r.g)), rest = Math.min(PAGE, rs.length - drawn.length), moreLabel = t('games.more', { n: rest });
             return (
               <tbody key={grp} data-testid="games-group">
                 <GroupRow span={COLS} aside={ended.length > 0 && t('games.group.points', { points: score(ended.reduce((n, r) => n + points(r.g), 0)), count: ended.length })}>
                   {t(`games.group.${grp}`)}
                 </GroupRow>
-                {rs.map((r, i) => <GameTr key={r.g.id} r={r} no={rs.length - i} imported={grp === 'imported'} live={live(r.g)} />)}
+                {drawn.map((r, i) => <GameTr key={r.g.id} r={r} no={rs.length - i} imported={grp === 'imported'} live={live(r.g)} />)}
+                {rest > 0 && <tr><td colSpan={COLS} className="py-1.5">
+                  <Button variant="quiet" data-testid="games-more" aria-label={`${moreLabel}, ${t(`games.group.${grp}`)}`} onClick={(e) => showMore(grp, e.currentTarget)}>{moreLabel}</Button>
+                </td></tr>}
               </tbody>
             );
           })}

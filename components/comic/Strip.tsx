@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { usePrefs } from '@/components/prefs/PrefsProvider';
-import type { Panel } from '@/lib/comic/story';
+import { sameEnding, type Panel } from '@/lib/comic/story';
 import { PanelArt, Redrawn } from './Panel';
 
 /** The strip: its panels are inked in one after the other. `end` replaces the last one, torn off and drawn again.
@@ -21,7 +21,7 @@ export default function Strip({ panels, end }: { panels: Panel[]; end?: Panel })
   return (
     <ol className="c-strip" data-n={panels.length} data-testid="comic-strip" aria-label={t('comic.strip')}>
       {panels.map((p, i) => i === panels.length - 1
-        ? <li key={i} className="grid min-h-0 min-w-0">{all > i ? <Redrawn p={end ?? p} className={end ? '' : 'c-new'} /> : <div className="c-panel" />}</li>
+        ? <li key={i} className="grid min-h-0 min-w-0">{all > i ? <Redrawn p={end && sameEnding(end, p) ? { ...end, cap: { key: 'comic.cap.same' } } : end ?? p} className={end ? '' : 'c-new'} /> : <div className="c-panel" />}</li>
         : <li key={i} className={`c-panel ${all > i ? 'c-new' : 'c-wait'}`}><PanelArt p={p} /></li>)}
     </ol>
   );

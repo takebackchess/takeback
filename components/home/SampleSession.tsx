@@ -22,7 +22,7 @@ const PLAYED = '17.Rxd5', BEST = 'Qe2';
 export default function SampleSession() {
   const t = useT();
   return (
-    <section id="sample" aria-labelledby="sample-h" className="returning-hide mt-20 scroll-mt-20">
+    <section id="sample" aria-labelledby="sample-h" className="mt-20 scroll-mt-20">
       <h2 id="sample-h" className="font-display text-[2rem] font-bold leading-[2.125rem] text-balance lg:text-headline">{t('home.sample.title')}</h2>
       <p className="mt-2 max-w-[40rem] text-title text-ink-soft">{t('home.sample.lead')}</p>
       <div className="relative mt-7 max-w-full overflow-x-auto">

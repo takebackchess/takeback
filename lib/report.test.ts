@@ -179,6 +179,9 @@ it('counts speed runs, Repeat a set and endgame positions in the week they were 
     runs: [run(ago(1), 10, 3), run(ago(9), 5, 1)], cycle, endgames: [ago(0), ago(2), ago(8)] }, NOW);
   expect(r.week).toMatchObject({ runs: 13, cycle: 3, endgames: 2, tries: 1 + 13 + 3, solved: 1 + 10 + 2 });
   expect(r.prev).toMatchObject({ runs: 6, cycle: 25, endgames: 1, tries: 31, solved: 25 });
+  // cycles of a set since replaced by a new one count as well
+  const kept = { startedAt: ago(0), puzzles: [], at: ago(0), cycles: [], past: cycle.cycles.map((c) => ({ ...c, finishedAt: c.finishedAt ?? ago(1) })) };
+  expect(buildReport({ games: [], attempts: [], opps: [], stamps: [], rating: 1500, imported: 0, cycle: kept }, NOW)).toMatchObject({ week: { cycle: 3 }, prev: { cycle: 25 } });
 });
 
 it('loads from the database', async () => {

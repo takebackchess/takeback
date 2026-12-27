@@ -217,6 +217,49 @@ it('5 games of one opening and a lone 1.d4: 5.Re1 (2) and 5.d4 (3) split under 4
   expect(formatters('en').percent(e5.score)).toBe('50%');
 });
 
+it('a line some of the games left early starts a row with its own figures', () => {
+  const pgn = [
+    otb('Kim Vale', 'Opp One', '1-0', '2026.05.02', '1. Nf3 d5 2. d4 Nf6 3. c4 c6 4. Nc3 e6 5. e3'),
+    otb('Kim Vale', 'Opp Two', '0-1', '2026.05.01', '1. Nf3 d5 2. d4 Nf6 3. c4 c6 4. Nc3'),
+  ].join('\n\n');
+  const rows = prepRows(opponentBranches(pgnGames(pgn, 'Kim Vale', NOW), 'black', [], NOW, true));
+  expect(rows.map((r) => [movesText(r.sans, r.from), r.branches[0].games, r.branches[0].score, r.depth])).toEqual([
+    ['1. Nf3 d5 2. d4 Nf6 3. c4 c6 4. Nc3', 2, 0.5, 0],
+    ['4... e6 5. e3', 1, 1, 1],
+  ]);
+});
+
+// r7-04: 60 online games, a third first move that is cut, but not what follows it
+it('a line under a third first move carries the share of that move, not of a later one', () => {
+  const games = [...Array.from({ length: 33 }, (_, i) => theirs(`e${i}`, 'white', '1-0', '1. e4 e5 2. Nf3 Nc6')),
+    ...Array.from({ length: 18 }, (_, i) => theirs(`d${i}`, 'white', '1-0', '1. d4 d5 2. c4 e6')),
+    ...Array.from({ length: 9 }, (_, i) => theirs(`n${i}`, 'white', '1-0', '1. Nf3 d5 2. g3 c6 3. Bg2'))];
+  const rows = prepRows(opponentBranches(games, 'black', [], 0));
+  expect(rows.map((r) => [movesText(r.sans, r.from), r.branches[0].games, r.branches[0].share])).toEqual([
+    ['1. e4 e5 2. Nf3', 33, 0.55], ['1. d4 d5 2. c4', 18, 0.3], ['1. Nf3 d5 2. g3 c6 3. Bg2', 9, 0.15],
+  ]);
+});
+
+// r7-05: the newest game reached the position by another move order
+it('the main line runs in the order most of the games took', () => {
+  const usual = ['1', '2', '3'].map((id) => theirs(id, 'white', '1-0', '1. d4 Nf6 2. c4 e6 3. Nc3 d5 4. Nf3', -DAY));
+  const games = [theirs('new', 'white', '0-1', '1. c4 e6 2. Nc3 Nf6 3. d4 d5 4. Nf3'), ...usual, theirs('5', 'white', '1-0', '1. d4 Nf6 2. c4 e6 3. Nc3 d5 4. Bg5', -DAY)];
+  const branches = opponentBranches(games, 'black', [], 0);
+  expect(branches.find((b) => b.san === 'Nf3')).toMatchObject({ path: ['d4', 'Nf6', 'c4', 'e6', 'Nc3', 'd5'], games: 4, share: 0.8, score: 0.75 });
+  expect(prepRows(branches).map((r) => [movesText(r.sans, r.from), r.branches[0].games, r.depth])).toEqual([
+    ['1. d4 Nf6 2. c4 e6 3. Nc3', 4, 0], ['3... d5 4. Nf3', 4, 1], ['3... d5 4. Bg5', 1, 1], ['1. c4 e6 2. Nc3 Nf6 3. d4', 1, 0],
+  ]);
+});
+
+it('a repeated position and a game pasted twice count once; variants are left out', () => {
+  const back = otb('Kim Vale', 'Opp', '1-0', '2026.05.02', '1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. e4');
+  const variant = (v: string) => back.replace('[Event', `[Variant "${v}"]\n[Event`);
+  const rows = pgnGames([back, back, variant('Three-check'), variant('Chess960')].join('\n\n'), 'Kim Vale', NOW);
+  expect(rows).toHaveLength(1);
+  expect(pgnGames(variant('Standard'), 'Kim Vale', NOW)).toHaveLength(1);
+  expect(opponentBranches(rows, 'black', [], NOW, true).map((b) => [b.san, b.path.length, b.games, b.share])).toEqual([['Nf3', 0, 1, 0.5], ['e4', 0, 1, 0.5], ['Ng1', 2, 1, 1]]);
+});
+
 it('a line from where it splits: "4... Nxe4 5. Re1" from ply 7', () => {
   expect(movesText(['Nxe4', 'Re1', 'Nd6'], 7)).toBe('4... Nxe4 5. Re1 Nd6');
   expect(movesText(['Re1', 'Nd6'], 8)).toBe('5. Re1 Nd6');
@@ -281,7 +324,7 @@ it('your score after 1.e4 c5 is 50% in 3 games; they score 60% with c5: no edge.
   expect(edges([weak], mineAt, 4)).toEqual([]); // too few games of yours
 });
 
-it('their openings by family, their points: from the PGN Opening header, else the first moves', () => {
+it('their openings by family, their points: from the moves, else the PGN Opening header', () => {
   const games = [
     theirs('a', 'black', '0-1', '[Opening "Sicilian Defense: Najdorf"]\n\n1. e4 c5 2. Nf3 d6'),
     theirs('b', 'black', '1-0', '[Opening "Sicilian Defense"]\n\n1. e4 c5'),
@@ -290,7 +333,7 @@ it('their openings by family, their points: from the PGN Opening header, else th
   ];
   expect(theirOpenings(games, 'white')).toEqual([
     { name: 'Sicilian Defense', games: 2, score: 0.5 },
-    { name: '1. d4 d5 2. c4 e6', games: 1, score: 0.5 },
+    { name: "Queen's Gambit Declined", games: 1, score: 0.5 },
   ]);
 });
 
@@ -321,4 +364,12 @@ it('the free board: every move of your games from a position, whose it was, your
   // c5 as Black in a game of yours too: a row of its own, scored from your side
   const asBlack = movesByPosition([...scored, { ...finished('b', '0-1'), userColor: 'black' } as GameRow], [...scoredMoves, ...mine('b', ['e4', 'c5'])]);
   expect(asBlack.get(posKey(e4.fen()))).toEqual([{ san: 'c5', yours: false, games: 3, score: 0.5 }, { san: 'c5', yours: true, games: 1, score: 1 }]);
+});
+
+it('a position left by two different moves in one game shares itself between them; the same move twice counts once (239)', () => {
+  const b = opponentBranches([theirs('r', 'white', '1-0', '1. Nf3 Nf6 2. Ng1 Ng8 3. e4 e5')], 'black', [], 0);
+  const first = b.filter((x) => x.path.length === 0 || x.san === 'e4');
+  expect(first.map((x) => [x.san, x.games, x.share]).sort()).toEqual([['Nf3', 1, 0.5], ['e4', 1, 0.5]]);
+  const same = opponentBranches([theirs('r', 'white', '1-0', '1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6')], 'black', [], 0);
+  expect(same.map((x) => [x.san, x.games, x.share]).sort()).toEqual([['Nf3', 1, 1], ['Ng1', 1, 1]]);
 });

@@ -44,6 +44,7 @@ describe('parseSide', () => {
   it('starts from the opponent\'s first reply to your first move', () => {
     expect(parseSide(FEN, main, '1... Bb6 2. a5')).toEqual({ ucis: ['c5b6', 'a4a5'] });
     expect(parseSide(FEN, main, '1. Bb6 2. a5')).toEqual({ ucis: ['c5b6', 'a4a5'] }); // one dot is read as the reply
+    expect(parseSide(FEN, main, '1. ... Bb6 2. a5')).toEqual({ ucis: ['c5b6', 'a4a5'] });
     expect(parseSide(FEN, main, 'Bb6 a5')).toEqual({ ucis: ['c5b6', 'a4a5'] });
     expect(parseSide(FEN, main, '1. b4 Bb6 2. a5')).toEqual({ ucis: ['c5b6', 'a4a5'] }); // your first move repeated
   });
@@ -140,6 +141,23 @@ describe('gradeDeep', () => {
     expect(top).toHaveBeenCalledWith(fenOf('g2g3'));
     const r2 = await gradeDeep(EX, ['g2g4'], [], engine());
     expect(r2?.main.stop).toEqual({ ply: 0, why: 'move', better: 'b2b4' }); // still graded, the cost unknown
+  });
+  it('a good move the search leaves out is looked at, and only where one can be good (292)', async () => {
+    const e = engine(), at = fenOf('b2b4', 'c5a7');
+    const four = lines(['b4b5', 300], ['a4a5', 299], ['d1b3', 298], ['c1e3', 297]);
+    const top = vi.fn(async (fen: string) => (fen === at ? four : fen === fenOf('b2b4', 'c5a7', 'h2h3') ? lines(['a6b5', 296]) : e(fen)));
+    const r = await gradeDeep(EX, ucis(parseMain(FEN, '1. b4 Ba7 2. h3')), [], top);
+    expect(r?.main).toEqual({ points: 5 });
+    const apart = vi.fn(async (fen: string) => (fen === at ? lines(['b4b5', 300], ['a4a5', 0]) : e(fen)));
+    const r2 = await gradeDeep(EX, ucis(parseMain(FEN, '1. b4 Ba7 2. h3')), [], apart);
+    expect(r2?.main.stop).toMatchObject({ ply: 2, why: 'move', better: 'b4b5' });
+    expect(apart).not.toHaveBeenCalledWith(fenOf('b2b4', 'c5a7', 'h2h3'));
+  });
+  it('the reply in the line it prints counts as a best defence, whatever the search prefers (291)', async () => {
+    const e = engine(), top = async (fen: string) => (fen === fenOf('b2b4') ? (await e(fen))!.filter((l) => l.uci !== 'c5a7') : e(fen));
+    const r = await gradeDeep(EX, ucis(parseMain(FEN, '1. b4 Ba7 2. a5')), [], top);
+    expect(r?.main).toEqual({ points: 5 });
+    expect(r?.answers[0].defence).toBe('c5a7');
   });
   it('is undefined when a search fails, and never runs more than the cap', async () => {
     const failing = vi.fn(async (fen: string) => (fen === fenOf('b2b4', 'c5b6') ? undefined : TREE.get(fen)));

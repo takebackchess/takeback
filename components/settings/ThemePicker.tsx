@@ -16,7 +16,7 @@ export default function ThemePicker() {
   useEffect(() => {
     let alive = true;
     // The stored setting wins over this device's mirror (a restored backup, another tab).
-    const load = () => getTheme().then((v) => { if (alive) { set(v); applyTheme(v); } }, () => {});
+    const load = () => getTheme().then((v) => { if (alive) { set(v); applyTheme(v); } }, () => { if (alive) set((v) => v ?? 'system'); });
     void load();
     window.addEventListener(PREFS_EVENT, load); // a restore on this page
     return () => { alive = false; window.removeEventListener(PREFS_EVENT, load); };
@@ -30,7 +30,8 @@ export default function ThemePicker() {
   return (
     <Section row aria-labelledby="theme-h">
       <Row label={t('settings.theme.title')} labelId="theme-h">
-        <fieldset aria-labelledby="theme-h">
+        {/* not before the stored theme is read: it would undo a choice made earlier */}
+        <fieldset aria-labelledby="theme-h" disabled={theme === null}>
           {THEMES.map((v) => (
             <label key={v} className={`${OPTION} font-medium`}>
               <input type="radio" name="theme" value={v} checked={theme === v} onChange={() => choose(v)} className={RADIO} />

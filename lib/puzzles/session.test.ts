@@ -64,7 +64,7 @@ describe('themeLabel', () => {
     expect(themeLabel('fork', createT('ru', MESSAGES.ru, MESSAGES.en))).toBe('Вилка');
     expect(themeLabel('noSuchTheme', createT('ru', MESSAGES.ru, MESSAGES.en))).toBe('No such theme');
     const en = createT('en', MESSAGES.en);
-    const written = new Set(['attackingF2F7']); // the derived "Attacking f 2f 7" reads badly
+    const written = new Set(['attackingF2F7', 'morphysMate', 'pillsburysMate']); // derived, "Attacking f 2f 7" reads badly and "Morphys" lacks its apostrophe
     expect(themeLabel('attackingF2F7', en)).toBe('Attacking f2/f7');
     for (const k of Object.keys(MESSAGES.en).filter((x) => x.startsWith('puzzles.theme.'))) {
       const key = k.slice('puzzles.theme.'.length);

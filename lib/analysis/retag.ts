@@ -4,7 +4,7 @@ import type { Analysis } from '@/lib/engine/uci';
 import { updateSnapshot, weekStart } from '@/lib/profile';
 import type { GameRow, MistakeRow, MoveRow } from '@/lib/types';
 import { gameInsights } from './insights';
-import { TAGS_VERSION, taggedFor } from './tags';
+import { TAGGED_STRONG, TAGS_VERSION, taggedFor } from './tags';
 
 /** A stored SAN line as UCI moves from `fen`; stops at the first move that doesn't parse. */
 function sanToUci(fen: string, san: string[] = []): string[] {
@@ -30,6 +30,20 @@ async function linesFor(moves: MoveRow[]): Promise<(Analysis | undefined)[]> {
     const pv = sanToUci(m.fen, m.bestLine);
     return { bestUci: m.bestUci, score: moves[i - 1]?.score, pv: pv.length ? pv : [m.bestUci] } as Analysis;
   });
+}
+
+/** These mistakes with the labels of today's tag set, also where retagGames has not come to their game yet: a game takes
+ *  it a quarter of a second, a single move a few milliseconds. Nothing is stored. */
+export async function relabel(rows: MistakeRow[]): Promise<MistakeRow[]> {
+  const games = await db.games.bulkGet(rows.map((r) => r.gameId));
+  return Promise.all(rows.map(async (r, i) => {
+    const g = games[i];
+    if (!g || (g.tagsVersion ?? 1) >= TAGS_VERSION) return r;
+    // from your move before it (its clock) to the reply after it
+    const near = await db.moves.where('[gameId+ply]').between([r.gameId, r.ply - 2], [r.gameId, r.ply + 1], true, true).sortBy('ply');
+    if (near.some((m) => m.cls === undefined || m.winBefore === undefined || m.winAfter === undefined)) return r;
+    return { ...r, tags: gameInsights(g, near, await linesFor(near), TAGGED_STRONG).mistakes.find((m) => m.id === r.id)?.tags ?? r.tags };
+  }));
 }
 
 /** What a re-tag changed: games re-tagged, and review cards it added or took away (mistake rows that would become

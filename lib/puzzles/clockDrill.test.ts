@@ -42,6 +42,11 @@ describe('clockPositions', () => {
     expect(got[0]).toMatchObject({ id: 'g:15', gameId: 'g', bestUci: 'e2e4' });
   });
 
+  it('leaves out positions already won, where almost any move holds', () => {
+    const at = (winBefore: number) => clockPositions([game('g', '60+0')], moves('g', SPENDS, { 15: { winBefore } })).some((p) => p.ply === 15);
+    expect([at(90), at(91)]).toEqual([true, false]);
+  });
+
   it('a game of quick moves has no long think; skips solved ids, daily games and moves of games not given', () => {
     const quick = moves('q', Array(22).fill(1), {}, 600); // 10 min: never in time trouble, nothing over 2 s
     expect(clockPositions([game('q', '600+0')], quick)).toEqual([]);

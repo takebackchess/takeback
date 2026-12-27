@@ -11,8 +11,10 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { NOTE_MAX, REASONS, asksLeft, dropDraft, isMine, saveDraft, saveSelf, type Notes, type Reasons, type SelfReview as Saved } from '@/lib/review/self';
 import type { GameRow, MoveRow } from '@/lib/types';
 import { keyIs } from '@/lib/keys';
+import { moveNo } from '@/lib/puzzles/line';
 import { figurines } from '@/components/chess/San';
 import { isolated, ltr } from '@/lib/i18n/t';
+import { saveResult, sayAgain } from '@/lib/saving';
 
 /**
  * The game with every engine mark hidden: no eval bar, graph, grades or arrows. You mark the moves you think were
@@ -31,7 +33,6 @@ export default function SelfReview({ game, moves, saved, analysing = false, onDo
   const [reasons, setReasons] = useState<Reasons>(() => ({ ...saved?.reasons }));
   const [asks, setAsks] = useState(0); // marked moves that may still ask for a reason today
   const [flipped, setFlipped] = useState(game.userColor === 'black');
-  const [error, setError] = useState('');
   const [asking, setAsking] = useState(false); // skipping would throw marks and notes away
   const root = useRef<HTMLDivElement>(null);
   const n = moves.length;
@@ -49,7 +50,7 @@ export default function SelfReview({ game, moves, saved, analysing = false, onDo
   const flush = useCallback(() => {
     const u = unsaved.current;
     unsaved.current = null;
-    return u && !closed.current ? saveDraft(game.id, u.marked, u.notes, undefined, u.reasons) : Promise.resolve();
+    return u && !closed.current ? saveResult(saveDraft(game.id, u.marked, u.notes, undefined, u.reasons)) : Promise.resolve();
   }, [game.id]);
   useEffect(() => {
     if (marked === start.current.marked && notes === start.current.notes && reasons === start.current.reasons) return; // opened, not changed
@@ -77,9 +78,10 @@ export default function SelfReview({ game, moves, saved, analysing = false, onDo
   const compare = () => {
     if (analysing) return;
     closed.current = true;
-    saveSelf(game.id, [...marked], notes, undefined, reasons).then(onDone, (e) => { closed.current = false; setError((e as Error).message); });
+    sayAgain();
+    saveResult(saveSelf(game.id, [...marked], notes, undefined, reasons)).then(onDone, () => { closed.current = false; }); // <SaveFailed> says it
   };
-  const later = () => { unsaved.current = { marked: [...marked], notes, reasons }; flush().then(onLater, (e) => setError((e as Error).message)); };
+  const later = () => { sayAgain(); unsaved.current = { marked: [...marked], notes, reasons }; flush().then(onLater, () => {}); };
   const skip = () => { closed.current = true; void dropDraft(game.id).catch(() => {}); onSkip(); };
   const any = marked.size > 0 || Object.values(notes).some((v) => v.trim());
   const note = cur ? notes[ply] ?? '' : '';
@@ -102,7 +104,7 @@ export default function SelfReview({ game, moves, saved, analysing = false, onDo
 
   const uci = cur?.uci;
   const event = againstBot(game) ? undefined : tagValue(game.event), round = tagValue(game.round), tc = tagValue(game.timeControl); // V21: the header's meta line
-  const announce = cur ? `${Math.ceil(ply / 2)}${ply % 2 ? '.' : '...'} ${cur.san}${on ? `, ${t('self.markedShort')}` : ''}` : t('review.start');
+  const announce = cur ? `${moveNo(cur.fen)} ${cur.san}${on ? `, ${t('self.markedShort')}` : ''}` : t('review.start');
   return (
     <div ref={root} tabIndex={-1} style={{ outline: 'none' }} onKeyDown={onKeyDown} className="space-y-6 px-4 pb-16 pt-10 sm:px-6 sm:pt-14" data-testid="self-review">
       <p className="sr-only" aria-live="polite">{announce}</p>
@@ -120,7 +122,7 @@ export default function SelfReview({ game, moves, saved, analysing = false, onDo
           {/* view only: moving pieces here would start lines, which belong to the engine review */}
           <Board fen={fens[ply]} orientation={flipped ? 'black' : 'white'} announce={false} interactive={false}
             lastMove={uci ? [uci.slice(0, 2), uci.slice(2, 4)] : undefined} />
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <div data-keep className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex gap-1">
               {([['review.first', '«', 0], ['review.prev', '‹', Math.max(0, ply - 1)], ['review.nextMove', '›', Math.min(n, ply + 1)], ['review.last', '»', n]] as const).map(([k, glyph, to]) => (
                 <Button key={k} className="min-w-11 !px-0 text-title" aria-label={t(k)} title={t(k)} aria-disabled={to === ply} onClick={() => setPly(to)}>
@@ -145,8 +147,8 @@ export default function SelfReview({ game, moves, saved, analysing = false, onDo
             </div>
           )}
           {cur && (
-            <div className="mt-4">
-              <Field label={figurines(t('self.note', { move: `${Math.ceil(ply / 2)}${ply % 2 ? '.' : '...'} ${cur.san}` }))} hint={t('self.noteHint')}>
+            <div data-keep className="mt-4">
+              <Field label={figurines(t('self.note', { move: `${moveNo(cur.fen)} ${cur.san}` }))} hint={t('self.noteHint')}>
                 {/* grows with its text where field-sizing is supported; three rows elsewhere */}
                 <textarea key={ply} rows={3} maxLength={NOTE_MAX} value={note} data-testid="self-note" className="field-sizing-content min-h-20"
                   onChange={(e) => setNotes({ ...notes, [ply]: e.target.value })} />
@@ -159,7 +161,7 @@ export default function SelfReview({ game, moves, saved, analysing = false, onDo
           <MoveList moves={moves} ply={ply} onSelect={setPly} marked={marked} />
           <p className="tabular-nums" data-testid="self-count">{t('self.count', { n: marked.size })}</p>
           {analysing && <p role="status" data-testid="self-analysing">{t('self.analysing')}</p>}
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div data-keep className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Button variant="primary" aria-disabled={analysing} onClick={compare}>{t('self.compare')}</Button>
             <Button variant="quiet" onClick={later}>{t('self.later')}</Button>
             <Button variant="quiet" aria-expanded={asking} onClick={() => (any ? setAsking(!asking) : skip())}>{t('self.skip')}</Button>
@@ -173,7 +175,6 @@ export default function SelfReview({ game, moves, saved, analysing = false, onDo
               </div>
             </div>
           )}
-          {error && <p role="alert">{error}</p>}
         </div>
       </div>
     </div>

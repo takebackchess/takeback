@@ -14,15 +14,17 @@ import { Button, ButtonLink, buttonClass, LoadFailed, PageHeader, Placeholder } 
 import { Circled, Corrected } from '@/components/ui/Pen';
 import { TAG_DRILL, TAG_THEMES, type Drill } from '@/lib/analysis/tags';
 import type { MsgKey } from '@/lib/i18n/t';
-import { HELPED, SOURCE, begin, count, lessonKey, moveOn, parseSaved, stepName, stepsOf, type LessonId, type Pos, type Saved } from '@/lib/lessons/lesson';
-import { TooFewError, buildLesson, markOf } from '@/lib/lessons/load';
+import { HELPED, SOURCE, begin, count, lessonKey, moveOn, otherPattern, parseSaved, stepName, stepsOf, type LessonId, type Pos, type Saved } from '@/lib/lessons/lesson';
+import { TooFewError, buildLesson, markOf, stillFits } from '@/lib/lessons/load';
 import { NOT_OFFLINE, PuzzleLoadError, type Puzzle } from '@/lib/puzzles/data';
 import { lineTokens } from '@/lib/puzzles/line';
+import { describePosition } from '@/lib/puzzles/describe';
 import { keepCheck } from '@/lib/puzzles/missed';
 import { settleLessonMistake, settlePuzzle } from '@/lib/puzzles/play';
-import { alsoGood, disposeRefuteEngine } from '@/lib/puzzles/refute';
+import { disposeRefuteEngine, weighOwn } from '@/lib/puzzles/refute';
 import { toSessionStart } from '@/lib/puzzles/session';
 import { themeLabel } from '@/lib/puzzles/themes';
+import { saveResult } from '@/lib/saving';
 
 // A pattern lesson (lib/lessons/lesson.ts), laid out as the home session is (components/home/Session.tsx): the six
 // steps as a row of cells over the board, the step you are on yellow, and beside the board one question at a time.
@@ -48,7 +50,6 @@ export default function Lesson({ id }: { id: LessonId }) {
   const [error, setError] = useState('');
   const [few, setFew] = useState<TooFewError>(); // a lesson from your own games alone, with too few of them yet
   const [judged, setJudged] = useState<{ key: string; solved: boolean }>(); // the first try at the position on the board
-  const [saveError, setSaveError] = useState('');
   const region = useRef<HTMLDivElement>(null);
   const keptDue = useRef<number | undefined>(undefined); // a lesson started again the day it was finished keeps that day's check: one check a day
 
@@ -59,6 +60,8 @@ export default function Lesson({ id }: { id: LessonId }) {
       const now = Date.now();
       let saved: Saved | null = null;
       try { saved = parseSaved(localStorage.getItem(lessonKey(id)), id, now); } catch { /* storage blocked: a new lesson */ }
+      // an update can have corrected the labels it was put together by
+      if (saved && saved.step !== 'check' && !(await stillFits(saved.lesson).catch(() => true))) saved = null;
       return { s: saved ?? { ...begin(await buildLesson(id, now)), ...(keptDue.current !== undefined && { checkDue: keptDue.current }) }, resumed: !!saved && saved.step !== 'check' };
     })().then((r) => { if (alive) { setS(r.s); setResumed(r.resumed); } }, (e) => {
       if (e instanceof TooFewError) { if (alive) setFew(e); return; }
@@ -71,6 +74,12 @@ export default function Lesson({ id }: { id: LessonId }) {
     if (!s) return;
     try { localStorage.setItem(lessonKey(id), JSON.stringify(s)); } catch { /* kept for this visit only */ }
   }, [id, s]);
+  // the button that leads to a step can be a screen below its board: a new step starts with its board and heading in view
+  const at = s && `${s.step}:${s.n}`;
+  useEffect(() => {
+    const el = region.current, under = document.querySelector('.site-nav')?.getBoundingClientRect().bottom ?? 0;
+    if (el && el.getBoundingClientRect().top < under) el.scrollIntoView();
+  }, [at]);
   useEffect(() => disposeRefuteEngine, []); // free the Stockfish worker a mistake of yours may have started
 
   // the check is written once the lesson is done: a new position, due in a week, that Due today brings with no label
@@ -78,7 +87,7 @@ export default function Lesson({ id }: { id: LessonId }) {
   useEffect(() => {
     if (!check) return;
     let alive = true;
-    keepCheck(check).then((due) => alive && setS((c) => c && { ...c, checkDue: due }), (e) => alive && setSaveError((e as Error).message));
+    saveResult(keepCheck(check)).then((due) => alive && setS((c) => c && { ...c, checkDue: due }), () => {}); // <SaveFailed> says it
     return () => { alive = false; };
   }, [check]);
 
@@ -91,7 +100,6 @@ export default function Lesson({ id }: { id: LessonId }) {
     keptDue.current = s?.checkDue;
     setS(null);
     setJudged(undefined); // the new lesson's first position has the old one's key
-    setSaveError('');
     setTries((n) => n + 1);
   };
   if (few)
@@ -127,7 +135,6 @@ export default function Lesson({ id }: { id: LessonId }) {
   const next = () => {
     const now = Date.now();
     setS((c) => c && moveOn(c, now));
-    setSaveError('');
     setResumed(false);
     region.current?.focus({ preventScroll: true }); // the button pressed is gone: keyboard focus stays in the lesson
   };
@@ -136,7 +143,7 @@ export default function Lesson({ id }: { id: LessonId }) {
     // saved as the trainers save it: your mistake's card, or a puzzle (on the pattern, a theme puzzle; another, a rated
     // one, so a lesson never starts another pattern's training in the ledger, lib/skills.ts trainingStarts)
     const save: Promise<unknown> | undefined = helped ? undefined : 'm' in pos ? settleLessonMistake(pos.m.id, r) : settlePuzzle(pos.p, pos.on ? 'theme' : 'rated', r);
-    save?.catch((e: Error) => setSaveError(e.message));
+    save?.catch(() => {});
     setJudged({ key: posKey, solved: r.solved });
     setS((c) => c && { ...c, found: { ...c.found, [c.step]: [...(c.found[c.step] ?? []), r.solved] } });
   }
@@ -147,14 +154,15 @@ export default function Lesson({ id }: { id: LessonId }) {
     const total = count(l, step);
     const marked = step === 'guided' && n === 0 ? markOf(id, start.fen, start.solution) : undefined;
     const ask = step === 'try' ? t('learn.lesson.try.ask') : step === 'mixed' ? t('learn.lesson.mixed.ask')
-      : marked ? t(marked.of === 'move' ? 'learn.lesson.guided.marked' : `learn.lesson.guided.marked.${marked.of}`) : n === 1 ? t(`learn.lesson.${id}.ask`) : t('learn.lesson.guided.none');
+      : marked ? t(marked.of === 'move' ? 'learn.lesson.guided.marked' : `learn.lesson.guided.marked.${marked.of}`, { square: marked.square }) : n === 1 ? t(`learn.lesson.${id}.ask`) : t('learn.lesson.guided.none');
     // the pattern waits for the result: before it, its name would give the move away
     const theme = 'p' in pos ? pos.p.themes.find((k) => IDEAS.has(k)) : undefined;
-    const idea = 'm' in pos ? t(`tag.${pos.m.tags[0]}`) : theme && themeLabel(theme, t);
+    const other = 'm' in pos ? otherPattern(pos.m.tags) : undefined;
+    const idea = 'm' in pos ? other && t(`tag.${other}`) : theme && themeLabel(theme, t);
     const said = step === 'try' ? t('learn.lesson.try.after') : step !== 'mixed' ? ask
       : pos.on ? t('learn.lesson.mixed.on') : idea ? t('learn.lesson.mixed.off', { name: idea }) : t('learn.lesson.mixed.offPlain');
     // a mistake of yours, as its card plays it: another move as good counts, and the game move is said after
-    const own = 'm' in pos ? { alternative: (uci: string, fen: string, best: string) => alsoGood(fen, uci, best), review: <MistakeNote m={pos.m} solution={pos.solution} /> } : {};
+    const own = 'm' in pos ? { alternative: weighOwn(pos.m), review: <MistakeNote m={pos.m} solution={pos.solution} /> } : {};
     body = (
       <PuzzleBoard key={posKey} id={'m' in pos ? pos.m.id : pos.p.id} start={start} themes={[]} plain onDone={onDone} onNext={next} nextText={t('learn.lesson.next')}
         mark={marked?.square} {...own}
@@ -202,7 +210,7 @@ export default function Lesson({ id }: { id: LessonId }) {
   }
 
   return (
-    <section aria-labelledby="lesson-h" className="mx-auto max-w-[76rem] [--board-above:19rem]">
+    <section aria-labelledby="lesson-h" className="[--board-above:19rem]">
       <div className="grid items-center gap-x-7 gap-y-2 sm:flex sm:flex-wrap">
         <div className="sm:w-44">
           <p className="font-bold">{title}</p>
@@ -216,8 +224,7 @@ export default function Lesson({ id }: { id: LessonId }) {
         </p>
       )}
       {/* outline as a style: the global :focus-visible ring would otherwise draw round the whole step */}
-      <div ref={region} tabIndex={-1} style={{ outline: 'none' }} className="mt-6">{body}</div>
-      {saveError && <p role="alert" className="mt-2 font-bold text-danger">{t('puzzles.saveFailed', { error: saveError })}</p>}
+      <div ref={region} tabIndex={-1} style={{ outline: 'none' }} className="mt-6 scroll-mt-16">{body}</div>
     </section>
   );
 }
@@ -256,8 +263,10 @@ function Steps({ s }: { s: Saved }) {
 
 /** A position to read, not to solve: the board where the puzzle board has it (first on phones), the text beside it. */
 function Study({ fen, last, orientation, children }: { fen: string; last?: [string, string]; orientation: 'white' | 'black'; children: ReactNode }) {
+  const t = useT();
   return (
     <div className={COLUMNS}>
+      <p className="sr-only">{describePosition(fen, t)}</p>
       <Board fen={fen} lastMove={last} orientation={orientation} interactive={false} announce={false} />
       <div className="min-w-0 space-y-5">{children}</div>
     </div>
@@ -365,7 +374,7 @@ function Example({ id, p, onNext }: { id: LessonId; p: Puzzle; onNext: () => voi
   return (
     <Study fen={line.view?.fen ?? start.fen} last={line.view?.last ?? [start.opening.slice(0, 2), start.opening.slice(2, 4)]} orientation={sideOf(start.fen)}>
       <PageHeader id="lesson-h" title={t('learn.lesson.example.title')} lead={t('learn.lesson.example.lead')} />
-      <ol data-testid="lesson-questions" className="max-w-[40rem] list-decimal space-y-2 ps-6 text-title">
+      <ol data-testid="lesson-questions" aria-live="polite" className="max-w-[40rem] list-decimal space-y-2 ps-6 text-title">
         {QUESTIONS.slice(0, asked).map((q, i) => <li key={q} className={i === asked - 1 ? 'font-bold' : 'text-ink-soft'}>{t(`learn.lesson.${id}.${q}`)}</li>)}
       </ol>
       {all && <Line label={t('puzzles.board.solutionLine')} line={line} go={line.go} />}

@@ -25,7 +25,13 @@ test("game review: navigation, flip, graph dots, best-move arrow", async ({ page
   await expect(moves).toHaveCount(91);
   await expect(page.getByTestId("review")).toBeFocused();
 
+  // it opens where the game was decided, on the position before the first moment, with a bare address; Home goes to the start
+  await expect(page.getByTestId("moment-ask")).toBeVisible();
+  await expect(page.getByTestId("review-moments").getByRole("button").first()).toHaveAttribute("aria-current", "true");
+  await expect(page).not.toHaveURL(/ply=/);
+  await page.keyboard.press("Home");
   await expect(page.getByTestId("move-announce")).toHaveText("Start position");
+  await expect(page).toHaveURL(/\?ply=0$/);
   await page.keyboard.press("ArrowRight");
   const first = ((await moves.first().textContent()) ?? "").replace(/^\d+\.\s*/, "").split(/[\s?!,]/)[0];
   await expect(page.getByTestId("move-announce")).toContainText(`1. ${first}`);
@@ -100,32 +106,37 @@ test("game review: navigation, flip, graph dots, best-move arrow", async ({ page
   expect(note.y).toBeLessThan(board.y + board.height);
   expect(await y(page.getByTestId("graph-dot").first())).toBeGreaterThan(board.y + board.height);
 
-  // a moment opens on the position before the move; its better move comes on a press, there or in the row at once
-  const rows = page.getByTestId("review-moments").getByRole("listitem");
-  const row = rows.filter({ hasText: "28. Nd2" });
-  await row.getByRole("button").first().click();
+  // a moment's panel opens the position before the move; its better move comes on a press in the note, drawn, never in the panels
+  const row = page.getByTestId("review-moments").getByRole("button").filter({ hasText: "28. Nd2" });
+  await page.reload();
+  await expect(page.getByTestId("review")).toBeFocused();
+  await page.keyboard.press("Home");
+  await row.click();
   await expect(moves.nth(53)).toHaveAttribute("aria-current", "true");
+  await expect(row).toHaveAttribute("aria-current", "true");
   await expect(page.getByTestId("moment-ask")).toContainText("You played Nd2 here.");
   await expect(page.locator("svg.cg-shapes line")).toHaveCount(0);
-  await expect(row).not.toContainText("Best was");
-  await page.keyboard.press("Home");
-  await row.getByRole("button", { name: "Show the better move: 28. Nd2" }).click();
+  await expect(page.getByTestId("review-endings")).toHaveCount(0);
+  await expect(page.getByTestId("review-moments")).not.toContainText("Kd2");
+  // on a small laptop the board with its steps, the moments and the note that asks are on the first screen,
+  // and so are the drawing and the better move once it is shown
+  await page.setViewportSize({ width: 1366, height: 700 });
+  const inView = async (...ls: Locator[]) => {
+    for (const l of ls) {
+      const b = (await l.boundingBox())!;
+      expect(b.y + b.height).toBeLessThanOrEqual(700);
+    }
+  };
+  await inView(page.getByTestId("review-steps"), page.getByTestId("review-moments"), panel);
+  await panel.getByRole("button", { name: "Show the better move" }).click();
   await expect(moves.nth(53)).toHaveAttribute("aria-current", "true");
   await expect(page.locator("svg.cg-shapes line").first()).toBeAttached();
-  await expect(row).toContainText("Best was");
+  await expect(page.getByTestId("review-endings")).toContainText("28. Kd2");
   await expect(panel).toContainText(/28\. Nd2 .*Best was /);
-  // on a small laptop the board with its steps, the moments, the note and the moves are on the first screen
-  await page.setViewportSize({ width: 1366, height: 700 });
-  for (const l of [page.getByTestId("review-steps"), page.getByTestId("review-moments"), panel]) {
-    const b = (await l.boundingBox())!;
-    expect(b.y + b.height).toBeLessThanOrEqual(700);
-  }
+  await inView(page.getByTestId("review-steps"), page.getByTestId("review-endings"), panel.locator("p").filter({ hasText: "Best was" }).first());
   await page.setViewportSize(size);
 
-  // [ and ] jump between the user's flagged moves; the start offers the biggest one
-  await page.keyboard.press("Home");
-  await page.getByRole("button", { name: "Go to the biggest mistake" }).click();
-  await expect(moves.nth(54)).toHaveAttribute("aria-current", "true"); // 28. Nd2, the blunder
+  // [ and ] jump between the user's flagged moves
   await page.keyboard.press("Home");
   await page.keyboard.press("]");
   const firstMine = await page.locator('[data-testid="move"][aria-current="true"]').textContent();
@@ -224,7 +235,7 @@ test("review shows tags and explanations for the user's mistake", async ({ page 
 
   // your own lines, shown as a tree in the move list: a move that isn't the game's starts one, more moves extend
   // it, a different move inside it branches in brackets, Esc leaves; lines are saved, and can be deleted
-  await page.goto(url);
+  await page.goto(`${url}?ply=0`);
   const vars = page.getByTestId("var-move");
   // a line shows only once it is saved, so a reload right after can't lose it: here a busy transaction holds the save back
   await page.evaluate(() => new Promise<void>((res, rej) => {
@@ -262,7 +273,7 @@ test("review shows tags and explanations for the user's mistake", async ({ page 
   await page.getByRole("button", { name: "Delete this line" }).click();
   await expect(vars).toHaveText(["1. e4", "e5"]);
   // the game's own move steps the game instead
-  await page.goto(url);
+  await page.goto(`${url}?ply=0`);
   await drag(page, [3, 1], [3, 3]);
   await expect(page.getByTestId("move-announce")).toContainText("1. d4");
   await expect(page.locator('[data-testid="var-move"][aria-current="true"]')).toHaveCount(0);
@@ -275,6 +286,24 @@ test("review shows tags and explanations for the user's mistake", async ({ page 
 
   // every move gets a grade and, when it cost something, the engine's preference
   await expect(page.getByTestId("grade")).toHaveText(/^(Best move|Good move|Imprecise)/);
+
+  // "Use online sources" switched off: not even the first look at the page asks for the note
+  await page.evaluate(() => new Promise<void>((res, rej) => {
+    const open = indexedDB.open("blindspot");
+    open.onsuccess = () => {
+      const tx = open.result.transaction("settings", "readwrite");
+      tx.objectStore("settings").put({ key: "engine", value: { cloud: false } });
+      tx.oncomplete = () => { open.result.close(); res(); };
+      tx.onerror = () => rej(tx.error);
+    };
+  }));
+  const asked: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("wikibooks.org")) asked.push(r.url()); });
+  await page.reload();
+  await expect(page.getByTestId("grade")).toHaveText(/^(Best move|Good move|Imprecise)/);
+  await page.waitForLoadState("networkidle");
+  expect(asked).toEqual([]);
+  await expect(page.getByTestId("book-note")).toHaveCount(0);
 });
 
 test("profile chart marks when training started", async ({ page }) => {
@@ -322,7 +351,7 @@ test("from the review: play it out, next game", async ({ page }) => {
       ["e4", "e5", "Nf3"].forEach((san, i) => {
         const uci = ["e2e4", "e7e5", "g1f3"][i];
         for (const gameId of ["new", "old"])
-          tx.objectStore("moves").put({ gameId, ply: i + 1, fen: fens[i], san, uci, winBefore: 90, winAfter: 90, score: { cp: 400 } });
+          tx.objectStore("moves").put({ gameId, ply: i + 1, fen: fens[i], san, uci, winBefore: 90, winAfter: 90, score: { cp: 400 }, ...(gameId === "old" && i === 2 && { winAfter: 80, cls: "inaccuracy" }) });
       });
       tx.objectStore("mistakes").put({ id: "new:3", gameId: "new", ply: 3, fen: fens[2], playedUci: "g1f3", tags: ["conversion"], winDrop: 30, phase: "opening", cls: "mistake" });
       tx.oncomplete = () => res();
@@ -345,6 +374,12 @@ test("from the review: play it out, next game", async ({ page }) => {
   await page.keyboard.press("n");
   await expect(page).toHaveURL(/\/games\/old$/);
   await expect(page.getByRole("heading", { name: /older/ })).toBeVisible();
+  // a game with no moments starts at move 0 and offers its biggest mistake
+  await page.reload(); // the review left behind stays in the document, hidden
+  await expect(page.getByTestId("move-announce")).toHaveText("Start position");
+  await expect(page.getByTestId("review-moments")).toHaveCount(0);
+  await page.getByRole("button", { name: "Go to the biggest mistake" }).click();
+  await expect(page.getByTestId("move-announce")).toContainText("2. Nf3");
 });
 
 test("unknown game id shows not found", async ({ page }) => {

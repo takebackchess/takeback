@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { State } from 'ts-fsrs';
 import { db } from '@/lib/db';
 import { SYLLABUS } from './syllabus';
-import { loadCards, nextPosition, loadKnown, markKnown, NEW_PER_DAY, queue, recordEndgame, stateOf, testOutcome, testPositions, unmarkKnown, yourEndings, yoursFirst, type Cards } from './progress';
+import { loadCards, nextPosition, loadKnown, markKnown, NEW_PER_DAY, queue, recordEndgame, stateOf, testOutcome, testPositions, unmarkKnown, yourEndings, yoursFirst, type Cards, type EndgameCard } from './progress';
 
 const DAY = 86_400_000;
 const now = new Date(2026, 10, 28, 12).getTime();
@@ -137,4 +137,12 @@ describe('yourEndings', () => {
     expect(y.pawn).toMatchObject({ games: 2, points: 1.5 });
     expect(y.pawn!.vsEntry).toBeCloseTo((1 - 0.9) + (0.5 - 0.5));
   });
+});
+
+it('a position passed late in the day is asked from the start of its day, not from that hour (249)', () => {
+  const late = new Date(2026, 5, 10, 23, 30).getTime();
+  const card = { due: new Date(2026, 5, 14, 23, 30).getTime(), last_review: late, scheduled_days: 4, reps: 3, state: 2 } as EndgameCard;
+  expect(stateOf(card, new Date(2026, 5, 13, 23, 59).getTime())).toBe('learned');
+  expect(stateOf(card, new Date(2026, 5, 14, 0, 1).getTime())).toBe('due');
+  expect(stateOf({ ...card, due: late + 600_000, scheduled_days: 0 }, late)).not.toBe('due'); // minutes stay minutes
 });

@@ -7,6 +7,7 @@ import { attemptedIds, recordAttempt, reviewDaily } from '@/lib/srs';
 import type { AttemptRow, StoredCard } from '@/lib/types';
 import { loadIndex, pickPuzzle, type Puzzle } from './data';
 import { toSessionStart } from './session';
+import { saveResult } from '@/lib/saving';
 
 const KEY = 'missed:';
 export const MISSED_PER_DAY = 10; // a bad storm run doesn't fill the next day
@@ -69,13 +70,13 @@ export async function metIds(): Promise<Set<string>> {
 }
 
 /** A returned puzzle's result: never rated. Solved, its next visit is a new position; offline it stays this one. */
-export async function settleMissed(m: Missed, r: Pick<AttemptRow, 'solved' | 'timeMs' | 'sure'>, now = Date.now()): Promise<void> {
+export async function settleMissed(m: Missed, r: Pick<AttemptRow, 'solved' | 'timeMs' | 'sure' | 'depth' | 'of'>, now = Date.now()): Promise<void> {
   const key = KEY + m.id;
-  await db.transaction('rw', db.settings, db.puzzleAttempts, async () => {
+  await saveResult(db.transaction('rw', db.settings, db.puzzleAttempts, async () => {
     const old = (await db.settings.get(key))?.value;
     await db.settings.put({ key, value: { ...reviewDaily(isRow(old) ? old : undefined, r.solved, now), puzzle: m.puzzle, ...(m.fresh && { fresh: true }) } });
-    await recordAttempt({ puzzleId: m.puzzle.id, mode: 'missed', solved: r.solved, timeMs: r.timeMs, at: now, puzzleRating: m.puzzle.rating, themes: m.puzzle.themes, ...(r.sure && { sure: true as const }) });
-  });
+    await recordAttempt({ puzzleId: m.puzzle.id, mode: 'missed', solved: r.solved, timeMs: r.timeMs, at: now, puzzleRating: m.puzzle.rating, themes: m.puzzle.themes, ...(r.sure && { sure: true as const }), ...(r.of !== undefined && { depth: r.depth ?? 0, of: r.of }) });
+  }));
   if (!r.solved) return;
   const puzzle = await another(m.puzzle).catch(() => null);
   if (puzzle) await db.settings.where('key').equals(key).modify((row) => { row.value = { ...(row.value as Row), puzzle, fresh: true }; });

@@ -54,3 +54,15 @@ export const GROUPS = ['bullet', 'blitz', 'rapid', 'classical', 'correspondence'
 export type Group = (typeof GROUPS)[number];
 export const gameGroup = (g: Pick<GameRow, 'source' | 'speed' | 'timeControl' | 'event'>): Group =>
   againstBot(g) ? 'bot' : g.source === 'pgn' ? 'imported' : gameSpeed(g) ?? 'other';
+
+/** How many rows the list draws at first, and how many more a press adds: a thousand at once froze the page. */
+export const PAGE = 100;
+/** The list's groups with every row they hold (`all`: the score and the numbers count these) and those drawn: the
+ *  newest PAGE of the whole list, then what was asked for in that group. `rows` come newest first. */
+export function groupRows<T extends { g: GameRow }>(rows: T[], more: Partial<Record<Group, number>> = {}): { group: Group; all: T[]; drawn: T[] }[] {
+  const first = new Set(rows.slice(0, PAGE));
+  return GROUPS.map((group) => {
+    const all = rows.filter((r) => gameGroup(r.g) === group);
+    return { group, all, drawn: all.slice(0, all.filter((r) => first.has(r)).length + (more[group] ?? 0)) };
+  }).filter(({ all }) => all.length);
+}

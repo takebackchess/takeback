@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { Chess } from 'chess.js';
 import { db } from '@/lib/db';
 import type { GameRow, MoveClass, MoveRow } from '@/lib/types';
-import { RECHECK_RECENT, retagGames } from './retag';
+import { RECHECK_RECENT, relabel, retagGames } from './retag';
 import { TAGS_VERSION } from './tags';
 
 // 1. e4 (an inaccuracy) e5 2. Nf3 (a mistake) Nc6: white is the user; best moves rebuilt from the move rows (no eval cache)
@@ -122,4 +122,27 @@ it('a tag-set bump re-tags every game but sends none to the deep pass (no rechec
   expect(all.every((x) => x.tagsVersion === TAGS_VERSION && x.errorsFrom === 'inaccuracy')).toBe(true);
   expect(all.filter((x) => x.recheck)).toEqual([]);
   expect((await retagGames('strong')).games).toBe(0);
+});
+
+it('relabel gives one mistake the labels the re-tag of its whole game will, before that has run', async () => {
+  await seed('mistake');
+  await retagGames('club');
+  const right = await db.mistakes.toArray();
+  expect(right.length).toBeGreaterThan(0);
+  const wrong = right.map((m) => ({ ...m, tags: ['missed_pin' as const] }));
+  expect(await relabel(wrong)).toEqual(wrong); // its game is on today's tag set: taken as stored
+  await db.games.update('g', { tagsVersion: TAGS_VERSION - 1 });
+  expect(await relabel(wrong)).toEqual(right);
+});
+
+it('a new tag set corrects a wrong label and mends a mistake without any; the review card stays', async () => {
+  await seed('mistake');
+  await db.games.update('g', { tagsVersion: TAGS_VERSION - 1 });
+  await db.mistakes.update('g:3', { tags: ['missed_fork'] });
+  await db.mistakes.put({ id: 'g:1', gameId: 'g', ply: 1, fen: 'x', winDrop: 12 } as never); // damaged, and no mistake at this level
+  await db.cards.bulkPut(['g:1', 'g:3'].map((id) => ({ id, mistakeId: id, due: 7, fsrs: { reps: 4 } as never })));
+  expect((await retagGames('club')).games).toBe(1);
+  expect((await db.mistakes.get('g:3'))?.tags).not.toContain('missed_fork');
+  expect((await db.mistakes.get('g:1'))?.tags).toEqual([]);
+  expect((await db.cards.toArray()).map((c) => [c.id, c.due, c.fsrs.reps])).toEqual([['g:1', 7, 4], ['g:3', 7, 4]]);
 });

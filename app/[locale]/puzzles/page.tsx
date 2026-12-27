@@ -16,6 +16,8 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { COL_HEAD, GroupRow, ROW, ROW_CELLS, ROW_FIGURE, ROW_LINK, Sheet } from '@/components/ui/Sheet';
 import Link from '@/components/LocaleLink';
 import NextBoard, { shownOf, type Shown } from '@/components/puzzle/NextBoard';
+import { PanelArt } from '@/components/comic/Panel';
+import { DOORS } from '@/lib/comic/heads';
 import OfflinePuzzles from '@/components/puzzle/OfflinePuzzles';
 import PatternPicker from '@/components/puzzle/PatternPicker';
 import { useFormat, useT } from '@/components/i18n/I18nProvider';
@@ -124,7 +126,7 @@ export default function PuzzlesPage() {
     const el = location.hash && document.getElementById(location.hash.slice(1));
     if (!el) return;
     if (el instanceof HTMLDetailsElement) el.open = true;
-    el.scrollIntoView();
+    (el.querySelector(':scope > summary') ?? el).scrollIntoView(); // a door has no box of its own (comic.css .c-doors)
   }, [shown, loaded]);
 
   const title = <PageHeader id="puzzles-h" art="puzzles" title={t('puzzles.title')} />;
@@ -266,12 +268,13 @@ export default function PuzzlesPage() {
       ) : (
         <section aria-labelledby="goals-h" className="mt-12">
           <SectionHead id="goals-h" className="!border-t-0 pb-1.5">{t('puzzles.goals.title')}</SectionHead>
-          <div className="divide-y divide-rule-soft border-y-[1.5px] border-ink">
+          <div className="c-doors divide-y divide-rule-soft border-y-[1.5px] border-ink">
             {sheet.map((g) => (
-              <details key={g.id} id={g.id} name="puzzle-goal" className="group scroll-mt-16">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center gap-x-4 py-2 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
-                  <span className="min-w-0 flex-1 lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-baseline lg:gap-x-4">
-                    <span className="block text-title font-bold">{g.title}</span>
+              <details key={g.id} id={g.id} name="puzzle-goal" className="group">
+                <summary className="flex cursor-pointer scroll-mt-20 list-none items-center gap-x-4 py-2 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
+                  <span aria-hidden="true" className="c-panel"><PanelArt p={DOORS[g.id as keyof typeof DOORS]} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="c-door-name block text-title font-bold">{g.title}</span>
                     <span className="block text-sm text-ink-soft">{t(`puzzles.goal.${g.id as 'general'}.line`)}</span>
                   </span>
                   <svg aria-hidden="true" viewBox="0 0 12 12" className="me-2 size-4 shrink-0 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M2 4.5l4 4 4-4" /></svg>
@@ -286,7 +289,7 @@ export default function PuzzlesPage() {
                       <span className="me-2 shrink-0 text-end text-sm">{r.n ? t('puzzles.ready.n', { n: r.n }) : r.readyId && r.ready}</span>
                     </li>
                   ))}
-                  {g.rows.every(waits) && <li className="pt-2 text-sm">{waitText(g.rows.length)}</li>}
+                  {g.rows.every(waits) && <li className="c-waits pt-2 text-sm">{waitText(g.rows.length)}</li>}
                 </ul>
               </details>
             ))}
@@ -296,7 +299,7 @@ export default function PuzzlesPage() {
       )}
       <PatternPicker />
       {!strong && (
-        <details data-testid="all-drills" className="group mt-14 border-t border-rule pt-2">
+        <details data-testid="all-drills" className="c-boxed">
           <summary className="min-h-11 cursor-pointer">
             <h2 id="all-h" className="group-head inline">{t('puzzles.sheet.title')}</h2>
             <span className="block text-sm text-ink-soft">{t('puzzles.sheet.lead')}</span>
@@ -304,7 +307,7 @@ export default function PuzzlesPage() {
           <div className="mt-3">{table('all-h', sheet, false)}</div>
         </details>
       )}
-      <div className="mt-8"><OfflinePuzzles rating={rating.rating} themes={themes} /></div>
+      <OfflinePuzzles rating={rating.rating} themes={themes} />
       <CoachTip area="puzzles" />
     </main>
   );

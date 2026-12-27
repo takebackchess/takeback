@@ -17,7 +17,7 @@
     ["Step back and let Black do the exchanging.", "If Black exchanges on g3, you take back with the h-pawn, and the rook on h1 gets an open file."],
     ["Bring the king to safety.", "Black is nearly developed."],
     ["Aim the second bishop at the king.", "It looks at h7. Together with a knight on e5 this becomes an attack."],
-    ["Give the last bishop a diagonal.", "The bishop goes to b7 and watches e4."]
+    ["Give the last bishop a diagonal.", "The bishop goes to b7 and protects the knight on c6."]
   ],
   "plans": {
     "w": ["Put a knight on e5 and support it with f2-f4.", "Castle, then bring the queen to f3 or e2.", "If the centre stays closed, attack the king. If not, play e3-e4."],

@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getMoves } from '@/lib/games';
+import { getEngine } from '@/lib/settings';
 import { displayName } from '@/lib/names';
 import { Chess } from 'chess.js';
 import Board, { type Promotion } from '@/components/Board';
@@ -25,6 +26,12 @@ export default function Explore({ data, side }: { data: Data; side: Side }) {
   const t = useT();
   const f = useFormat();
   const [line, setLine] = useState<Played[]>([]);
+  const [online, setOnline] = useState(false); // until the "Use online sources" switch has been read, nothing is asked
+  useEffect(() => {
+    let alive = true;
+    getEngine().then((s) => alive && setOnline(s.cloud), () => {});
+    return () => { alive = false; };
+  }, []);
   const [flip, setFlip] = useState(side === 'black');
   const [game, setGame] = useState<{ id: string; color: 'white' | 'black'; sans: string[] } | null>(null);
   const games = useMemo(() => data.games.filter((g) => g.userColor === side).sort((a, b) => b.date - a.date), [data, side]);
@@ -38,6 +45,8 @@ export default function Explore({ data, side }: { data: Data; side: Side }) {
   const turn = fen.split(' ')[1] === 'w' ? 'white' : 'black';
   const here = index.get(key) ?? [];
   const rep = turn === side ? data.lines.find((l) => l.color === side && posKey(l.fen) === key) : undefined;
+  // every move your files give here is your repertoire, not only the one a card asks for (157)
+  const repSans = rep && [...new Set([rep.san, ...(data.files.get(`${side}:${key}`)?.values() ?? [])])];
   const last = line.at(-1);
   // on the game's path: Next plays its move, and the tables mark it
   const onGame = !!game && line.length < game.sans.length && line.every((m, i) => m.san === game.sans[i]);
@@ -89,11 +98,11 @@ export default function Explore({ data, side }: { data: Data; side: Side }) {
             <p data-testid="rep-board-game-move" className="font-medium">
               {figurines(t(mine ? 'puzzles.rep.board.youPlayed' : 'puzzles.rep.board.theyPlayed', { san: next }))}
               {yourScore && <span className="font-normal text-ink-soft"> · {t('puzzles.rep.board.yourScore', { score: f.percent(yourScore.score), count: yourScore.games })}</span>}
-              {mine && rep && rep.san !== next && <span className="font-normal text-danger"> · {figurines(t('puzzles.rep.board.notRep', { san: rep.san }))}</span>}
+              {mine && repSans && !repSans.includes(next) && <span className="font-normal text-danger"> · {figurines(t('puzzles.rep.board.notRep', { san: repSans.join(', ') }))}</span>}
             </p>
           )}
           {game && !onGame && line.length > 0 && <p className="text-ink-soft">{t('puzzles.rep.board.offGame')}</p>}
-          {rep && <p data-testid="rep-board-line-move">{figurines(t('puzzles.rep.board.repMove', { san: rep.san }))}</p>}
+          {repSans && <p data-testid="rep-board-line-move">{figurines(t('puzzles.rep.board.repMove', { san: repSans.join(', ') }))}</p>}
           {here.length ? (
             <div className="overflow-x-auto">
               <table data-testid="rep-board-moves" className="w-full tabular-nums">
@@ -121,7 +130,7 @@ export default function Explore({ data, side }: { data: Data; side: Side }) {
             </div>
           ) : <p className="text-ink-soft">{t('puzzles.rep.board.none')}</p>}
         </section>
-        <ExplorerPanel fen={fen} played={next} />
+        <ExplorerPanel fen={fen} played={next} online={online} />
       </div>
     </div>
   );

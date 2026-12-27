@@ -95,7 +95,9 @@ export default function EditorBoard({ value, onChange, shapes, interactive, pend
       },
     });
     api.current = a;
-    return () => a.destroy();
+    const drop = () => a.cancelMove(); // as in Board.tsx (276)
+    document.addEventListener("touchcancel", drop);
+    return () => { document.removeEventListener("touchcancel", drop); a.destroy(); };
   }, []);
 
   // Apply outside changes only when they differ from the board, so editing is never reset.
@@ -146,7 +148,7 @@ export default function EditorBoard({ value, onChange, shapes, interactive, pend
           {t("memory.editor.hint")}
         </p>
         {COLORS.map((color) => (
-          <div key={color} className="flex gap-1">
+          <div key={color} className="grid grid-cols-6 gap-1">
             {ROLES.map(([letter, role]) => (
               <button
                 key={role}
@@ -155,7 +157,7 @@ export default function EditorBoard({ value, onChange, shapes, interactive, pend
                 aria-label={capitalize(words((color === "white" ? letter : letter.toLowerCase()) as PieceChar, t))}
                 aria-describedby="palette-hint"
                 onPointerDown={(e) => e.button === 0 && api.current?.dragNewPiece({ role, color }, e.nativeEvent, true)}
-                className="cg-wrap relative aspect-square flex-1 touch-none rounded-md border border-rule bg-[var(--sq-light)]"
+                className="cg-wrap relative aspect-square touch-none rounded-md border border-rule bg-[var(--sq-light)]"
               >
                 <Piece className={`${color} ${role}`} style={{ position: "relative", display: "block", width: "100%", height: "100%" }} />
               </button>

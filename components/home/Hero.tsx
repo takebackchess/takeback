@@ -8,9 +8,12 @@ import Send from '@/components/comic/Send';
 import Strip from '@/components/comic/Strip';
 import { useLocale, useT } from '@/components/i18n/I18nProvider';
 import { usePrefs } from '@/components/prefs/PrefsProvider';
-import { useReturning } from '@/components/home/ReturningFlag';
 import { Button, ButtonLink } from '@/components/ui';
+import { sentEarly } from '@/lib/earlySubmit';
 import { judgeWith } from '@/lib/comic/judge';
+import { Chess } from 'chess.js';
+import { localeHref } from '@/lib/i18n/config';
+import type { MsgKey } from '@/lib/i18n/t';
 import { mistakeStrip, timeWords, type Panel } from '@/lib/comic/story';
 import type { Engine } from '@/lib/engine/uci';
 import { outcome } from '@/lib/games/filter';
@@ -20,6 +23,7 @@ import { validUsername, type Site } from '@/lib/import/check';
 import { clock } from '@/lib/session';
 import { RETURNING_KEY } from '@/lib/theme';
 import type { GameRow } from '@/lib/types';
+import { errorLine } from '@/lib/saving';
 
 const GAMES = 20;
 const SITE = { lichess: 'Lichess', chesscom: 'Chess.com' } as const;
@@ -29,14 +33,13 @@ type Mine =
   | { at: 'fetch'; status: string }
   | { at: 'read'; site: Site; name: string; games: GameRow[]; on?: GameRow; fen?: string; last?: [string, string] }
   | { at: 'found'; site: Site; name: string; games: GameRow[]; m: FirstMistake }
-  | { at: 'none'; text: string };
+  | { at: 'none'; text: string; again?: () => void };
 
-/** The first screen for someone new: a lost game as a comic whose last panel is theirs to play. With a name in the box,
+/** /more, the first thing on it: a lost game as a comic whose last panel is theirs to play. With a name in the box,
  *  the comic is drawn from one of their own games instead. Nothing is stored before they say so. */
 export default function Hero() {
   const t = useT();
   const locale = useLocale();
-  const returning = useReturning();
   const [i, setI] = useState(0); // the story on show
   const [end, setEnd] = useState<Panel>();
   const [mine, setMine] = useState<Mine>();
@@ -86,7 +89,7 @@ export default function Hero() {
       if (!on()) return;
       setMine(m ? { at: 'found', ...base, m } : { at: 'none', text: t('home.mine.none', { count: games.length }) });
     } catch {
-      if (on()) setMine({ at: 'none', text: t('home.mine.failed') });
+      if (on()) setMine({ at: 'none', text: t('home.mine.failed'), again: () => void find(name, sites) });
     } finally {
       engine?.terminate();
     }
@@ -110,9 +113,9 @@ export default function Hero() {
       await adoptLichessName(name, site).catch(() => {});
       void keepStorage().catch(() => {});
       try { localStorage.setItem(RETURNING_KEY, '1'); } catch { /* storage blocked: the flag is set again on load */ }
-      location.reload(); // Today, with the analysis resuming by itself
+      location.assign(localeHref(locale, '/')); // Today, with the analysis resuming by itself
     } catch (e) {
-      setError(e instanceof TypeError ? t('import.unreachable') : (e as Error).message);
+      setError(e instanceof TypeError ? t('import.unreachable') : errorLine(e));
       setBusy(false);
     }
   }
@@ -120,27 +123,33 @@ export default function Hero() {
   const own = mine?.at === 'found' ? mine : undefined;
   const reading = mine?.at === 'read' ? mine : undefined;
   const known = own ?? reading;
-  const story = STORIES[i], secs = own ? (own.m.spentMs === undefined ? undefined : Math.round(own.m.spentMs / 1000)) : story.secs;
+  const story = STORIES[i], secs = own?.m.spentMs === undefined ? undefined : Math.round(own.m.spentMs / 1000);
   const { fen, uci, line } = own?.m ?? story, best = own ? own.m.bestUci : story.best;
-  const panels = useMemo(() => mistakeStrip({ fen, uci, line, time: secs === undefined ? undefined : timeWords(secs, locale) }), [fen, uci, line, secs, locale]);
+  const mineOwn = !!own;
+  const panels = useMemo(() => {
+    const [first, ...rest] = mistakeStrip({ fen, uci, line, time: secs === undefined ? undefined : timeWords(secs, locale) });
+    // a built-in story is nobody's game here: its side plays the move, not "you"
+    return [mineOwn ? first : { ...first, cap: { key: `comic.cap.story.${fen.split(' ')[1]}` as MsgKey, vars: { move: new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4) }).san } } }, ...rest];
+  }, [fen, uci, line, secs, locale, mineOwn]);
   const key = own ? `${own.m.game.id}:${own.m.ply}` : story.id;
   const send = <Send comic={{ fen, uci, best, line, secs }} />;
   const other: Site | undefined = known && (known.site === 'lichess' ? 'chesscom' : 'lichess');
   const gameNo = own ? own.games.indexOf(own.m.game) : reading?.on ? reading.games.indexOf(reading.on) : -1;
 
   return (
-    <section aria-labelledby="hero-h" className="c-stage returning-hide">
+    <section aria-labelledby="hero-h" className="c-stage">
       <div className="c-box c-title">
-        {!returning && <h1 id="hero-h" className={mine ? 'sr-only' : ''}>{t('home.hero.title')}</h1>}
+        <h1 id="hero-h" className={mine ? 'sr-only' : ''}>{t('home.hero.title')}</h1>
         {!mine ? (
           <>
             <p>{t('home.hero.lead')}</p>
-            <form onSubmit={submit} className="flex flex-wrap gap-3">
+            <form ref={sentEarly} onSubmit={submit} className="flex flex-wrap gap-3">
               <input name="name" required defaultValue={typed} autoFocus={!!error} aria-label={t('home.hero.name')} aria-describedby={error ? 'hero-error' : undefined} aria-invalid={!!error || undefined} placeholder={t('home.hero.name')}
                 autoComplete="off" autoCapitalize="none" spellCheck={false} dir="ltr"
                 className="min-h-12 min-w-0 flex-[1_1_16rem] border-[length:var(--line)] border-ink bg-surface px-4 placeholder:text-ink-soft md:max-w-[26rem]" />
               <Button type="submit" variant="primary" className="px-6 max-sm:w-full">{t('home.hero.find')}</Button>
               <StartLink />
+              <ButtonLink variant="quiet" href="/puzzles/rated">{t('home.hero.noName')}</ButtonLink>
             </form>
             {error && <p id="hero-error" role="alert" className="font-bold">{error}</p>}
             <p className="!text-sm text-ink-soft">{t('home.hero.free')}</p>
@@ -161,7 +170,8 @@ export default function Hero() {
             )}
             {error && <p role="alert" className="font-bold">{error}</p>}
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              {mine.at === 'none' && <ButtonLink variant="primary" href="/import">{t('home.hero.import')}</ButtonLink>}
+              {mine.at === 'none' && mine.again && <Button variant="primary" onClick={mine.again}>{t('puzzles.tryAgain')}</Button>}
+              {mine.at === 'none' && <ButtonLink variant={mine.again ? 'secondary' : 'primary'} href="/import">{t('home.hero.import')}</ButtonLink>}
               {known && other && validUsername(other, known.name) && <Button variant="quiet" onClick={() => void find(known.name, [other])}>{t('home.mine.otherSite', { site: SITE[other] })}</Button>}
               <Button variant="quiet" onClick={() => { work.current?.abort(); setMine(undefined); setError(''); setEnd(undefined); }}>{t('home.mine.back')}</Button>
             </div>
@@ -171,13 +181,21 @@ export default function Hero() {
       {!mine || own ? (
         <>
           <Strip key={key} panels={panels} end={end} />
-          <LastPanel key={`last:${key}`} fen={fen} uci={uci} best={best} worry={panels[1]?.on} judge={own ? judgeWith(fen, best) : (u) => judge(story, u)} onEnd={setEnd}
+          <LastPanel key={`last:${key}`} fen={fen} uci={uci} best={best} worry={panels[1]?.on} whose={own ? undefined : 'story'} judge={own ? judgeWith(fen, best) : (u) => judge(story, u)} onEnd={setEnd}
             after={({ solved, took }) => own ? (
               <>
                 {solved && own.m.spentMs !== undefined && <p className="basis-full">{t('home.session.now.game', { now: clock(took), game: clock(own.m.spentMs) })}</p>}
                 <Button variant="primary" disabled={busy} onClick={() => void keep(own)}>{busy ? t('import.importing') : t('home.mine.keep', { count: own.games.length })}</Button>{send}
               </>
-            ) : <><Button variant="primary" onClick={() => { setEnd(undefined); setI((i + 1) % STORIES.length); }}>{t('comic.next')}</Button>{send}</>} />
+            ) : (
+              // the third comic is the last one: from there the way on is the puzzles
+              <>
+                {i === STORIES.length - 1 && <ButtonLink variant="primary" href="/puzzles/rated">{t('home.hero.puzzles')}</ButtonLink>}
+                <Button variant={i === STORIES.length - 1 ? 'secondary' : 'primary'} onClick={() => { setEnd(undefined); setI((i + 1) % STORIES.length); }}>{t('comic.next')}</Button>
+                {i < STORIES.length - 1 && <ButtonLink variant="secondary" href="/puzzles/rated">{t('home.hero.puzzles')}</ButtonLink>}
+                {send}
+              </>
+            )} />
         </>
       ) : (
         <>
@@ -191,9 +209,9 @@ export default function Hero() {
   );
 }
 
-/** For someone who has never played online: an easy puzzle at once. */
+/** For someone who has never played online: Otto's comic. */
 function StartLink() {
   const t = useT();
   const { chosen, setLevel } = usePrefs();
-  return <ButtonLink className="px-6 max-sm:w-full" href="/puzzles/rated" onClick={() => { if (!chosen) setLevel('new', true).catch(() => {}); }}>{t('home.hero.start')}</ButtonLink>;
+  return <ButtonLink className="px-6 max-sm:w-full" href="/otto" onClick={() => { if (!chosen) setLevel('new', true).catch(() => {}); }}>{t('home.hero.start')}</ButtonLink>;
 }

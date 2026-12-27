@@ -1,12 +1,19 @@
-import { Chess } from 'chess.js';
+import { Chess, type Square } from 'chess.js';
+import { plainMoves } from '@/lib/pgn/signs';
 import type { AttemptRow, MoveRow } from '@/lib/types';
 
+const ONTO_ROOK: Record<string, string> = { e1h1: 'e1g1', e1a1: 'e1c1', e8h8: 'e8g8', e8a8: 'e8c8' };
+
 /** SAN or UCI, as every move box reads it (e8q, e8=q and e7e8q are e8=Q); undefined when illegal. Plays the move on `c`.
- *  A promotion must name its piece: chess.js reads e7e8 as a knight. */
+ *  A promotion must name its piece: chess.js reads e7e8 as a knight. The king onto its own rook (e1h1) castles. */
 export function tryMove(c: Chess, input: string) {
-  const text = input.trim().replace(/([18])=?([qrbn])([+#?!]*)$/i, (_, rank: string, p: string, end: string) => `${rank}=${p.toUpperCase()}${end}`);
+  const text = plainMoves(input.trim()).replace(/([18])=?([qrbn])([+#?!]*)$/i, (_, rank: string, p: string, end: string) => `${rank}=${p.toUpperCase()}${end}`);
   let m;
-  try { m = c.move(text); } catch { return undefined; }
+  try { m = c.move(text); } catch {
+    const to = ONTO_ROOK[text];
+    if (!to || c.get(text.slice(0, 2) as Square)?.type !== 'k') return undefined;
+    try { return c.move(to); } catch { return undefined; }
+  }
   if (!m.promotion || /=[QRBN][+#?!]*$/.test(text)) return m;
   c.undo();
   return undefined;
@@ -21,9 +28,9 @@ export const winCost = (m: Pick<MoveRow, 'winBefore' | 'winAfter'>) =>
 export const costs = (cost: number | undefined): cost is number => cost !== undefined && cost >= 1;
 
 /** A typed line, "1. Nf3 e5 2.Qa4", as its moves: move numbers dropped. */
-// Move numbers ("12.", "12...", "12…", a bare "12") and results ("1-0", "1/2-1/2", "*") are dropped; "e8q" is read as "e8=Q".
-export const lineMoves = (text: string) => text.trim().split(/\s+/)
-  .map((s) => s.replace(/^\d+(\.+|…)/, '').replace(/^([a-h][18])([qrbn])$/, (_, sq: string, p: string) => `${sq}=${p.toUpperCase()}`))
+// Move numbers ("12.", "12...", "12. ...", "12…", a bare "12") and results ("1-0", "1/2-1/2", "*") are dropped; "e8q" is read as "e8=Q".
+export const lineMoves = (text: string) => plainMoves(text).trim().split(/\s+/)
+  .map((s) => s.replace(/^\d*\.+/, '').replace(/^([a-h][18])([qrbn])$/, (_, sq: string, p: string) => `${sq}=${p.toUpperCase()}`))
   .filter((s) => s && !/^\d+$/.test(s) && !/^(1-0|0-1|1\/2-1\/2|½-½|\*)$/.test(s));
 
 /** Whether `typed` (SAN or UCI) is the move `uci` in `fen`. */
@@ -34,13 +41,13 @@ export function sameMove(fen: string, typed: string, uci: string) {
 
 /**
  * A move off the stored line, weighed by the engine (`ok`; undefined: it couldn't say, e.g. a cold worker timed out).
- * Returns how many of that move count towards depth when the puzzle ends solved, or null for a miss. Past the first
- * move, which decides a mistake card, an engine that can't say ends it solved up to there (the move itself not
- * counted) instead of grading a possibly sound move as a miss.
+ * Returns how many of that move count towards depth when the puzzle ends solved, or null for a miss. An engine that
+ * can't say never makes a miss of a possibly sound move: past the first move it ends the puzzle solved up to there (the
+ * move itself not counted); the first move, which decides a mistake card, is undefined: ask for another, record nothing.
  */
-export function offLine(ok: boolean | undefined, first: boolean): 0 | 1 | null {
-  if (ok) return 1;
-  return ok === undefined && !first ? 0 : null;
+export function offLine(ok: boolean | undefined, first: boolean): 0 | 1 | null | undefined {
+  if (ok !== undefined) return ok ? 1 : null;
+  return first ? undefined : 0;
 }
 
 export type LineStep = { fen: string; last: [string, string]; san: string };
@@ -57,10 +64,15 @@ export function lineSteps(fen: string, moves: string[]): LineStep[] {
   return out;
 }
 
+/** The ply of the move played from `fen`, by the FEN's own move number: 1 is White's first, and a game from a set-up
+ *  position starts where its board says, not at 1. */
+export const fenPly = (fen: string) => { const [, side, , , , full] = fen.split(' '); return (Number(full) || 1) * 2 - (side === 'b' ? 0 : 1); };
+/** That move's number: "40." for White, "40..." for Black. */
+export const moveNo = (fen: string) => { const p = fenPly(fen); return `${Math.ceil(p / 2)}${p % 2 ? '.' : '...'}`; };
+
 /** "1. e4", "1... e5", or just "e5" inside a line, numbered from the FEN's move number. */
 export function lineTokens(fen: string, steps: { san: string }[]): string[] {
-  const [, side, , , , full] = fen.split(' ');
-  const ply0 = (Number(full) || 1) * 2 - (side === 'b' ? 0 : 1);
+  const ply0 = fenPly(fen);
   return steps.map((s, i) => { const p = ply0 + i; return p % 2 ? `${(p + 1) / 2}. ${s.san}` : i === 0 ? `${p / 2}... ${s.san}` : s.san; });
 }
 

@@ -68,7 +68,7 @@ test("colour theme: dark is applied before paint after a reload, without hydrati
   await expect.poll(() => storedTheme(page)).toBe("light");
   await page.emulateMedia({ colorScheme: "dark" });
   await page.reload({ waitUntil: "domcontentloaded" });
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--paper").trim())).toBe("#ffffff");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--paper").trim())).toMatch(/^#(fff|ffffff)$/); // each build writes white its own way
 
   await page.waitForLoadState("networkidle");
   await theme.getByLabel("Same as this device").check();
@@ -105,7 +105,7 @@ test("board colours and coordinates are applied before paint after a reload", as
   await expect(page.getByLabel("Show coordinates")).not.toBeChecked();
 
   // The home page's board picks the colours up and hides its coordinates.
-  await page.goto("/");
+  await page.goto("/more");
   await expect(page.locator(".c-board cg-board piece").first()).toBeVisible();
   // the board paints its dark colour underneath and lays the light squares over it (app/globals.css)
   expect(await page.locator(".c-board cg-board").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(93, 109, 126)");
@@ -165,7 +165,7 @@ test("/about lists the method, sources and licences, linked from the footer", as
   const where = page.getByRole("region", { name: "Where your data goes" });
   await expect(where).toContainText("not end-to-end encrypted");
   const table = where.getByRole("table", { name: "What goes where, who can read it, and for how long" });
-  await expect(table.getByRole("rowheader")).toHaveCount(10);
+  await expect(table.getByRole("rowheader")).toHaveCount(11);
   await expect(table.getByRole("row", { name: /your synced copy/ })).toContainText("Until you delete it in Settings");
   await expect(table.getByRole("row", { name: /sign-in key/ })).toContainText("At most 90 days");
   await expect(table).toContainText("Upstash Redis");

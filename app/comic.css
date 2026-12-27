@@ -86,11 +86,11 @@
 /* ── Panels (components/comic/Panel.tsx) ── */
 .c-box { position: relative; min-width: 0; border: var(--line) solid var(--ink); background: var(--surface); }
 .c-play { border-color: var(--play-line); background: var(--play); }
-/* A panel is a shape with four corners: a side is slanted, or straight where its row ends (--l and --r: 1 or 0; --k is half the
-   lean at 4 degrees). The picture is cut halfway under the frame and the frame is drawn over it, so no slant has stairs. */
+/* A panel is a slanted shape, wider than its box by half its lean at 4 degrees (--k) on each side: a row of tall ones is padded by
+   that much, or their corners leave the column. The picture is cut halfway under the frame and the frame is drawn over it, so no slant has stairs. */
 .c-panel { position: relative; min-width: 0; min-height: 0; container-type: size; --k: 3.5cqh; }
-.c-panel::before, .c-panel::after, .c-clip { content: ""; position: absolute; inset: 0 calc(var(--k) * -1); --x: calc(var(--k) * var(--l, 1)); --y: calc(var(--k) * var(--r, 1));
-  --a: calc(var(--k) + var(--x)); --b: calc(100% - var(--k) + var(--y)); --c: calc(100% - var(--k) - var(--y)); --d: calc(var(--k) - var(--x)); }
+.c-panel::before, .c-panel::after, .c-clip { content: ""; position: absolute; inset: 0 calc(var(--k) * -1);
+  --a: calc(var(--k) * 2); --b: 100%; --c: calc(100% - var(--k) * 2); --d: 0px; }
 .c-panel::before, .c-clip { --h: calc(var(--line) / 2);
   clip-path: polygon(calc(var(--a) + var(--h)) var(--h), calc(var(--b) - var(--h)) var(--h), calc(var(--c) - var(--h)) calc(100% - var(--h)), calc(var(--d) + var(--h)) calc(100% - var(--h))); }
 .c-panel::before { background: var(--surface); }
@@ -100,7 +100,7 @@
 .c-in { position: absolute; inset: 0; container-type: inline-size; }
 .c-in > [aria-hidden] > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* it starts behind the frame, so its edge is the frame's */
-.c-cap { position: absolute; inset-inline-start: 0; top: 0; z-index: 2; max-width: 80%; padding: calc(0.35em + var(--line)) 0.7em 0.35em calc(var(--k) * (1 + var(--l, 1)) + var(--line) + 0.5em); border: max(2px, calc(var(--line) - 1px)) solid #14110f; border-top: 0; background: #ffd91a; color: #14110f; font-size: clamp(0.8125rem, 5.2cqi, 1.3125rem); font-weight: 600; line-height: 1.2; text-wrap: balance; }
+.c-cap { position: absolute; inset-inline-start: 0; top: 0; z-index: 2; max-width: 80%; padding: calc(0.35em + var(--line)) 0.7em 0.35em calc(var(--k) * 2 + var(--line) + 0.5em); border: max(2px, calc(var(--line) - 1px)) solid #14110f; border-top: 0; background: #ffd91a; color: #14110f; font-size: clamp(0.8125rem, 5.2cqi, 1.3125rem); font-weight: 600; line-height: 1.2; text-wrap: balance; }
 .c-say { position: absolute; z-index: 3; min-width: min-content; max-width: 64%; padding: 0.45em 0.8em; border: max(2px, calc(var(--line) - 1px)) solid #14110f; border-radius: 1.6em; background: var(--bubble); color: var(--on-bubble); font-size: clamp(0.8125rem, 6.2cqi, 1.5625rem); font-weight: 800; line-height: 1.14; text-wrap: balance; }
 .c-say:not([style]) { visibility: hidden; } /* until it is put beside its piece */
 /* the tail (Tail.tsx) is one outlined shape: its filling reaches 1px into the bubble and wipes the outline away, its sides start at the outline's inner edge */
@@ -108,7 +108,8 @@
 .c-tail path { fill: var(--bubble); }
 .c-tail path + path { fill: none; stroke: #14110f; stroke-width: max(2px, calc(var(--line) - 1px)); stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .c-say[data-under] .c-tail { top: auto; bottom: calc(100% - 1px); transform: scaleY(-1); }
-.c-bang { position: absolute; right: calc(var(--k) + 4%); top: 3%; z-index: 4; font-family: var(--display-stack); font-size: clamp(1.75rem, 19cqi, 6rem); line-height: 1; color: #ffd91a; -webkit-text-stroke: 0.09em #14110f; paint-order: stroke fill; transform: rotate(-9deg); }
+/* a drawing: while it pops in it is larger than its panel, and must not catch a press on the button below */
+.c-bang { pointer-events: none; position: absolute; right: calc(var(--k) + 4%); top: 3%; z-index: 4; font-family: var(--display-stack); font-size: clamp(1.75rem, 19cqi, 6rem); line-height: 1; color: #ffd91a; -webkit-text-stroke: 0.09em #14110f; paint-order: stroke fill; transform: rotate(-9deg); }
 /* inked in, and torn off */
 .c-new .c-in { animation: c-ink 550ms var(--ease-out) both; }
 .c-new .c-bang { animation: c-pop 300ms var(--ease-out) 300ms both; }
@@ -120,30 +121,27 @@
 .c-half:last-child { clip-path: polygon(56% 0, 120% 0, 120% 100%, 48% 100%, 55% 82%, 44% 63%, 58% 41%, 47% 22%); animation: c-right 750ms ease-in both; }
 @keyframes c-left { to { transform: translate(-40%, 125%) rotate(-24deg); } }
 @keyframes c-right { to { transform: translate(45%, 125%) rotate(20deg); } }
-/* not drawn yet: pencil. The one you are on: the yellow frame. */
-.c-pencil .c-in svg { filter: grayscale(1) contrast(0.55) brightness(1.42); }
-:root[data-theme="dark"] .c-pencil .c-in svg { filter: grayscale(1) contrast(0.6) brightness(0.62); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .c-pencil .c-in svg { filter: grayscale(1) contrast(0.6) brightness(0.62); } }
+/* not drawn yet: pencil (at the end of this file). The one you are on: the yellow frame. */
 .c-on { z-index: 2; }
-.c-on::before { inset: 0 calc(var(--k) * -1); background: var(--now); --o: calc(var(--line) * -1.8); --i: 1px; }
+/* a band inside the panel's own frame: it never reaches into the gap */
+.c-on::before { background: var(--now); --o: calc(var(--line) - 0.5px); --i: calc(var(--line) * 2.8); }
 
 /* ── The stage: title and strip left, the last panel, yours, right (the front page, a sent comic) ── */
 /* pages you have left stay in the document, hidden: only the one on show counts */
-#main:has(> main:not([style*="none"]) .c-stage:not(.returning-hide)), :root:not([data-returning]) #main:has(> main:not([style*="none"]) .c-stage) { max-width: none; }
+#main:has(> main:not([style*="none"]) .c-stage), #main:has(> main:not([style*="none"]) > .o-home:not(.returning-hide)), :root:not([data-returning]) #main:has(> main:not([style*="none"]) > .o-home) { max-width: none; }
 /* the day's page is as wide as the window; a position is not */
 :root[data-returning] #main:has(> main:not([style*="none"]) .c-day) { max-width: 128rem; }
 .c-stage { display: grid; gap: 1rem; padding: 1rem clamp(0.75rem, 1.9vw, 2.25rem) 1.5rem; }
 .c-title { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: clamp(0.625rem, 1.7svh, 1.25rem); padding: clamp(1rem, 2.6svh, 2.25rem) clamp(1rem, 2.4vw, 2.75rem); }
 .c-title h1 { font-size: clamp(1.625rem, 10.2vw, 5rem); text-wrap: balance; }
 .c-title p { max-width: 44em; font-size: clamp(1rem, 1.2vw, 1.375rem); line-height: 1.4; }
-/* a panel's box is wider than its frame by the lean, also where the side is straight: that must not make the page scroll */
-.c-strip { display: grid; gap: 0.875rem; min-height: 0; grid-template: 48vw 62vw / 1fr 1fr; overflow-x: clip; }
+.c-strip { display: grid; gap: 0.875rem; min-height: 0; grid-template: 48vw 62vw / 1fr 1fr; padding-inline: 2.2vw; overflow-x: clip; } /* the clip is for a torn half on its way down */
 .c-strip > :nth-child(3) { grid-column: 1 / -1; }
-/* a row of panels ends straight, like the page it is drawn on */
-.c-strip > :first-child, .c-strip:not([data-n="2"]) > :last-child { --l: 0; }
-.c-strip > :nth-child(2), .c-strip > :last-child { --r: 0; }
 .c-strip[data-n="2"] { grid-template: 56vw / 1fr 1fr; }
 @media (max-width: 53.99rem) { .c-strip:not([data-n="2"]) > :last-child .c-say { max-width: 56%; font-size: clamp(0.8125rem, 4.6cqi, 1.5rem); } .c-strip:not([data-n="2"]) > :last-child .c-bang { font-size: clamp(1.75rem, 14cqi, 6rem); } }
+/* a caption and a bang in one panel ("Same ending."): the bang is smaller, under the caption, or beside it where the panel is wide */
+.c-strip .c-cap ~ .c-bang { top: calc(3% + 1.9rem); font-size: clamp(1.25rem, 12cqi, 4rem); }
+@media (max-width: 53.99rem) { .c-strip > :last-child .c-cap ~ .c-bang.c-bang { top: 4%; font-size: clamp(1.25rem, 9.5cqi, 6rem); } }
 .c-strip[data-n="1"] { grid-template: 56vw / 1fr; }
 .c-stage > .c-play { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 0.875rem clamp(0.625rem, 1.3vw, 1.5rem); }
 .c-ask { align-self: stretch; font-family: var(--display-stack); font-size: clamp(1.375rem, min(2.3vw, 4.4svh), 2.75rem); line-height: 1.05; }
@@ -155,13 +153,13 @@
 @media (min-width: 54rem) {
   .c-stage { grid-template: auto minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr); height: calc(100svh - 3.75rem); min-height: 38rem; max-height: 80rem; }
   .c-stage > .c-play { grid-area: 1 / 2 / 3 / 3; justify-content: center; }
+  .c-play > .c-status { min-height: 8rem; } /* the tallest it gets, two rows of buttons: the board above stays put */
   .c-title h1 { font-size: clamp(2.125rem, min(5.3vw, 9.4svh), 7rem); }
   .c-strip, .c-strip[data-n="1"], .c-strip[data-n="2"] { grid-template: minmax(0, 1fr) / 1fr 0.86fr 1.14fr; }
   .c-strip[data-n="2"] { grid-template-columns: 1fr 1fr; }
   .c-strip[data-n="1"] { grid-template-columns: 1fr; }
+  .c-strip { padding-inline: 1.9svh; }
   .c-strip > :nth-child(3) { grid-column: auto; }
-  .c-strip:not([data-n="1"]) > :last-child { --l: 1; }
-  .c-strip > :nth-child(2):not(:last-child) { --r: 1; }
   .c-board { width: round(down, min(100%, 100svh - 19.5rem, 54rem), 8px); }
 }
 @media (min-width: 54rem) and (max-height: 56rem) {
@@ -175,24 +173,18 @@
 
 /* ── The day's page: a panel a position ── */
 .c-day { display: grid; gap: 1.125rem; }
-.c-sheet { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 40vw; gap: 0.75rem; padding: 0.75rem; }
-.c-sheet > :last-child { --r: 0; }
-@media (max-width: 53.99rem) { .c-sheet > :nth-child(odd) { --l: 0; } .c-sheet > :nth-child(even) { --r: 0; } }
-@media (min-width: 54rem) {
-  .c-sheet[data-cols="1"] > *, .c-sheet[data-cols="2"] > :nth-child(odd), .c-sheet[data-cols="3"] > :nth-child(3n + 1), .c-sheet[data-cols="4"] > :nth-child(4n + 1) { --l: 0; }
-  .c-sheet[data-cols="2"] > :nth-child(even), .c-sheet[data-cols="3"] > :nth-child(3n), .c-sheet[data-cols="4"] > :nth-child(4n) { --r: 0; }
-}
+.c-sheet { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 40vw; gap: 0.75rem; padding: 0.75rem calc(0.75rem + 1.4vw); }
 .c-sheet button.c-panel { width: 100%; height: 100%; padding: 0; cursor: pointer; text-align: start; }
 .c-side { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1.125rem; padding: clamp(1.125rem, 2.4vw, 2.5rem); }
 .c-side h1 { font-size: clamp(2rem, 3.4vw, 4.25rem); text-wrap: balance; }
 @media (max-width: 53.99rem) { .c-side { order: -1; } }
 @media (min-width: 54rem) {
   .c-day { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); min-height: min(calc(100svh - 7rem), 62rem); }
-  .c-sheet { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-auto-rows: minmax(11.875rem, 1fr); gap: 0.875rem; padding: 1rem; }
+  .c-sheet { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-auto-rows: minmax(11.875rem, 1fr); gap: 0.875rem; padding: 1rem calc(1rem + min(100svh - 7rem, 62rem) * 0.035 / var(--rows, 1)); }
 }
 
 /* ── A puzzle's result: its last panel, drawn ── */
-.c-result { height: clamp(11rem, 34svh, 22rem); --l: 0; --r: 0; }
+.c-result { height: clamp(11rem, 34svh, 22rem); margin-inline: calc(clamp(11rem, 34svh, 22rem) * 0.035); }
 /* a wide column: the panel stands beside the verdict, so the way on stays on the screen */
 .c-over { container-type: inline-size; }
 @container (min-width: 36rem) {
@@ -246,6 +238,7 @@
 [data-look="comic"] .c-head:not([aria-labelledby="lesson-h"] *) { margin-block-end: clamp(1.25rem, 1.8vw, 1.75rem); }
 /* a drill's title: a slim card, so the board keeps its height */
 [data-look="comic"] .head-compact { padding: 0.125rem 0.875rem; border: var(--line) solid var(--ink); background: var(--surface); }
+@media (max-width: 63.99rem) { [data-look="comic"] .head-compact { padding-block: 0.375rem; } } /* on two rows there, its title would sit on the frame */
 /* Otto speaks as the pieces do: a bubble, its tail towards him */
 .c-otto { position: relative; padding: 0.75rem 1.25rem; border: max(2px, calc(var(--line) - 1px)) solid #14110f; border-radius: 1.2em; background: var(--bubble); color: var(--on-bubble); --ink: #14110f; --ink-soft: #3a4650; }
 [data-look="comic"] :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--ink); }
@@ -255,15 +248,14 @@
 #main:has(> aside) .review-fit { --board-above: 19rem; }
 main:has(> .head-compact) { --board-above: 11.5rem; }
 main:has(> .head-compact .for-line) { --board-above: 13rem; }
-.c-moves { padding-inline: 0.5rem; border-inline: 2px solid var(--ink); background: var(--surface); }
+.c-moves { padding-inline: 0.25rem; border: var(--line) solid var(--ink); background: var(--surface); }
 /* the review: its boxes stay close, so a small laptop shows the board, the moments and the note together */
 [data-look="comic"] main .review-fit section[data-testid="review-moments"] { padding: 0.75rem 1rem; }
 [data-look="comic"] .review-fit [data-testid="review-moments"] h2 { font-size: 1.125rem; }
 @media (min-width: 64rem) and (max-height: 49rem) {
   [data-look="comic"] main .review-fit section[data-testid="review-moments"] { padding-block: 0.375rem 0.25rem; }
   .review-fit [data-testid="review-moments"] > p { display: none; }
-  .review-fit [data-testid="review-moments"] li > * { padding-block: 0.125rem; }
-  .review-fit [data-testid="mistake-panel"] { padding: 0.375rem 1rem; }
+  .review-fit [data-testid="mistake-panel"] { padding: 0.375rem 1rem 0.75rem; }
 }
 @media (min-width: 64rem) and (max-height: 49rem) {
   .review-fit { padding-block-start: 0.5rem; }
@@ -271,4 +263,311 @@ main:has(> .head-compact .for-line) { --board-above: 13rem; }
   /* under the guide's note the board keeps the width its step buttons need in one row */
   #main:has(> aside) .review-fit { --board-above: 15rem; }
   #main:has(> aside) .review-fit .head-compact > p { display: none; }
+}
+
+/* ── train (round 24) ── */
+/* a large window: everything in rem, so nearly everything, is an eighth larger */
+@media (min-width: 110rem) and (min-height: 60rem) { :root[data-look="comic"] { font-size: 112.5%; } }
+/* a page with a board grows with its board: the board as tall as the window lets it be, and 24rem of words beside it */
+#main:has(> main:not([style*="none"]) .board-roomy) { max-width: clamp(80rem, 100svh + 20rem, 90rem); }
+/* the frame says how it stands: yellow, your move; green, found; red, missed (PuzzleBoard's data-state). By day yellow keeps an ink line outside it */
+.board-roomy { --frame: var(--ink); --frame-out: var(--ink); }
+.board-roomy [data-state="turn"] { --frame: var(--now); --frame-out: var(--play-line); }
+.board-roomy [data-state="found"] { --frame: var(--accent); --frame-out: var(--accent); }
+.board-roomy [data-state="missed"] { --frame: var(--danger); --frame-out: var(--danger); }
+[data-look="comic"] .board-roomy:not(.review-fit *) :is(.board-frame cg-container, .board-swatch) { box-shadow: 0 0 0 var(--line) var(--frame), 0 0 0 calc(var(--line) + 2px) var(--frame-out); transition: box-shadow 120ms; }
+@media (min-width: 64rem) {
+  /* the frame inside the column, so it stands in line with the title card; not in the review, where the bar is on that side */
+  .board-roomy:not(.review-fit *) { --board-edge: calc(var(--line) + 2px); }
+  .board-roomy .board-diagram { padding: var(--board-edge, 0px); }
+  .board-roomy .board-over { inset: var(--board-edge, 0px); }
+  /* the question is the first thing read beside the board; two lines are held, so the move box under it stays put */
+  .c-question { min-height: 2.6em; font-size: 1.25rem; font-weight: 700; line-height: 1.3; text-wrap: pretty; }
+}
+@media (min-width: 80rem) { .c-question { font-size: 1.5rem; } }
+@media (min-width: 110rem) and (min-height: 60rem) {
+  .c-question:is(:lang(de), :lang(es)) { min-height: 3.9em; } /* three lines beside the largest board */
+  [aria-labelledby="session-h"] { --board-above: 17rem; } /* the day's position: the row of rounds stands over the board, and the caption still fits */
+}
+
+.c-result .c-bang { font-size: clamp(1.5rem, 14cqi, 5rem); } /* the word stays clear of the piece in the middle */
+/* ── today (round 24) ── */
+/* not drawn yet: a blue pencil sketch on the page, not a switched-off panel */
+.c-pencil { --p-l: #f2f7fb; --p-d: #c3d3e2; --p-o: 0.62;
+  --t-sky-l: var(--p-l); --t-sky-d: var(--p-d); --t-sun-l: var(--p-l); --t-sun-d: var(--p-d); --t-red-l: var(--p-l); --t-red-d: var(--p-d); --t-calm-l: var(--p-l); --t-calm-d: var(--p-d); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .c-pencil { --p-l: #4a639b; --p-d: #33487c; --p-o: 0.7; } }
+:root[data-theme="dark"] .c-pencil { --p-l: #4a639b; --p-d: #33487c; --p-o: 0.7; }
+.c-pencil .c-in svg { opacity: var(--p-o); }
+.c-pencil .c-in svg :is([fill="#ffd91a"], [fill="#ff4b3a"]) { fill: var(--p-d); }
+.c-pencil .c-cap { border-color: var(--ink-soft); background: var(--surface); color: var(--ink-soft); }
+/* the next position, large, over the words and the button */
+.c-side > .c-next { display: none; }
+@media (min-width: 54rem) { .c-side > .c-next { display: block; flex: 1 1 13rem; min-height: 13rem; width: calc(100% - 4svh); margin-inline: 2svh; } }
+/* yellow is for the one you are on: a miss says so in red */
+.c-sheet [data-state="missed"] > .c-panel > :last-child .c-cap { background: var(--surface); color: var(--danger); }
+/* the day's score is the page's poster */
+@media (min-width: 54rem) { .c-day:not(:has([data-state="now"])) .c-side h1 { font-size: clamp(2.5rem, 4.5vw, 5.75rem); } }
+/* the end of a session: the page is inked in over its sketches, panel after panel */
+.c-inking > :last-child .c-in { animation: c-ink 450ms var(--ease-out) var(--w) both; }
+
+/* ── titles (round 24) ── */
+/* The lean is taken from the width: the drawing's height comes from its card, and cqh was 0 on some of them. */
+.c-head-art { --k: 1.7cqw; width: clamp(12rem, 22vw, 26rem); min-height: clamp(8.5rem, 11vw, 13rem); }
+@media (max-width: 39.99rem) { .c-head-art { --k: 2.3cqw; width: 10.5rem; min-height: 0; } .c-head-art:has(.c-say) { --k: 1.4cqw; width: auto; } }
+@media (max-width: 39.99rem) { .c-head:not(:has(.c-head-art)) { min-height: 0; } }
+/* a tablet: a title and buttons too wide for one row stand in two (the report), or the buttons cover the title */
+@media (min-width: 40rem) and (max-width: 63.99rem) { .c-head:not(:has(> .c-head-art)) { flex-wrap: wrap; } .c-head:not(:has(> .c-head-art)) > :last-child { margin-inline-start: 0; } }
+@media (min-width: 64rem) { .c-head:has(> .c-head-art) { column-gap: 1.75rem; } .c-head > :first-child { min-width: min-content; } } /* one long word ("Wochenbericht") never runs under the buttons */
+/* a sheet that opens with a group's name has the sheet's own line above it */
+[data-look="comic"] .sheet > caption + tbody > tr.sheet-group:first-child { border-top: 0; }
+/* the wall: a board's frame lies inside its tile, so the boards and the title card share their edges */
+.wall-tile { padding: var(--line); }
+.wall-blank { opacity: 0.4; }
+.wall-tile[data-now] { outline: calc(var(--line) * 1.6) solid var(--now); }
+.wall-start, .wall-mark { position: absolute; inset-inline-start: calc(var(--line) * -1.6); top: -1rem; z-index: 4; padding: 0.15em 0.7em; background: #ffd91a; color: #14110f; font-size: clamp(0.8125rem, 0.85vw, 1rem); font-weight: 700; line-height: 1.2; } /* a tab on the yellow frame: it stands in the gap and leaves the pieces clear */
+.wall-mark { inset-inline-start: 0; background: var(--surface); color: var(--ink); } .wall-mark[data-missed] { color: var(--danger); }
+.wall-beside { grid-column: span var(--card); grid-row: span 2; container-type: inline-size; }
+.wall-beside > .wall-title { font-size: calc(23cqi / var(--card)); }
+
+/* ── covers (round 24) ── */
+/* a lesson as a drawn cover (components/comic/Cover.tsx): two across on a phone, three or four from 60rem; every row is full */
+.c-covers { --cols: 2; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 1.25rem 0.875rem; }
+.c-cover { position: relative; display: grid; grid-template-rows: auto 1fr; gap: 0.625rem; min-width: 0; font-size: 0.9375rem; line-height: 1.4; overflow-wrap: break-word; }
+.c-cover > .c-panel { height: clamp(6.75rem, 30vw, 13rem); }
+.c-cover-title { display: block; margin-block-end: 0.125rem; color: var(--ink); font-size: 1.0625rem; font-weight: 800; line-height: 1.2; text-decoration: none; }
+.c-cover-title::after { content: ""; position: absolute; inset: 0; }
+.c-covers-4 { margin-block-start: 1.75rem; }
+.c-cover:hover .c-cover-title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.c-cover-title:focus-visible { outline: 0 !important; }
+.c-cover:has(:focus-visible) { outline: 4px solid var(--ink); outline-offset: 5px; }
+.c-cover-groups { display: grid; gap: 1.75rem 0.875rem; margin-block-start: 1.5rem; }
+.c-cover-groups h3 { margin-block-end: 0.75rem; font-size: 1.125rem; }
+@media (max-width: 39.99rem) { .c-cover { hyphens: auto; hyphenate-limit-chars: 13 5 5; } } /* a narrow cover: only the long words break */
+@media (min-width: 40rem) { .c-cover { font-size: 1rem; } .c-cover-title { font-size: 1.375rem; } .c-covers { column-gap: 1.25rem; } .c-cover-groups { column-gap: 1.25rem; } }
+@media (min-width: 60rem) {
+  .c-covers { --cols: 3; }
+  .c-covers-4, [data-n="4"] > .c-covers { --cols: 4; }
+  /* the three groups of two stand side by side, a column each */
+  .c-cover-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .c-cover-groups > :not([data-n="2"]) { grid-column: 1 / -1; }
+  [data-n="2"] > .c-covers { --cols: 1; }
+  /* their covers share the rows, so the drawings line up whatever the length of the texts */
+  .c-cover-groups > [data-n="2"], [data-n="2"] > .c-covers { display: grid; grid-template-rows: subgrid; }
+  .c-cover-groups > [data-n="2"] { grid-row: span 3; row-gap: 0; }
+  [data-n="2"] > .c-covers { grid-row: span 2; row-gap: 1.25rem; }
+}
+
+/* ── review (round 24) ── */
+/* the moments that decided a game: a row of panels, as high as the window allows, each with its pattern under it */
+.c-moments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.875rem; }
+.c-moments[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.c-moments[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
+.c-moments button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; height: 100%; text-align: start; }
+.c-moments button > span { max-width: 100%; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
+.c-moments button:hover > .c-panel + span { text-decoration: underline; text-underline-offset: 0.2em; }
+.c-moments .c-panel { width: 100%; height: clamp(6.5rem, 17svh, 10rem); margin-block-end: 0.8125rem; }
+.c-moments .c-cap { max-width: none; padding-inline-end: 0.5em; font-size: clamp(0.6875rem, 9.5cqi, 1.0625rem); white-space: nowrap; }
+@media (max-width: 29.99rem) { .c-moments button > span { font-size: 0.8125rem; font-weight: 500; } }
+/* the better move, asked for: how it ended, and the new ending. Over the text, or beside it in a wide note */
+.review-fit [data-testid="mistake-panel"] { display: flow-root; container-type: inline-size; }
+.c-endings { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.875rem; height: clamp(7rem, 18svh, 11rem); margin-block-end: 0.75rem; }
+.c-endings .c-cap { font-size: clamp(0.75rem, 5.2cqi, 1.0625rem); }
+.c-endings .c-say { font-size: clamp(0.8125rem, 5cqi, 1.1875rem); }
+@container (min-width: 11.5rem) { .c-endings .c-say { max-width: 76%; } }
+.c-endings > :only-child .c-say { max-width: 84%; } /* a wide panel has room for its words on one line */
+@container (max-width: 14rem) { .c-endings .c-cap ~ .c-bang { top: calc(3% + 1.75rem); font-size: 1.5rem; } }
+@container (max-width: 9rem) { .c-endings .c-say { max-width: 84%; } .c-endings .c-cap ~ .c-bang { display: none; } }
+@container (min-width: 36rem) { .c-endings { float: inline-end; width: 50%; height: 11rem; margin-inline-start: 1.25rem; } }
+/* a title over two lines: as much room above the names as under the links */
+.review-fit .head-compact { padding-block: 0.5rem 0.25rem; }
+@media (pointer: fine) { .review-fit .head-compact :is(a, button) { min-height: 2.25rem; } }
+
+/* ── puzzles (round 24) ── */
+/* What to work on: a door with its picture. On a phone, and where a list cannot leave its row, each door is a row. */
+.c-doors .c-panel { flex: none; width: 6rem; height: 5rem; }
+/* a phone: the picture and the name side by side, the line under both */
+@media (max-width: 39.99rem) {
+  .c-doors summary { flex-wrap: wrap; row-gap: 0.5rem; }
+  .c-doors summary > .c-panel + span { display: contents; }
+  /* only a long word may be split (Выигрывающий); Safari has its own names for that */
+  .c-door-name { flex: 1; min-width: 0; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 12 5 4; -webkit-hyphenate-limit-before: 6; -webkit-hyphenate-limit-after: 4; }
+  .c-door-name + span { order: 1; flex-basis: 100%; }
+}
+@media (max-width: 22.49rem) {
+  .c-doors .c-panel { width: 4.5rem; height: 3.75rem; }
+  .c-doors summary { column-gap: 0.75rem; }
+  .c-door-name { font-size: 1.125rem; line-height: 1.5rem; }
+}
+.c-doors summary:hover .c-door-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+@supports selector(::details-content) {
+  @media (min-width: 64rem) {
+    /* five doors side by side; the open one's list takes the whole width under them */
+    .c-doors { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 1rem; padding-block-start: 0.875rem; border: 0; }
+    .c-doors > details { display: contents; }
+    .c-doors > details::details-content { grid-column: 1 / -1; order: 1; }
+    .c-doors summary { flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 0.75rem 0.5rem; padding-block: 0 0.75rem; border-block-end: var(--line) solid transparent; background: none; }
+    .c-doors > [open] > summary { border-color: var(--ink); }
+    .c-doors summary > svg { margin-block-start: 0.375rem; }
+    .c-doors .c-panel { width: 100%; height: 11.875rem; }
+    .c-doors .c-waits { display: none; } /* the line for all of them stands right below */
+    .c-doors ul { border: 0; padding-block: 0.5rem 0; padding-inline-start: 0; }
+  }
+}
+/* A run's rules before it starts: a panel each, and Start on the first screen. */
+.c-rules { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.875rem; height: 30svh; min-height: 11rem; padding-inline: max(1.05svh, 0.4rem); }
+.c-rules .c-bang { top: auto; bottom: 5%; font-size: clamp(1.5rem, 27cqi, 7rem); white-space: nowrap; }
+.c-rules .c-in > .c-bang { bottom: 7%; font-size: clamp(1.5rem, min(20cqi, 22cqh), 7rem); } /* a word is longer than a figure */
+.c-rules .c-cap { max-width: 92%; padding-inline-end: 0.5em; }
+.c-rules small { font-size: 0.5em; }
+.c-rules > :nth-child(2) .c-in { animation-delay: 200ms; }
+.c-rules > :nth-child(3) .c-in { animation-delay: 400ms; }
+.c-start { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-block-start: 1.25rem; }
+[data-look="comic"] .c-start .btn.btn-go { min-height: 4rem; padding-inline: 2.5rem; font-size: 1.375rem; }
+@media (min-width: 40rem) { .c-rules { height: clamp(11rem, 100svh - 17rem, 32rem); padding-inline: calc(clamp(11rem, 100svh - 17rem, 32rem) * 0.035); } }
+/* the streak's row of pieces climbs steeper in an upright panel, or its queen is cut off */
+@media (max-width: 39.99rem) { .c-rules > :first-child:nth-last-child(2) .c-in svg { overflow: visible; transform: translateY(8%) rotate(-24deg) scale(0.84); } }
+@media (max-width: 22.49rem) { .c-rules .c-cap { font-size: 0.75rem; } }
+
+/* ── Otto's comic (components/otto): a page of five panels a day, for someone who has never played ── */
+.o-home { display: grid; gap: clamp(1.25rem, 2vw, 2rem); padding: 0.75rem clamp(0.75rem, 1.9vw, 2.25rem) 0; }
+/* the server's page is the first panel: with a page drawn here, wait for the right one */
+:root[data-otto] .o-home:not([data-ready]) { visibility: hidden; }
+.o-home h2 { font-size: 1.375rem; line-height: 1.15; }
+.o-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; width: 100%; max-width: 30rem; margin-inline: auto; }
+.o-title h1 { font-size: clamp(1.5rem, 7.4vw, 2.25rem); text-wrap: balance; }
+.o-title p { margin-block-start: 0.25rem; }
+.o-strip { display: flex; gap: 0.375rem; padding-inline: 2px; }
+.o-strip i { flex: 1; height: 0.75rem; border: 2px solid var(--ink); background: var(--surface); transform: skewX(-12deg); }
+.o-strip i[data-s="now"] { background: var(--now); }
+.o-strip i[data-s="done"] { background: var(--ink); }
+.o-strip i[data-s="missed"] { background: repeating-linear-gradient(135deg, var(--ink) 0 3px, var(--surface) 3px 7px); }
+.o-panel { animation: o-drop 320ms cubic-bezier(0.2, 1.3, 0.5, 1); }
+.o-cap { max-width: none; padding: 0.3em 0.8em; border-block-end: var(--line) solid #14110f; background: #ffd91a; color: #14110f; font-size: 1.125rem; font-weight: 800; line-height: 1.25; }
+.o-cap span { font-weight: 500; }
+.o-cut { --l: var(--t-sky-l); --d: var(--t-sky-d); position: relative; aspect-ratio: 1; overflow: hidden; container-type: inline-size; user-select: none;
+  background: conic-gradient(var(--d) 25%, var(--l) 0 50%, var(--d) 0 75%, var(--l) 0) 0 0 / 40% 40%; }
+.o-cut.o-odd { background-position: 33.333% 0; }
+.o-cut[data-tone="sun"] { --l: var(--t-sun-l); --d: var(--t-sun-d); }
+.o-cut[data-tone="red"] { --l: var(--t-red-l); --d: var(--t-red-d); }
+.o-cut[data-tone="calm"] { --l: var(--t-calm-l); --d: var(--t-calm-d); }
+.o-sq { position: absolute; inset: 0 auto auto 0; width: 20%; height: 20%; }
+.o-last { background: rgb(255 217 26 / 0.75); }
+[data-tone="sun"] > .o-last { background: rgb(20 17 15 / 0.16); }
+.o-beam { position: absolute; inset: 0; width: 100%; height: 100%; }
+.o-beam path { fill: #ff4b3a; opacity: 0.6; }
+.o-pc { z-index: 1; transition: transform 340ms cubic-bezier(0.3, 0.9, 0.4, 1), opacity 200ms 160ms; }
+.o-pc > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.o-gone { opacity: 0; }
+.o-lift { z-index: 2; }
+.o-lift > svg { transform: translateY(-7%) scale(1.1); }
+:root[data-tap] .o-home:not([data-ready]) .o-bob > svg { animation: none; transform: translateY(-7%) scale(1.1); }
+.o-home[data-ready] .o-bob > svg, :root:not([data-tap]) .o-bob > svg { animation: o-bob 1.6s ease-in-out infinite; }
+/* checkmate: the king shakes, then falls */
+.o-fall > svg { transform: rotate(82deg); transform-origin: 50% 88%; animation: o-fall 1.3s ease-in both; }
+.o-squares { position: absolute; inset: 0; z-index: 3; display: grid; grid-template: repeat(5, 1fr) / repeat(5, 1fr); touch-action: none; }
+.o-squares button { position: relative; min-width: 0; cursor: pointer; }
+[data-look="comic"] .o-squares button:focus-visible { outline: 4px solid #14110f; outline-offset: -5px; box-shadow: inset 0 0 0 7px #ffffff; }
+.o-dot::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: #14110f; opacity: 0.55; }
+.o-eat::after { content: ""; position: absolute; inset: 5%; border: 5px solid #14110f; border-radius: 50%; opacity: 0.55; }
+.o-say[data-beside="left"] > .c-tail { left: calc(100% - 14px); transform: rotate(-90deg) scale(0.8); }
+.o-say { z-index: 5; max-width: 66%; font-size: clamp(1rem, 6cqi, 1.75rem); animation: o-pop 220ms cubic-bezier(0.3, 1.6, 0.6, 1); }
+.o-bang { position: absolute; z-index: 4; width: 30%; height: 30%; pointer-events: none; animation: o-bang 600ms ease-out both; }
+.o-bang path { fill: #ffd91a; stroke: #14110f; stroke-width: 4; }
+.o-bang text { font: 400 22px var(--display-stack); text-anchor: middle; }
+.o-words { min-height: 6.5rem; padding-block-start: 0.25rem; }
+.o-words p { font-size: 1.1875rem; font-weight: 700; line-height: 1.4; text-wrap: pretty; }
+.o-words .o-small { margin-block-start: 0.375rem; font-size: 1rem; font-weight: 500; }
+.o-acts { display: grid; gap: 0.75rem; }
+.o-acts:empty, .o-more:empty { display: none; }
+.o-acts .btn { font-size: 1.125rem; }
+.o-more { text-align: center; }
+/* the page, drawn */
+.o-end { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.o-side { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1rem; padding: clamp(1rem, 2.2vw, 2.25rem); }
+.o-side h1 { font-size: clamp(1.75rem, 3.6vw, 3.75rem); text-wrap: balance; }
+.o-own { display: grid; justify-items: start; gap: 0.75rem; padding-block-start: 1rem; border-block-start: var(--line) solid var(--ink); }
+.o-sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.o-mini { position: relative; display: block; overflow: hidden; border: var(--line) solid var(--ink); background: var(--surface); }
+.o-sheet > li { display: grid; min-width: 0; }
+.o-sheet .o-cap { display: grid; align-content: center; min-height: 3.2em; padding: 0.2em 0.6em; font-size: 0.9375rem; line-height: 1.2; }
+.o-mini[data-torn] > .o-cut { filter: grayscale(1); }
+.o-under { position: absolute; inset: auto 0 0; z-index: 6; padding: 0.2em 0.6em; border-block-start: var(--line) solid var(--ink); background: var(--surface); font-size: 0.9375rem; font-weight: 800; }
+.o-later { display: grid; place-content: center; min-height: 6rem; padding: 0.75rem; border: var(--line) dashed var(--ink); text-align: center; font-weight: 800; text-wrap: balance; }
+.o-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: 1rem 0.75rem; margin-block-start: 1rem; }
+.o-shelf button { display: grid; gap: 0.375rem; width: 100%; text-align: start; font-weight: 700; line-height: 1.25; }
+.o-shelf button:hover > :last-child { text-decoration: underline; text-underline-offset: 0.2em; }
+.o-home > section { width: 100%; max-width: 100rem; margin-inline: auto; }
+.o-shelf .o-later { aspect-ratio: 1; min-height: 0; border-color: var(--ink-soft); color: var(--ink-soft); }
+@media (min-width: 54rem) {
+  .o-stage { --o: min(100svh - 9.5rem, 54vw, 62rem); grid-template: auto auto auto auto minmax(0, 1fr) / var(--o) minmax(18rem, 36rem); gap: 1rem clamp(1.5rem, 3vw, 3.5rem); justify-content: center; max-width: none; align-content: start; }
+  .o-panel { grid-area: 1 / 1 / -1 / 2; align-self: start; }
+  .o-stage > :not(.o-panel) { grid-column: 2; }
+  .o-title h1 { font-size: clamp(2rem, 3.6vw, 4rem); }
+  .o-title p { margin-block-start: 0.75rem; font-size: clamp(1.0625rem, 1.2vw, 1.375rem); }
+  .o-words { min-height: 9rem; }
+  .o-words p { font-size: clamp(1.25rem, 1.7vw, 1.875rem); }
+  .o-words .o-small { font-size: clamp(1rem, 1.2vw, 1.25rem); }
+  .o-acts { justify-items: start; }
+  .o-more { text-align: start; }
+  .o-end { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); width: 100%; max-width: 100rem; margin-inline: auto; }
+  .o-side { order: 1; }
+  .o-sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* a small phone: a smaller board, so the sentence and the way on are on the first screen */
+@media (max-width: 33.99rem) and (max-height: 44rem) {
+  .o-title p { display: none; }
+  .o-panel { width: min(100%, max(100svh - 20.5rem, 14.5rem)); margin-inline: auto; }
+  .o-words { min-height: 3.5rem; }
+  .o-words p { font-size: 1.125rem; line-height: 1.3; }
+}
+@media (max-width: 33.99rem) and (max-height: 37rem) {
+  .o-home { padding-block-start: 0.25rem; }
+  .o-stage { gap: 0.375rem; }
+  .o-cap { padding-block: 0.15em; font-size: 1rem; }
+  .o-words { padding: 0; }
+}
+/* a phone held sideways, or a low window: the board as tall as the screen allows */
+@media (max-height: 30rem) and (min-width: 34rem) and (max-width: 53.99rem) {
+  .o-stage { --o: calc(100svh - 7.5rem); grid-template-columns: var(--o) minmax(0, 1fr); max-width: none; }
+  .o-panel { grid-area: 1 / 1 / 6 / 2; align-self: start; }
+  .o-stage > :not(.o-panel) { grid-column: 2; }
+}
+@keyframes o-drop { from { transform: translateY(-14px) rotate(-1.5deg); opacity: 0; } }
+@keyframes o-pop { from { transform: scale(0.4); opacity: 0; } }
+@keyframes o-bob { 50% { transform: translateY(-6%); } }
+@keyframes o-bang { 0% { transform: scale(0.2); } 35% { transform: scale(1.15); } 75% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+@keyframes o-fall { 0%, 12%, 24%, 36%, 48% { transform: translateX(-3%); } 6%, 18%, 30%, 42% { transform: translateX(3%); } 54% { transform: none; } 100% { transform: rotate(82deg); } }
+
+/* ── Text much larger than the screen is wide: a phone at 150 or 200%. 20rem is the smallest phone (320px) at 100% ── */
+@layer components {
+  @media (width < 20rem) { main .grid { grid-template-columns: minmax(0, 1fr); } } /* no column wider than the page; a grid-cols-* still wins */
+}
+@media (width < 20rem) {
+  :root { --text-headline: min(3.25rem, 10.5vw); --text-headline--line-height: 1.1; --text-section: min(2rem, 9.5vw); --text-section--line-height: 1.1; --text-poster: 15vw; --text-poster--line-height: 1; }
+  .site-nav { position: static; } /* two rows there, a fifth of the screen */
+  .scroll-mt-16, .scroll-mt-20 { scroll-margin-top: 0.5rem; }
+  #main > main.px-4 { padding-inline: 0.5rem; }
+  [data-look="comic"] main { hyphens: auto; overflow-wrap: break-word; }
+  [data-look="comic"] main :is(h1, h1 > span, h2.font-display, .wall-title) { font-size: min(2.5rem, 10.5vw); line-height: 1.1; }
+  [data-look="comic"] main :is(.section-head, h2.text-section, h3) { font-size: min(1.375rem, 9.5vw); line-height: 1.2; }
+  /* a row takes a second line before it squeezes a word into letters */
+  main :is(.flex, .inline-flex[role="img"]):not(label, .tabs, .tabs *, .flex-col, [class*="overflow-x"], .cg-wrap *) { flex-wrap: wrap; }
+  main :is(.flex, .grid) > * { max-width: 100%; }
+  main .flex > .flex-1 { flex-basis: min(100%, 7rem); }
+  main :is(button, a, span).whitespace-nowrap:not(td *) { white-space: normal; }
+  main :is(li.grid, ul.grid, .c-covers, .c-moments) { grid-template-columns: minmax(0, 1fr); }
+  .c-strip.c-strip { grid-template: none / minmax(0, 1fr); grid-auto-rows: 62vw; }
+  main label.flex { column-gap: 0.375rem; }
+  main :is(.btn-go, .btn-plain) { padding-inline: 0.5rem; }
+  /* a table keeps its words whole and slides inside its own box */
+  main :has(> table) { position: relative; overflow-x: auto; } /* relative: its sr-only words slide with it */
+  main table { table-layout: auto; }
+  main :is(td, th, td *, th *) { overflow-wrap: normal; hyphens: manual; }
+  label.min-h-11 + p { margin-block-start: 0; } /* an option's hint, tucked under a label of one line */
+  .c-doors .c-door-name { flex-basis: 100%; order: 1; }
+  .c-head-art { max-width: 100%; }
+  .board-caption { grid-area: 2 / 1 / auto / -1; } /* under the two buttons, not between them */
+  /* Otto stands over his bubble */
+  .c-otto { flex-basis: 100% !important; }
+  [data-look="comic"] .c-otto > .c-tail { top: -1px; left: 1.5rem; transform: rotate(180deg) scale(0.8); }
 }

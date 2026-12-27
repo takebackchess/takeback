@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Chess } from 'chess.js';
 import { db } from '@/lib/db';
 import type { LineRow } from '@/lib/types';
+import { saveResult, sayAgain } from '@/lib/saving';
 
 export type LineMove = { san: string; uci: string; fen: string };
 export type Line = { id: string; from: number; moves: LineMove[]; created: number };
@@ -42,9 +43,9 @@ export function useLines(gameId: string, fens: string[]) {
     return () => { alive = false; };
   }, [gameId, fens]);
 
-  // Shown once saved (or the save failed): a reload right after a line appeared used to cut its write off and lose it.
+  // Shown once saved (or the save failed, and <SaveFailed> says so): a reload right after a line appeared used to cut its write off and lose it.
   const save = (l: Line, at: number) => {
-    void db.lines.put(row(gameId, l)).finally(() => {
+    void saveResult(db.lines.put(row(gameId, l))).catch(() => {}).finally(() => {
       setLines((ls) => (ls.some((x) => x.id === l.id) ? ls.map((x) => (x.id === l.id ? l : x)) : [...ls, l].sort(order)));
       setAct({ id: l.id, at });
     });
@@ -72,7 +73,8 @@ export function useLines(gameId: string, fens: string[]) {
   const leave = () => setAct(null);
   const remove = (id: string) => {
     if (act?.id === id) setAct(null);
-    void db.lines.delete(id).finally(() => setLines((ls) => ls.filter((l) => l.id !== id)));
+    sayAgain();
+    void saveResult(db.lines.delete(id)).catch(() => {}).finally(() => setLines((ls) => ls.filter((l) => l.id !== id)));
   };
   return { lines, line, at: act?.at ?? 0, play, select, leave, remove };
 }

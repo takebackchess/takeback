@@ -23,7 +23,10 @@ export function GuideProgress({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true;
     getWeekHidden().then((h) => alive && setHidden(h), () => {});
-    const sub = liveQuery(() => loadGuideProgress()).subscribe({ next: setProgress, error: () => {} }); // no storage: nothing ticked, no mark
+    const sub = liveQuery(() => loadGuideProgress()).subscribe({ next: (p) => {
+      setProgress(p);
+      if (p.next === undefined) { setHidden(true); void hideWeek().catch(() => {}); } // over: a bot game later does not begin it again (265)
+    }, error: () => {} }); // no storage: nothing ticked, no mark
     return () => { alive = false; sub.unsubscribe(); };
   }, []);
   const value = useMemo(() => ({
@@ -55,11 +58,11 @@ export default function FirstWeek({ lead = false }: { lead?: boolean }) {
         <h2 id="week-h" className="text-title font-bold">{t('guide.week.today', { day: s.day, days: DAYS.length })}</h2>
         <ol aria-label={t('guide.week.title')} className="flex ps-[1.5px]">
           {DAYS.map((d) => {
-            const done = FIRST_WEEK.every((w, i) => w.day !== d || settled(progress.status[i])), on = d === s.day;
+            const of = progress.status.filter((_, i) => FIRST_WEEK[i].day === d), over = of.every(settled), done = over && of.includes('done'), on = d === s.day;
             return (
               // ink, not yellow: on Today, where you are is the session's round
               <li key={d} aria-current={on ? 'step' : undefined} className={`-ms-[1.5px] flex size-9 items-center justify-center border-[1.5px] border-ink font-num text-[1.375rem] font-bold leading-none ${on ? 'bg-ink text-paper' : 'bg-surface'}`}>
-                {done ? <><span className="sr-only">{d}, {t('guide.week.done')}</span><Tick /></> : d}
+                {done ? <><span className="sr-only">{d}, {t('guide.week.done')}</span><Tick /></> : over ? <><s aria-hidden="true" className="text-ink-soft">{d}</s><span className="sr-only">{d}, {t('guide.week.skipped')}</span></> : d}
               </li>
             );
           })}
@@ -67,7 +70,7 @@ export default function FirstWeek({ lead = false }: { lead?: boolean }) {
       </div>
       <div className="mt-6 grid items-end gap-x-14 gap-y-8 md:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
         {/* a phone keeps Otto beside the button, so the words have the whole width */}
-        <div className={otto ? 'grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-5 border-b-[1.5px] border-ink sm:gap-x-8' : ''}>
+        <div className={otto ? 'grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-5 border-b-[1.5px] border-ink max-[20rem]:block sm:gap-x-8' : ''}>
           <Otto pose={s.id === 'blindfold' ? 'band' : 'look'} className="row-start-2 size-24 sm:row-span-2 sm:row-start-1 sm:size-36" />
           <div className="col-span-2 sm:col-span-1 sm:col-start-2">
             <h3 data-testid="week-step" className="font-display text-[2.25rem] font-bold leading-[2.25rem] text-balance lg:text-headline">{t(`guide.week.${s.id}`)}</h3>

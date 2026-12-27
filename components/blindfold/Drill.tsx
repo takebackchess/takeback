@@ -6,6 +6,7 @@ import MoveInput from '@/components/play/MoveInput';
 import { figurines } from '@/components/chess/San';
 import { Button } from '@/components/ui';
 import { useLocale, useT } from '@/components/i18n/I18nProvider';
+import { latinSquares } from '@/lib/play/notation';
 import { nextAid, type Aid, type AidState } from '@/lib/blindfold/aids';
 import { STAGES, type DrillSlug } from '@/lib/blindfold/stages';
 import { PASS, piecesOf, ROUND, walk, type Man, type Task } from '@/lib/blindfold/tasks';
@@ -102,7 +103,7 @@ export default function Drill({ slug, tasks, aid: start, sp, again }: { slug: Dr
     setFrom('');
   }
   function submit() {
-    const sq = typed.trim().toLowerCase();
+    const sq = latinSquares(typed.trim().toLowerCase(), locale);
     if (SQUARE.test(sq)) answer(sq);
     else setNote(t('blindfold.typeSquare'));
   }
@@ -133,7 +134,7 @@ export default function Drill({ slug, tasks, aid: start, sp, again }: { slug: Dr
   const taps = phase === 'ask' && !q.options;
   return (
     <div ref={box} className={`${SPLIT} scroll-mt-16`} data-testid="drill" data-kind={q.kind}>
-      <div className={`${RIGHT} lg:row-start-1`}>
+      <div className={`${RIGHT} side:row-start-1`}>
         <p className="flex flex-wrap gap-x-5 text-ink-soft tabular-nums">
           <span>{t('blindfold.status', { n: i + 1, of: ROUND, right: score })}</span>
           <span data-testid="drill-aid">{t(`blindfold.aid.${aids.aid}`)}</span>
@@ -153,7 +154,7 @@ export default function Drill({ slug, tasks, aid: start, sp, again }: { slug: Dr
           marks={over ? [...q.marks, ...q.answers.filter((a) => SQUARE.test(a) && !q.marks.includes(a))] : from ? [from] : phase === 'ask' ? q.marks : []}
           lines={over ? q.lines : aid === 3 && now?.last ? [now.last.path.slice(-2)] : []} wrong={over && !last?.right && SQUARE.test(given) ? given : undefined} />
       </div>
-      <div className={`${RIGHT} lg:row-start-2`}>
+      <div className={`${RIGHT} side:row-start-2`}>
         {phase === 'study' && <Button variant="primary" onClick={() => setPhase('ask')}>{t(aids.aid === 3 ? 'blindfold.askMe' : 'blindfold.hide')}</Button>}
         {phase === 'moves' && <>
           <ol aria-label={t('play.movesLabel')} className="flex min-h-[4.5rem] flex-wrap content-start gap-x-4 gap-y-1 text-title tabular-nums">
@@ -188,7 +189,7 @@ export default function Drill({ slug, tasks, aid: start, sp, again }: { slug: Dr
             {!last.right && <p>{t('blindfold.look')}</p>}
             <p className="text-ink-soft tabular-nums">
               {t('blindfold.time', { s: new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(last.ms / 1000) })}
-              {GLANCE.includes(slug) && ` ${t('blindfold.timeHint')}`}
+              {last.right && GLANCE.includes(slug) && ` ${t('blindfold.timeHint')}`}
             </p>
           </div>
           <Button variant="primary" onClick={next}>{t(i + 1 === ROUND ? 'blindfold.finish' : 'blindfold.nextQuestion')}</Button>

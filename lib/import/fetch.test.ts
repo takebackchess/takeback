@@ -254,7 +254,7 @@ describe('importPgnText', () => {
   it('with your names: each game as the side you played, the rest counted as unmatched', async () => {
     const g = (w: string, b: string, m: string) => `[Event "x"]\n[White "${w}"]\n[Black "${b}"]\n[Result "*"]\n\n1. ${m} *`;
     const text = [g('Doe, Jo', 'Other', 'e4 e5'), g('Other', 'jo doe', 'd4 d5'), g('A', 'B', 'c4 c5')].join('\n\n');
-    expect(await importPgnText(text, 'white', 'Jo Doe, jd')).toEqual({ added: 2, skipped: 0, invalid: 0, unmatched: 1 });
+    expect(await importPgnText(text, 'white', 'Jo Doe, jd')).toEqual({ added: 2, skipped: 0, invalid: 0, unmatched: 1, players: ['A', 'B'] });
     expect((await db.games.toArray()).map((x) => x.userColor).sort()).toEqual(['black', 'white']);
   });
   it('the first import with Elo sets the level, after one without; then never again', async () => {

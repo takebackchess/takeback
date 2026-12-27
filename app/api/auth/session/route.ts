@@ -1,11 +1,13 @@
 import { cookie, currentUser, secret, SESSION } from '@/lib/server/session';
-import { storeConfigured } from '@/lib/server/store';
+import { getLichessToken, storeConfigured } from '@/lib/server/store';
 
-// Who is signed in (never cached), and whether accounts are set up on this server at all.
+// Who is signed in (never cached), and whether accounts are set up on this server at all. `?key=1`: also whether their
+// Lichess key is still kept here ("Delete my synced data" removes it); no answer from the store leaves that out.
 export async function GET(req: Request) {
   const available = !!secret() && storeConfigured();
   const user = available ? await currentUser(req) : null;
-  return Response.json({ available, user }, { headers: { 'Cache-Control': 'no-store' } });
+  const key = user && new URL(req.url).searchParams.has('key') ? await getLichessToken(user.id).then((k) => !!k, () => undefined) : undefined;
+  return Response.json({ available, user, key }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 /** Signs out on this device. */

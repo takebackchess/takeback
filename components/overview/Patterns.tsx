@@ -17,9 +17,9 @@ const PHONE_GAMES = 4; // the newest games that fit beside a wrapped pattern nam
 
 /** A game's figure in a pattern's row: bare and condensed in a 25px square, no box, so
  *  twenty columns sit side by side beside a one-line name at 1440; red 0 missed, 1 handled, blank it did not come up. */
-const GAME_CELL = 'size-6.25 min-w-6.25 p-0 text-center font-num text-[1.0625rem] leading-none font-bold';
+const GAME_CELL = 'size-6.25 min-w-6.25 max-[22.4rem]:w-5 max-[22.4rem]:min-w-5 p-0 text-center font-num text-[1.0625rem] leading-none font-bold';
 /** A game's column head: COL_HEAD, narrow, the month's line above the day's. */
-const GAME_HEAD = `${COL_HEAD} w-6.25 min-w-6.25 px-0! text-center`;
+const GAME_HEAD = `${COL_HEAD} w-6.25 min-w-6.25 max-[22.4rem]:w-5 max-[22.4rem]:min-w-5 px-0! text-center`;
 
 const month = (d: number) => new Date(d).getFullYear() * 12 + new Date(d).getMonth();
 const day = (g: Game) => (g.undated ? NaN : new Date(g.date).setHours(0, 0, 0, 0));
@@ -45,10 +45,10 @@ function GameHead({ games, i, start }: { games: Game[]; i: number; start?: numbe
   if (g.undated) return <><span aria-hidden="true" className="block h-4" />{'—'}</>;
   const turn = !p || p.undated || month(p.date) !== month(g.date);
   return <>
-    <span aria-hidden="true" className={`block h-4 whitespace-nowrap text-center text-[0.6875rem] leading-4 ${turn ? '' : 'sm:invisible'}`}>
+    <span aria-hidden="true" className={`block h-4 whitespace-nowrap text-center text-[0.6875rem] leading-4 ${turn ? '' : 'md:invisible'}`}>
       {turn || i === start ? fmt.date(g.date, { month: 'short' }) : ''}
     </span>
-    <span aria-hidden="true" className="font-num text-sm">{fmt.date(g.date, { day: 'numeric' })}</span>
+    <span aria-hidden="true" className="font-num text-sm max-[22.4rem]:text-[0.6875rem]">{fmt.date(g.date, { day: 'numeric' })}</span>
     <span className="sr-only">{fmt.dayMonth(g.date)}</span>
   </>;
 }
@@ -67,7 +67,7 @@ export default function Patterns({ spots, early, games, cells, note, blank }: {
 }) {
   const t = useT();
   const start = games.length - PHONE_GAMES;
-  const hide = (i: number) => (i < start ? 'max-sm:hidden' : '');
+  const hide = (i: number) => (i < start ? 'max-md:hidden' : '');
   return (
     <section aria-labelledby="spots-h">
       <SheetHead id="spots-h">{t(early ? 'today.spots.early' : 'today.spots')}</SheetHead>
@@ -78,7 +78,7 @@ export default function Patterns({ spots, early, games, cells, note, blank }: {
             {/* the name takes the room left over, so the games stay a tight block beside the Missed figure */}
             <th scope="col" className="w-full py-2 pe-3 text-start align-bottom font-normal">{t('overview.spots.pattern')}</th>
             {dayHeads(games, start).map(({ i, n }) => <th key={games[i].id} scope="col" colSpan={n} className={`${GAME_HEAD} ${hide(i)}`}><GameHead games={games} i={i} start={start} /></th>)}
-            <th scope="col" className="w-16 py-2 text-end align-bottom font-normal">{t('overview.spots.missed')}</th>
+            <th scope="col" className="w-16 py-2 text-end align-bottom font-normal hyphens-auto">{t('overview.spots.missed')}</th>
           </tr>
         </thead>
         <tbody>
@@ -86,7 +86,7 @@ export default function Patterns({ spots, early, games, cells, note, blank }: {
             const href = trainHref(s.tag), name = t(`tag.${s.tag}`);
             return (
               <tr key={s.tag} className="relative border-t border-rule-soft focus-within:bg-surface-2 has-[a:hover]:bg-surface-2">
-                <th scope="row" className="py-2.5 pe-3 text-start text-base font-bold">
+                <th scope="row" className="py-2.5 pe-3 text-start text-base font-bold [overflow-wrap:anywhere] hyphens-auto max-[22.4rem]:pe-0 max-[22.4rem]:text-[0.8125rem]">
                   {/* the link takes its row, as a recent game's does: a 44px target */}
                   {href ? <Link href={href} className="text-ink no-underline after:absolute after:inset-0 after:content-['']">{name}</Link> : name}
                 </th>

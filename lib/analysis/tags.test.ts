@@ -48,6 +48,14 @@ describe('detectTags motifs', () => {
     expect(r.available).toContain('missed_capture');
     expect(r.missed).toEqual([]);
   });
+  it('a loose piece taken with another man is not one left untaken (257)', () => {
+    const r = detectTags(base({ fen: '4k3/8/8/3n4/8/1B6/3R4/4K3 w - - 0 20', best: 'd2d5', bestPv: ['d2d5'], played: 'b3d5', cls: 'mistake' }));
+    expect([r.available.includes('missed_capture'), r.missed.includes('missed_capture')]).toEqual([true, false]);
+  });
+  it('taking a knight is no discovered attack because it opens a line to a guarded pawn (255)', () => {
+    const r = detectTags(base({ fen: 'r2q1rk1/pppb1ppp/2n1pn2/3pP3/5B2/2PBP3/PP3PPP/RN1QK2R w KQ - 0 9', best: 'e5f6', bestPv: ['e5f6', 'd8f6'], played: 'e1g1', cls: 'blunder' }));
+    expect(r.available).not.toContain('missed_discovered');
+  });
   it('no best move means no motif tags', () => {
     expect(detectTags(base({ fen: FORK, bestPv: ['d5c7', 'e8d7', 'c7a8'] })).available).not.toContain('missed_fork');
   });
@@ -75,6 +83,11 @@ describe('detectTags mate', () => {
     const same = detectTags(base({ fen: BACK, best: 'a1a8', bestPv: ['a1a8'], played: 'a1a8' }));
     expect(same.available).toContain('back_rank');
     expect(same.missed).not.toContain('back_rank');
+  });
+  it('no back_rank for a mate that does not come along the rank', () => {
+    const fen = 'rq3rk1/ppp1R3/7p/3b1p2/3N4/5P2/PP5P/R2Q3K w - - 0 24', pv = ['d1g1', 'g8h8', 'g1g7']; // Qg7#: the king stands on its first rank, the queen does not
+    legal(fen, ...pv);
+    expect(detectTags(base({ fen, best: 'd1g1', bestPv: pv })).available).not.toContain('back_rank');
   });
   it('back_rank when the reply mates the mover on its first rank', () => {
     const fen = '1r4k1/8/8/8/8/8/5PPP/6K1 w - - 0 20';

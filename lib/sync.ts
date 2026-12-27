@@ -1,6 +1,8 @@
-import type { IndexableType } from 'dexie';
-import { db, dropTombs, loadTombs, mergeTombs, rowKey, saveTombs, seeTime, STAMP, writeAsIs, type Tomb } from '@/lib/db';
-import { backupTables, exportBackup, isSecret, restoreBackup, type Backup } from '@/lib/backup';
+import type { IndexableType, Table } from 'dexie';
+import { noteServerTime } from '@/lib/serverTime';
+import { CLOCK_KEY, dataVersion, db, dropTombs, loadTombs, mendClock, mergeTombs, rowKey, saveTombs, seeTime, STAMP, writeAsIs, type Tomb } from '@/lib/db';
+import { forgetKeys } from '@/lib/forget';
+import { backupTables, exportBackup, isDate, isSecret, restoreBackup, type Backup } from '@/lib/backup';
 import { MAX_SYNC_CHARS } from '@/lib/server/oauth';
 
 /** What the server keeps for you: the database version, when it was written, and the gzipped backup tables. */
@@ -15,9 +17,10 @@ const PULLED_KEY = 'blindspot:pulled';
 let pulledHere = false; // the same, for when storage is blocked
 // the Lichess account this device's sync state and data belong to
 const ACCOUNT_KEY = 'blindspot:syncAccount';
-// set when the synced data was deleted here: nothing syncs on its own until you sync by hand again
-const SYNC_OFF_KEY = 'blindspot:syncOff';
-let accountHere: string | null = null, offHere = false; // the same two, for when storage is blocked
+// set to the account whose synced data was deleted here ('1': an older version, which did not say): nothing of theirs
+// syncs on its own until they sync by hand again. The next person to sign in is asked whose data this is ('other', 253)
+export const SYNC_OFF_KEY = 'blindspot:syncOff';
+let accountHere: string | null = null, offHere: string | null = null; // the same two, for when storage is blocked
 let staleFor: string | undefined; // the server answered for another account: signed in as someone else in another tab
 
 /** Why this device must not sync on its own while signed in as `account`: its data was synced with another account
@@ -26,10 +29,12 @@ let staleFor: string | undefined; // the server answered for another account: si
 export function syncHold(account: string): 'other' | 'off' | 'stale' | null {
   if (staleFor === account) return 'stale';
   let was = accountHere, off = offHere;
-  try { was = localStorage.getItem(ACCOUNT_KEY); off = !!localStorage.getItem(SYNC_OFF_KEY); } catch { /* storage blocked */ }
+  try { was = localStorage.getItem(ACCOUNT_KEY); off = localStorage.getItem(SYNC_OFF_KEY); } catch { /* storage blocked */ }
   // shortcut: a device that synced before the account was recorded counts as the signed-in account's; fine once
   // every device has synced with this version
-  return was && was !== account ? 'other' : off ? 'off' : null;
+  // after a wipe the off switch alone still names whose device it is: what they did here since is not the next person's
+  const owner = was || (off === '1' ? null : off);
+  return owner && owner !== account ? 'other' : off === '1' || off === account ? 'off' : null;
 }
 
 /** How many games `account`'s copy has no room for, so no sync would bring them back here. Known only by syncing now:
@@ -57,10 +62,11 @@ export async function adoptAccount(account: string, wipe: boolean) {
   if (wipe) {
     await restoreBackup({ app: 'blindspot', version: db.verno, exportedAt: '', tables: Object.fromEntries(backupTables().map((t) => [t.name, []])) });
     await db.settings.filter((r) => isSecret(r)).delete(); // the other account's Lichess token too
+    forgetKeys(CLOCK_KEY); // and their day, week and lessons; the clock must never run backwards
   }
   pulledHere = false;
   accountHere = account;
-  offHere = false;
+  offHere = null;
   dropTombs(() => true);
   try {
     for (const k of [PULLED_KEY, LAST_SYNC_KEY, SYNC_OFF_KEY]) localStorage.removeItem(k);
@@ -86,9 +92,9 @@ export const syncError = (e: unknown): SyncError =>
     : (e as Error)?.message === 'offline' ? 'unreachable' : REASONS.find((r) => r === (e as Error)?.message) ?? 'store';
 /** Failures in a row, online, before "Can't reach the sync server" shows: one alone is often a blip. */
 export const UNREACHABLE_AFTER = 3;
-/** When the server became unreachable, once that has lasted UNREACHABLE_AFTER syncs; else undefined. */
+/** When the server became unreachable (a date that prints), once that has lasted UNREACHABLE_AFTER syncs; else undefined. */
 export const unreachableSince = (r: SyncResult | null) =>
-  r?.error === 'unreachable' && (r.fails ?? 0) >= UNREACHABLE_AFTER ? r.since ?? r.at : undefined;
+  r?.error === 'unreachable' && (r.fails ?? 0) >= UNREACHABLE_AFTER ? [r.since, r.at].find(isDate) : undefined;
 
 export function readSyncResult(): SyncResult | null {
   try {
@@ -259,6 +265,18 @@ function decide(name: string, here: Row, r: Row): Verdict {
   if (String(r.key).startsWith('gameLesson:') && rv && hv && !rv.done !== !hv.done) {
     return merged(here, r, { ...(num(r[STAMP]) > num(here[STAMP]) ? rv : hv), done: true });
   }
+  // homework done on two devices: every position's result from both. Which try was the first can't be told, so "solved
+  // first try" needs both to say so; the rest is the later copy's.
+  if (String(r.key).startsWith('homework:') && rv && hv && obj(rv.results) && obj(hv.results)) {
+    const out: Row = { ...obj(hv.results) };
+    for (const [i, x] of Object.entries(rv.results as Row)) {
+      const a = obj(x), b = obj(out[i]);
+      if (!a || !b) { out[i] = b ?? x; continue; }
+      const solved = !!a.solved || !!b.solved;
+      out[i] = { first: !!a.first && !!b.first, solved, ...(!solved && (a.shown || b.shown) ? { shown: true } : {}) };
+    }
+    return merged(here, r, { ...(num(r[STAMP]) > num(here[STAMP]) ? rv : hv), results: out });
+  }
   // finished seasons from both devices, one per start, newest first
   if (r.key === 'seasonHistory' && Array.isArray(r.value) && Array.isArray(here.value)) {
     const byStart = new Map<unknown, unknown>([...r.value, ...here.value].map((x) => [obj(x)?.start, x]));
@@ -301,6 +319,35 @@ export function rowsToAdd(name: string, local: Row[], remote: Row[], k: KeyInfo,
   });
 }
 
+/** Rows stamped past `limit` were written while a clock was wrong: they count as written `now`, so a later change on any
+ *  device still wins (109). `ahead`: how far this device's clock runs ahead, for its own rows: they get the time they were
+ *  really written. Every other row is given back as it is. */
+export const mendStamps = (rows: Row[], now: number, limit: number, ahead = 0): Row[] =>
+  rows.map((r) => (r && stampOf(r) > limit ? { ...r, [STAMP]: Math.min(now, stampOf(r) - ahead) } : r));
+
+/** A table's rows on this device, those stamped past `limit` dated right, here in the database too. */
+async function mendTable(t: Table, now: number, limit: number, ahead: number): Promise<Row[]> {
+  const stored = (await t.toArray()) as Row[], all = mendStamps(stored, now, limit, ahead);
+  const mended = all.filter((r, i) => r !== stored[i]);
+  if (mended.length) await t.bulkPut(mended);
+  return all;
+}
+
+/** This device's deletions stamped past `limit`, dated right. The ones made since its last sync are what the player did
+ *  just now, with the clock ahead (242); a row that is here again outlives its deletion, and an older one went up already. */
+async function mendTombs(now: number, limit: number, ahead: number): Promise<Tomb[]> {
+  const future = loadTombs().filter((x) => x?.at > limit);
+  if (!future.length) return [];
+  let last = 0;
+  try { last = Date.parse(localStorage.getItem(LAST_SYNC_KEY) ?? '') || 0; } catch { /* storage blocked */ }
+  const here = new Map<string, Set<string>>();
+  for (const t of backupTables()) if (future.some((x) => x.t === t.name)) here.set(t.name, new Set((await t.toArray()).map((r) => rowKey(r as Row, keyInfo(t.name)))));
+  dropTombs((x) => x?.at > limit);
+  const mended = future.filter((x) => x.at > last && here.get(x.t)?.has(x.k) === false).map((x) => ({ ...x, at: Math.min(now - 1, x.at - ahead) }));
+  saveTombs(mended); // kept should this sync fail; given back too, as a clock 90 days ahead finds them too old to keep
+  return mended;
+}
+
 const keyInfo = (name: string): KeyInfo => {
   const pk = db.table(name).schema.primKey;
   return { keyPath: pk.keyPath ?? null, auto: !!pk.auto };
@@ -310,9 +357,10 @@ const keyInfo = (name: string): KeyInfo => {
 export const REQUEST_MS = 5 * 60_000;
 const stopping = new AbortController(); // this device's data is being deleted (stopSync): every request ends
 
-/** `account`: the one this page is signed in as; the server refuses (409) when its cookie is another's. */
-async function api(method: 'GET' | 'PUT' | 'DELETE', account?: string, body?: string) {
-  const headers: Record<string, string> = { ...(body && { 'Content-Type': 'application/json' }), ...(account && { 'X-Sync-Account': account }) };
+/** `account`: the one this page is signed in as; the server refuses (409) when its cookie is another's. `base`: when the
+ *  copy an upload was merged from was written ('' for none); the server refuses (412) when it holds another by now. */
+async function api(method: 'GET' | 'PUT' | 'DELETE', account?: string, body?: string, base?: string) {
+  const headers: Record<string, string> = { ...(body && { 'Content-Type': 'application/json' }), ...(account && { 'X-Sync-Account': account }), ...(base !== undefined && { 'X-Sync-Base': base }) };
   const end = new AbortController();
   setTimeout(() => end.abort(), REQUEST_MS); // never cleared: it covers reading the answer too, and ends nothing already over
   stopping.signal.addEventListener('abort', () => end.abort(), { once: true });
@@ -323,32 +371,42 @@ async function api(method: 'GET' | 'PUT' | 'DELETE', account?: string, body?: st
   if (r.status === 401) throw new Error('signin');
   if (r.status === 503) throw new Error('unavailable');
   if (r.status === 413) throw new Error('size');
+  if (r.status === 412) throw new Error('changed');
   if (!r.ok) throw new Error('store');
   return r;
 }
 
 type Synced = { at: string; added: number; used: number; left: number };
 
+let sent = 0; // dataVersion() as of the last sync's upload
+/** Whether something was written in this tab that no sync has taken up yet. */
+export const unsent = () => dataVersion() !== sent;
+
 /** Pulls your synced data, merges it in here, and pushes the result back. Returns when it finished, how many rows
  *  arrived and the share of the sync limit used. Every outcome is recorded (readSyncResult). `account`, the signed-in
- *  one, is recorded as this device's, and a sync asked for turns syncing back on; check syncHold first. */
-export async function syncNow(account?: string): Promise<Synced> {
+ *  one, is recorded as this device's, and a sync asked for turns syncing back on; check syncHold first. `leaving`: the
+ *  page was just hidden, and the browser may cut its requests off: one with no answer says nothing about the server. */
+export async function syncNow(account?: string, leaving = false): Promise<Synced> {
   if (account) {
     accountHere = account;
-    offHere = false;
+    offHere = null;
     try { localStorage.setItem(ACCOUNT_KEY, account); localStorage.removeItem(SYNC_OFF_KEY); } catch { /* storage blocked */ }
   }
   if (stopped) throw new Error('stopped'); // this device's data is being deleted: nothing to sync
-  const run = sync(account);
+  const run = alone(() => {
+    if (syncOff()) throw new Error('stopped'); // the synced data was deleted while this one waited its turn
+    return sync(account);
+  });
   running.add(run);
   try {
     const r = await run;
     noteSync({ at: r.at, used: r.used, ...(r.left && { left: r.left }) });
     return r;
   } catch (e) {
-    if ((e as Error)?.message === 'account') throw e; // this page is out of date, not the sync: Settings says so
+    if (['account', 'stopped'].includes((e as Error)?.message)) throw e; // this page is out of date (Settings says so), or syncing went off: no failure
     const error = syncError(e), last = readSyncResult(), used = last?.used; // Settings keeps showing the last known share
     if (error === 'offline' && last?.error) throw e; // offline is quiet, and never hides an earlier failure
+    if (leaving && error === 'unreachable') throw e;
     const at = new Date().toISOString();
     const fails = error === 'unreachable' ? (last?.fails ?? 0) + 1 : 0;
     // until the server has been unreachable a few times in a row, an earlier failure stays the one recorded (and shown)
@@ -361,6 +419,16 @@ export async function syncNow(account?: string): Promise<Synced> {
 }
 
 const running = new Set<Promise<unknown>>(); // a tick and the Sync button can overlap
+
+const syncOff = () => { try { return !!localStorage.getItem(SYNC_OFF_KEY); } catch { return !!offHere; } };
+
+/** Runs `job` with no other sync or deletion going on, in this tab or another. */
+async function alone<T>(job: () => Promise<T>): Promise<T> {
+  const locks = globalThis.navigator?.locks as LockManager | undefined; // absent outside a secure context
+  if (locks) return await locks.request('blindspot-sync', { signal: stopping.signal }, job);
+  await Promise.allSettled([...running]);
+  return job();
+}
 let stopped = false;
 
 /** Stops syncing in this tab: ends the request a sync is waiting on, sends no more, and waits for that sync to be over,
@@ -373,34 +441,46 @@ export async function stopSync() {
   await Promise.allSettled([...running]);
 }
 
-async function sync(account?: string): Promise<Synced> {
-  const remote = (await (await api('GET', account)).json()) as Remote | null;
+/** `check`: false for the second try after another device uploaded in between, so a sync never goes round for ever. */
+async function sync(account?: string, check = true): Promise<Synced> {
+  const answer = await api('GET', account);
+  const remote = (await answer.json()) as Remote | null;
+  // The server's clock says which stamps lie in the future: this device's own may be the wrong one, and one that runs
+  // behind would take every good stamp for a bad one. An answer without a date changes no stamp.
+  const served = Date.parse(answer.headers.get('date') ?? '');
+  const now = served || Date.now(), limit = served ? served + 864e5 : Infinity, ahead = Math.max(0, Date.now() - now);
+  noteServerTime(answer.headers.get('date'));
+  mendClock(now, limit);
   if (remote && remote.v > syncVersion()) throw new Error('newer');
   let added = 0;
   let first = true;
   try { first = !localStorage.getItem(LAST_SYNC_KEY) && !localStorage.getItem(PULLED_KEY); } catch { first = !pulledHere; }
-  let tombs = mergeTombs([loadTombs()], Date.now());
+  const mended = await mendTombs(now, limit, ahead);
+  let tombs = mergeTombs([loadTombs(), mended], now);
   if (remote?.z) {
     const theirs = await unpack(remote.z);
-    const deleted = Array.isArray(theirs[DELETED]) ? (theirs[DELETED] as Tomb[]) : [];
-    tombs = mergeTombs([tombs, deleted], Date.now());
-    // every stamp seen from the other devices: what is written here next comes after them
+    for (const t of backupTables()) theirs[t.name] = Array.isArray(theirs[t.name]) ? mendStamps(theirs[t.name], now, limit) : [];
+    // a deletion from elsewhere dated in the future would also remove what was made again since: it is dropped
+    const deleted = Array.isArray(theirs[DELETED]) ? (theirs[DELETED] as Tomb[]).filter((x) => !(x?.at > limit)) : [];
+    tombs = mergeTombs([tombs, deleted], now);
+    // every stamp seen from the other devices: what is written here next comes after them, also when this device's own
+    // clock runs behind (245); one far ahead can't drag every other device's stamps along
     let latest = 0;
     for (const x of deleted) latest = Math.max(latest, num(x?.at));
-    for (const t of backupTables()) for (const r of Array.isArray(theirs[t.name]) ? theirs[t.name] : []) latest = Math.max(latest, num(r?.[STAMP]));
-    seeTime(latest);
+    for (const t of backupTables()) for (const r of theirs[t.name]) latest = Math.max(latest, num(r?.[STAMP]));
+    seeTime(Math.min(latest, now + 864e5));
     await db.transaction('rw', [...backupTables(), db.gaps], async (tx) => {
       writeAsIs(tx); // remote rows keep their stamps; removing what another device deleted is not a new deletion
       for (const t of backupTables()) {
         // read inside the transaction, so the analysis queue can't write between the read and the merge
-        const all = (await t.toArray()) as Row[];
+        const all = await mendTable(t, now, limit, ahead);
         const local = t.name === 'settings' ? all.filter((r) => !isSecret(r)) : all;
         const k = keyInfo(t.name);
         const dead = deadKeys(tombs, t.name);
         const drop = local.filter((r) => buried(r, k, dead));
         if (drop.length) await t.bulkDelete(drop.map((r) => (Array.isArray(k.keyPath) ? k.keyPath.map((p) => r[p]) : r[k.keyPath ?? ''])) as IndexableType[]);
         if (t.name === 'games') await db.gaps.bulkDelete(drop.map((r) => r.id as string)); // its opening check goes with it
-        const rows = rowsToAdd(t.name, local, Array.isArray(theirs[t.name]) ? theirs[t.name] : [], k, dead, first);
+        const rows = rowsToAdd(t.name, local, theirs[t.name], k, dead, first);
         if (!rows.length) continue;
         added += rows.length;
         if (k.auto && typeof k.keyPath === 'string') await t.bulkAdd(rows.map(({ [k.keyPath as string]: _id, ...r }) => { void _id; return r; }));
@@ -408,6 +488,10 @@ async function sync(account?: string): Promise<Synced> {
       }
     });
   }
+  else await db.transaction('rw', backupTables(), async (tx) => { // the first upload carries no date from the future either (243)
+    writeAsIs(tx);
+    for (const t of backupTables()) await mendTable(t, now, limit, ahead);
+  });
   pulledHere = true;
   try { localStorage.setItem(PULLED_KEY, '1'); } catch { /* storage blocked */ }
   saveTombs(tombs);
@@ -415,19 +499,30 @@ async function sync(account?: string): Promise<Synced> {
   // shortcut: a client from before deletions travelled PUTs without _deleted, dropping the server's tombstones; each
   // device keeps its own for 90 days and sends them again, so only a retired device's deletions are lost. Fine until
   // no old clients are left.
+  const version = dataVersion(); // before the tables are read: what is written from here on waits for the next sync
   // read after the merge, so a switch turned on elsewhere already holds for this upload
   const local = await keepPrepLocal();
   const { z, left } = await packWithin({ ...uploadTables((await exportBackup()).tables, local), [DELETED]: uploadTombs(tombs, local) });
   // nothing new since the copy just read: no need to send up to 4 MB again every ten minutes
-  if (z !== remote?.z) await api('PUT', account, JSON.stringify({ v: syncVersion(), at, z }));
+  if (z !== remote?.z) {
+    try { await api('PUT', account, JSON.stringify({ v: syncVersion(), at, z }), check ? remote?.at ?? '' : undefined); } catch (e) {
+      if ((e as Error).message !== 'changed') throw e;
+      const again = await sync(account, false); // merges what the other device uploaded meanwhile
+      return { ...again, added: added + again.added };
+    }
+  }
+  sent = version;
   try { localStorage.setItem(LAST_SYNC_KEY, at); } catch { /* storage blocked */ }
   return { at, added, used: left ? 1 : z.length / MAX_SYNC_CHARS, left };
 }
 
-/** Deletes the server copy and turns syncing off here, so the ten-minute sync doesn't upload it all again. This device
+/** Deletes the server copy and turns syncing off here, so the ten-minute sync doesn't upload it all again. An upload
+ *  already on its way is waited for: given up, it could still land after the deletion and put the copy back. This device
  *  stays one that pulled: a later sync is not a first one, where the server's copy would win. */
 export const deleteSynced = async (account?: string) => {
-  await api('DELETE', account);
-  offHere = true;
-  try { localStorage.setItem(SYNC_OFF_KEY, '1'); } catch { /* storage blocked */ }
+  await alone(async () => {
+    await api('DELETE', account);
+    offHere = account ?? '1';
+    try { localStorage.setItem(SYNC_OFF_KEY, offHere); } catch { /* storage blocked */ }
+  });
 };

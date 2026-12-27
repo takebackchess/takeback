@@ -3,7 +3,7 @@
 // three with help that fades; solve five mixed with other patterns; meet a new one a week later in Due today.
 // This file is the lesson's shape and order, with no database in it (the Learn page lists the lessons on the server);
 // lib/lessons/load.ts picks the positions.
-import { TAG_THEMES, type Tag } from '@/lib/analysis/tags';
+import { TAG_THEMES, mainTag, noPattern, type Tag } from '@/lib/analysis/tags';
 import { dayKey } from '@/lib/plan/day';
 import type { Puzzle } from '@/lib/puzzles/data';
 import type { MistakeRow } from '@/lib/types';
@@ -53,6 +53,10 @@ export const lessonFor = (tag: Tag) => LESSONS.find((id) => SOURCE[id].tags.incl
 export const onPattern = (id: LessonId, themes: string[]) =>
   [...SOURCE[id].themes, ...SOURCE[id].tags.flatMap((t) => TAG_THEMES[t])].some((k) => themes.includes(k));
 
+/** What a mistake from outside the lesson's pattern was about: its tactic or positional pattern, before the situation it
+ *  was in (a won position, an ending), which can be the lesson's own. */
+export const otherPattern = (tags: readonly Tag[]) => mainTag(tags.filter((t) => !noPattern([t]))) ?? mainTag(tags);
+
 export const STEPS = ['try', 'explain', 'example', 'guided', 'mixed', 'check'] as const;
 export type Step = (typeof STEPS)[number];
 /** The steps a lesson shows: one from your own games alone has no solved example to step through. */
@@ -96,7 +100,8 @@ export function advance(l: Lesson, at: At): At | null {
 /** A lesson under way, as this device keeps it. `found`: the first try at each position of a step, in order;
  *  `day`: the day it was finished; `checkDue`: when its check comes up in Due today. */
 export type Saved = At & { lesson: Lesson; found: Partial<Record<Step, boolean[]>>; day?: string; checkDue?: number };
-export const lessonKey = (id: LessonId) => `blindspot:lesson:${id}`;
+export const LESSON_PREFIX = 'blindspot:lesson:';
+export const lessonKey = (id: LessonId) => `${LESSON_PREFIX}${id}`;
 
 export const begin = (lesson: Lesson): Saved => ({ lesson, step: STEPS.find((s) => count(lesson, s) > 0)!, n: 0, found: {} });
 

@@ -8,30 +8,33 @@ import { verbOf, worth } from '@/lib/spots';
 import { judgement } from '@/lib/rates';
 import type { EndgameType, Phase } from '@/lib/analysis/motifs';
 import { loadStarts } from '@/lib/plan/starts';
+import type { OpportunityRow } from '@/lib/types';
 import { useT } from '@/components/i18n/I18nProvider';
 import RateTable, { JUDGED, type RateRow } from '@/components/profile/RateTable';
 import RollingChart from '@/components/profile/RollingChart';
 import CoachTip from '@/components/coach/CoachTip';
 import { useTagName } from '@/components/profile/TrainingLedger';
-import ProfileFrame, { loadBase, loadOpps, verdictOpps } from '@/components/profile/ProfileFrame';
+import ProfileFrame, { loadBase, loadOpps, newestMistake, verdictOpps } from '@/components/profile/ProfileFrame';
 import { SectionHead } from '@/components/ui';
 
 async function load() {
   const base = await loadBase();
   // `leaks`: the one ranking home, the plan and the overview share, over every counted speed (W8)
   const [opps, all, starts] = await Promise.all([loadOpps(base), base.only ? verdictOpps() : undefined, loadStarts()]);
-  return { base, opps, leaks: rankedLeaks(all ?? opps), starts };
+  const d = { base, opps, leaks: rankedLeaks(all ?? opps), starts };
+  return { ...d, own: await newestMistake(base, opps, named(d)) };
 }
 
 /** The patterns most worth training first: the leaks as ranked everywhere, then the rest by the games they were missed in. */
-const ordered = ({ opps, leaks }: Pick<Awaited<ReturnType<typeof load>>, 'opps' | 'leaks'>) => {
+const ordered = ({ opps, leaks }: { opps: OpportunityRow[]; leaks: Tag[] }) => {
   const rates = gameRates(opps);
   return [...leaks, ...TAGS.filter((tag) => !leaks.includes(tag)).sort((a, b) => rates[b].missed - rates[a].missed || worth(rates[b]) - worth(rates[a]))];
 };
 
-/** The title's fact: the table's first row, of the patterns seen in enough games to rank. */
+/** The pattern the title names: the table's first row, of the patterns seen in enough games to rank. */
+const named = (d: Parameters<typeof ordered>[0]) => { const rates = gameRates(d.opps); return ordered(d).find((tag) => rates[tag].available >= JUDGED && rates[tag].missed); };
 const title = (d: Awaited<ReturnType<typeof load>>, t: ReturnType<typeof useT>) => {
-  const rates = gameRates(d.opps), top = ordered(d).find((tag) => rates[tag].available >= JUDGED && rates[tag].missed);
+  const rates = gameRates(d.opps), top = named(d);
   return top ? t('profile.patterns.fact', { tag: t(`tag.${top}`), verb: t(`profile.verb.${verbOf(top)}`), missed: rates[top].missed, count: rates[top].available })
     : t('profile.patterns.factNone', { count: d.base.done.length });
 };
@@ -50,7 +53,7 @@ export default function ProfilePatterns() {
   const t = useT();
   const name = useTagName();
   return (
-    <ProfileFrame section="patterns" load={load} title={(d) => title(d, t)}>{({ opps, leaks, starts }) => {
+    <ProfileFrame section="patterns" load={load} title={(d) => title(d, t)} art={(d) => d.own}>{({ opps, leaks, starts }) => {
       // patterns per game, with their 80% range; phases and endgame types stay mistakes per move (a share of moves, no range)
       const rates = gameRates(opps);
       const gamesWhere = (f: (o: (typeof opps)[number]) => boolean) => new Set(opps.filter(f).map((o) => o.gameId)).size;

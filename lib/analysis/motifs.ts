@@ -63,6 +63,22 @@ const DIRS: Record<string, [number, number][]> = {
   q: [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]],
 };
 
+/** Whether the piece on `s` is worth taking for the one on `from`: the king, a piece worth more, or one nothing guards. */
+function prize(c: Chess, from: Square, s: Square): boolean {
+  const p = c.get(s)!;
+  return VALUE[p.type] > VALUE[c.get(from)!.type] || !c.attackers(s, p.color).length;
+}
+
+/** What the piece on `from` forks: two targets or more worth taking, the king among them, else none. A pawn is no target:
+ *  counting one next to the king doubled the false forks among the Lichess puzzles and found no real one more. */
+export function forks(c: Chess, from: Square): Square[] {
+  const out = attackedBy(c, from).filter((s) => c.get(s)!.type !== 'p' && prize(c, from, s));
+  return out.length >= 2 ? out : [];
+}
+
+/** The pins and skewers the piece on `from` makes. Between pieces only: a pawn nearly always stands on some line, so with
+ *  pawns counted most "pins" were none. What is behind, and what must step aside in a skewer, has to be worth taking: the
+ *  king, a piece worth more than the attacker, or one nothing guards. */
 export function lineAttacks(
   c: Chess,
   from: Square,
@@ -79,13 +95,15 @@ export function lineAttacks(
     const [front, back] = hits;
     const pf = c.get(front)!;
     const pb = c.get(back)!;
-    if (pf.color === me.color || pb.color === me.color) continue;
+    if (pf.color === me.color || pb.color === me.color || pf.type === 'p' || pb.type === 'p' || !prize(c, from, back)) continue;
     if (VALUE[pf.type] < VALUE[pb.type]) out.push({ kind: 'pin', front, back });
-    else if (VALUE[pf.type] > VALUE[pb.type]) out.push({ kind: 'skewer', front, back });
+    else if (VALUE[pf.type] > VALUE[pb.type] && prize(c, from, front)) out.push({ kind: 'skewer', front, back });
   }
   return out;
 }
 
+/** What a move uncovers an attack on, by the piece behind it: pieces worth taking only. A pawn, or a guarded piece worth
+ *  no more than the one that hits it, is no discovered attack (255). */
 export function discovered(
   before: Chess,
   after: Chess,
@@ -98,7 +116,7 @@ export function discovered(
       if (!p || p.color !== mover || p.square === moved.to || !DIRS[p.type]) continue;
       const was = attackedBy(before, p.square);
       for (const t of attackedBy(after, p.square)) {
-        if (was.includes(t)) continue;
+        if (was.includes(t) || after.get(t)!.type === 'p' || !prize(after, p.square, t)) continue;
         const df = fileOf(t) - fileOf(p.square);
         const dr = rankOf(t) - rankOf(p.square);
         const n = Math.max(Math.abs(df), Math.abs(dr));

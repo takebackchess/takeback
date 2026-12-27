@@ -19,10 +19,10 @@ test("self-review: mark your mistakes without the engine, then compare", async (
   await expect(page.getByTestId("self-first")).toHaveCount(2);
   await expect(page.getByTestId("accuracy").filter({ hasText: /\d/ })).toHaveCount(0);
 
-  // a link to a move skips it, and stepping back to the start (which drops ?ply) must not swap the review out
+  // a link to a move skips it, and going to the first moment (which drops ?ply) must not swap the review out
   await page.goto(`${url}?ply=10`);
   await expect(page.getByTestId("review")).toBeFocused();
-  await page.keyboard.press("Home");
+  await page.getByTestId("review-moments").getByRole("button").first().click();
   await expect(page).not.toHaveURL(/ply=/);
   await expect(page.getByTestId("review")).toBeVisible();
   await expect(page.getByTestId("self-review")).toHaveCount(0);

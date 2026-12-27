@@ -42,7 +42,7 @@ test("RU: puzzles are Russian, a rated puzzle solves, links stay under /ru", asy
 
   await page.goto("/ru/puzzles/streak");
   await expect(page).toHaveTitle(/^Серия задач/);
-  await expect(page.getByRole("heading", { level: 1, name: "Забегов пока нет" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Серия задач" })).toBeVisible();
   await expect(page.getByText("Забегов пока нет")).toBeVisible();
 
   await (await navLink(page, "Главное меню", "Память")).click();
@@ -72,7 +72,8 @@ test("ES: puzzles, memory and offline are Spanish and under /es", async ({ page 
 
   await page.goto("/es/puzzles/storm");
   await expect(page).toHaveTitle(/^Tormenta de problemas/);
-  await expect(page.getByRole("heading", { level: 1, name: "Tormenta: aún no hay carreras" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Tormenta de problemas" })).toBeVisible();
+  await expect(page.getByText("Aún no hay carreras.")).toBeVisible();
 
   await page.goto("/es/memory");
   await expect(page.getByRole("heading", { name: "Entrenador de memoria" })).toBeVisible();

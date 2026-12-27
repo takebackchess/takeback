@@ -323,11 +323,9 @@
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+    transition: none !important; /* not 1ms: whatever measures the page in between gets the old size (chessground's pieces, Today's scroll to the board) */
     scroll-behavior: auto !important;
   }
-  /* chessground measures the board while it resizes: even 1ms leaves the pieces on the old size's squares */
-  cg-container, cg-container * { transition: none !important; }
 }
 
 @layer base {
@@ -548,6 +546,14 @@ h2.text-section,
 /* The squares; replaces chessground.brown.css. Light squares are painted over the dark colour. The hatch is a
    layer of its own above them, under the highlights and pieces: --sq-hatch through the pixel tile, cut to the dark
    squares. A fine engraved hatch on book, a bolder one on diagram, none (transparent) on the coloured boards. */
+/* a board's colours are its content: Windows high contrast keeps them, or no square and no black piece would show
+   (.board-frame: the drill boards draw their squares outside chessground's .cg-wrap) */
+.cg-wrap, .board-frame, .board-swatch, .c-panel { forced-color-adjust: none; }
+/* high contrast drops the chosen option's ink fill, its only mark for the eye: the system's own colours for a selection */
+@media (forced-colors: active) {
+  :is([role="radio"][aria-checked="true"], [aria-pressed="true"]):not(.board-frame *) { forced-color-adjust: none; background-color: Highlight; color: HighlightText; }
+  [aria-pressed="true"]:not(.board-frame *) * { color: inherit; }
+}
 cg-board,
 .board-swatch {
   background-color: var(--sq-dark);
@@ -636,7 +642,7 @@ coords.squares:nth-of-type(even) :nth-child(even) {
 /* A 4x4 preview of a board theme (squares as cg-board above): the picker sets --sq-light/--sq-dark/--sq-hatch on it. */
 .board-swatch { position: relative; --sq-tile: 50%; }
 .cg-wrap coords {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1;
   z-index: 3; /* above the pieces, so a piece in the corner square never hides its letter */
@@ -665,10 +671,10 @@ coords.squares:nth-of-type(even) :nth-child(even) {
 /* Coordinates sit inside the edge squares, as on Lichess, so --coord-pad is 0 and the board is just its squares. */
 .board-diagram { padding: 0 0 var(--coord-pad) var(--coord-pad); }
 /* Beside a second column (lg up) the puzzle board grows with the window's height: the height less --board-above,
-   never under the old 480/600, at most 46rem. --board-above defaults to the bar and the caption (8rem: the board fits
+   never under 25rem, at most 56rem, the squares in whole pixels (8px steps; --board-edge is room for the frame, app/comic.css). --board-above defaults to the bar and the caption (8rem: the board fits
    once scrolled under the bar); a page whose board should fit on its first screen sets it to what stands above the board.
    Other boards keep 480/600 (the fallbacks where --board-max is read). */
-@media (min-width: 64rem) { .board-roomy { --board-max: min(46rem, max(25rem, calc(100svh - var(--board-above, 8rem)))); } }
+@media (min-width: 64rem) { .board-roomy { --board-max: calc(round(down, min(56rem, max(25rem, 100svh - var(--board-above, 8rem)) - 2 * var(--board-edge, 0px)), 8px) + 2 * var(--board-edge, 0px)); } }
 /* A page headed by components/puzzle/DrillHeader.tsx: the bar, a low title row, the board and its caption fill the first
    screen, from 650px of window height up. 11rem is what stands around the squares there. */
 main:has(> .head-compact) { padding-block-start: 1rem; --board-above: 11rem; }
@@ -676,7 +682,42 @@ main:has(> .head-compact .for-line) { --board-above: 12.5rem; } /* the line that
 /* A game's review (components/review/GameReview.tsx): the step buttons under its board fit too, and the first week's line over it. */
 .review-fit { --board-above: 13rem; }
 #main:has(> aside) .review-fit { --board-above: 15.75rem; }
+/* A phone held sideways: the board as tall as the screen and its words beside it, as on a wide screen. `side:` is every
+   screen with the two columns (.board-side), `stack:` every other. */
+@custom-variant side (@media (min-width: 64rem) or ((min-width: 35rem) and (max-height: 30rem) and (orientation: landscape)));
+@custom-variant stack (@media not ((min-width: 64rem) or ((min-width: 35rem) and (max-height: 30rem) and (orientation: landscape))));
+/* after `side`: the later variant wins, and these windows have the two columns as well */
 @custom-variant wide-low (@media (min-width: 84rem) and (max-height: 49rem));
+@custom-variant sideways (@media (min-width: 35rem) and (max-height: 30rem) and (orientation: landscape));
+/* no room for more than a line of notice: a phone on its side, a small one (360 px), or text much larger than the screen is wide (comic.css) */
+@custom-variant brief (@media (width < 24rem) or ((max-height: 30rem) and (orientation: landscape)));
+@media (max-height: 30rem) and (orientation: landscape) {
+  .site-nav { position: static; } /* its height is a seventh of the screen */
+  .scroll-mt-16, .scroll-mt-20 { scroll-margin-top: 0.5rem; } /* no bar to stay clear of */
+  #main, .board-side { --board-max: round(down, max(15rem, 100svh - var(--board-below, 2.75rem)), 8px); }
+  .review-fit { --board-below: 5rem; } /* the step buttons */
+  main:has(> .head-compact) { padding-block-start: 0.5rem; }
+}
+@media (min-width: 35rem) and (max-height: 30rem) and (orientation: landscape) {
+  .board-side { grid-template-columns: var(--board-max) minmax(0, 1fr); column-gap: 1.25rem; }
+  .board-side > :has(.board-frame) { position: sticky; top: 0.5rem; align-self: start; } /* the words scroll, the board stays */
+  /* the notice that nothing is stored stands over the words (SaveFailed): the next question starts below it. Not a result: it would push the way on off the screen.
+     But with the board at the top of the screen (.board-first) the note would lie on the verdict, and on the solution's ‹ › anywhere (318) */
+  body:has(.save-failed) .board-side > :not(:has(.board-frame, [role="group"][tabindex])),
+  body:has(.save-failed) :is(.board-first .board-side, .board-side.board-first, .board-side:has(.solution-steps)) > :not(:has(.board-frame), .solo-off ~ *) { padding-block-start: 3.75rem; }
+  body:has(.save-failed):has(.run-figures) .board-side.board-side > :not(:has(.board-frame)) { padding-block-start: 7.5rem; }
+  body:has(.run-figures) .save-failed > * { margin-block-start: 3.75rem; } /* below the clock, which stands there in a run */
+  /* a run's clock and score stay beside the board: they share a grid with it, so they can stick all the way down */
+  main:has(.run-figures) {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start;
+    > * { grid-column: 1 / -1; }
+    > .head-compact { display: contents; }
+    > .head-compact > h1 { grid-area: 1 / 1; margin-block-end: 0.75rem; }
+    > .head-compact > :has(.run-figures) { grid-area: 1 / 2 / 3; align-self: start; position: sticky; top: 0.5rem; z-index: 1; }
+    > .head-compact + div { grid-area: 2 / 1 / 3 / -1; }
+    .board-side > :not(:has(.board-frame)) { padding-block-start: 3.75rem; }
+  }
+}
 
 /* Focus mode (lib/solo.ts): only the board, the status, the result and the move box. data-live-board is there only while
    the page you see has a puzzle board (never ask :has() here: left pages stay in the document, hidden), so a page
@@ -720,27 +761,23 @@ main:has(> .head-compact .for-line) { --board-above: 12.5rem; } /* the line that
 .site-nav > div :focus-visible { outline-color: var(--now); }
 :root[data-returning] .returning-hide { display: none; }
 
-/* someone new on the home page: two links into the page in place of the five of the daily loop */
+/* someone new on the home page: one door to everything else, in place of the daily loop's pages and the Index */
 .nav-visit { display: none; }
-@media (min-width: 64rem) {
-  :root:not([data-returning]) body:has(main:not([style*="none"]) > .c-stage.returning-hide) .nav-visit { display: flex; }
-  :root:not([data-returning]) body:has(main:not([style*="none"]) > .c-stage.returning-hide) .nav-days { display: none; }
-}
+:root:not([data-returning]) body:has(main:not([style*="none"]) > .o-home.returning-hide) .nav-visit { display: flex; }
+:root:not([data-returning]) body:has(main:not([style*="none"]) > .o-home.returning-hide) :is(.nav-days, #nav-btn-menu) { display: none; }
 
 .hero-lead { font-size: clamp(1.125rem, 1.25vw, 1.625rem); line-height: 1.45; } /* the wall page's lead */
 /* The wall (/wall): your games as boards on the hall's green, softened so the one you are at stands out. */
 #main:has(.wall) { max-width: none; }
-.wall { min-height: calc(100svh - 3.5rem); padding: clamp(0.75rem, 1.1vw, 1.5rem); background: var(--hall);
+.wall { min-height: calc(100svh - 3.5rem); padding: 1rem; background: var(--hall);
   --wall-light: color-mix(in srgb, var(--sq-light) 88%, var(--sq-dark)); --wall-dark: color-mix(in srgb, var(--sq-dark) 62%, #fff); }
-.wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(9rem, 12.6vw, 16rem), 1fr)); gap: clamp(0.75rem, 1.1vw, 1.5rem); align-items: start; }
+.wall-grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 1rem; align-items: start; } /* --cols, --card: lib/wall/layout.ts */
 .wall-panel { grid-column: 1 / -1; align-self: stretch; display: grid; align-content: center; gap: clamp(0.75rem, 1vw, 1.5rem); padding: clamp(1.25rem, 1.8vw, 3rem); background: var(--paper); }
 .wall-title { font-size: clamp(3.25rem, 5.2vw, 7.5rem); line-height: 0.95; }
 .wall-tile { position: relative; display: block; }
 .wall-tile:not([data-now], :hover, :focus-visible) .cg-wrap { --sq-light: var(--wall-light); --sq-dark: var(--wall-dark); }
 .wall-tile[data-now] { outline: 6px solid var(--now); }
 .wall-tile:is(:hover, :focus-visible) { outline: 6px solid #fff; }
-.wall-mark { position: absolute; inset-inline-end: 0; bottom: 0; z-index: 4; display: grid; place-content: center; width: 30%; aspect-ratio: 1; background: var(--paper); font-family: var(--num-stack); font-size: clamp(1.25rem, 1.8vw, 2rem); font-weight: 700; line-height: 1; }
-@media (min-width: 48rem) { .wall-panel { grid-column: span 3; grid-row: span 2; } }
 
 /* ── Sheet (components/ui/Sheet.tsx) ──────────────────────────────────────────────────────────────────────────
    A list on ruled paper: a 1.5px ink rule above and below, a 1px soft rule between rows, a group's row on an ink

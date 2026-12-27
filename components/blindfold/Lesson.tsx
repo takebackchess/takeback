@@ -22,7 +22,7 @@ export default function Lesson({ slug, read, onStart }: { slug: StageSlug; read:
   const last = n === steps.length - 1;
   return (
     <div className={SPLIT}>
-      <div className={`${RIGHT} max-w-[40rem] lg:row-start-1`}>
+      <div className={`${RIGHT} max-w-[40rem] side:row-start-1`}>
         <section className="space-y-1">
           <h2 className="text-title font-semibold">{t('blindfold.how')}</h2>
           <p>{t(`blindfold.lesson.${slug}.how`)}</p>
@@ -33,7 +33,7 @@ export default function Lesson({ slug, read, onStart }: { slug: StageSlug; read:
         </section>
       </div>
       <div className={LEFT}><DrillBoard {...steps[n]} label={t('blindfold.lessonBoard')} /></div>
-      <div className={`${RIGHT} max-w-[40rem] lg:row-start-2`}>
+      <div className={`${RIGHT} max-w-[40rem] side:row-start-2`}>
         <section aria-label={t('blindfold.example')} className="border-y-2 border-ink py-4">
           <p className="text-sm text-ink-soft tabular-nums">{t('blindfold.exampleStep', { n: n + 1, of: steps.length })}</p>
           {/* room for the longest one, so the buttons below hold still from picture to picture */}

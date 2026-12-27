@@ -4,7 +4,7 @@ import { asQueen, toSan } from '@/lib/play/game';
 import { sanFromLocal } from '@/lib/play/notation';
 import { createSession } from './session';
 import type { AttemptRow } from '@/lib/types';
-import { depthSplit, lineMoves, lineSteps, lineTokens, offLine, sameMove, tryMove, winCost, costs } from './line';
+import { depthSplit, fenPly, moveNo, lineMoves, lineSteps, lineTokens, offLine, sameMove, tryMove, winCost, costs } from './line';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
@@ -17,8 +17,8 @@ describe('offLine: a move off the stored line, as the engine weighs it', () => {
     expect(offLine(false, false)).toBeNull();
   });
 
-  it('an engine that cannot say: a miss on the first move, solved up to there (move not counted) after it', () => {
-    expect(offLine(undefined, true)).toBeNull();
+  it('an engine that cannot say: no verdict on the first move, solved up to there (move not counted) after it', () => {
+    expect(offLine(undefined, true)).toBeUndefined();
     expect(offLine(undefined, false)).toBe(0);
   });
 });
@@ -53,6 +53,26 @@ describe('lineMoves, loose input', () => {
     expect(lineMoves('12… Nf6 13 Nf3 1-0')).toEqual(['Nf6', 'Nf3']);
     expect(lineMoves('1.e4 e5 2... Nc6 *')).toEqual(['e4', 'e5', 'Nc6']);
     expect(lineMoves('e8q e7e8q')).toEqual(['e8=Q', 'e7e8q']);
+  });
+});
+
+describe('moves as people write them', () => {
+  it('a number apart from its dots, e.p., ++ and evaluation signs are no moves of their own (122, 124)', () => {
+    expect(lineMoves('1. ... Nxd5 2. exd6 e.p. Qh4++ ± 3. ♘f3')).toEqual(['Nxd5', 'exd6', 'Qh4+', 'Nf3']);
+    expect(lineMoves('1. …Nxd5 ... e4')).toEqual(['Nxd5', 'e4']);
+    expect(tryMove(new Chess('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1'), 'exd6 e.p.')?.san).toBe('exd6');
+  });
+  it('the king onto its own rook castles; no other piece does, and only when it may (123)', () => {
+    const san = (fen: string, s: string) => tryMove(new Chess(fen), s)?.san;
+    expect(san('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', 'e1h1')).toBe('O-O');
+    expect(san('r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1', 'e8a8')).toBe('O-O-O');
+    expect(san('r3k2r/8/8/8/8/8/8/R3K2R w - - 0 1', 'e1h1')).toBeUndefined();
+    expect(san('4k3/8/8/8/8/8/K7/4R2N w - - 0 1', 'e1h1')).toBeUndefined();
+    expect(createSession('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', ['e1g1']).play('e1h1').kind).toBe('solved');
+  });
+  it('a move is numbered as its board says, a set-up start with Black to move included (116)', () => {
+    expect([START, AFTER_E4, '4k3/8/7p/8/8/8/8/3RK3 b - - 0 40', '4k3/8/7p/8/8/8/8/3RK3 w - - 0 41'].map(moveNo)).toEqual(['1.', '1...', '40...', '41.']);
+    expect([START, AFTER_E4].map(fenPly)).toEqual([1, 2]);
   });
 });
 

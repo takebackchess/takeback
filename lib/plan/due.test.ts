@@ -133,3 +133,29 @@ it('a wrong answer you were sure of comes back first, in a short queue and a lon
   await db.puzzleAttempts.add(try_('g1:2', false, NOW - DAY, true));
   expect((await loadQueue(NOW)).map((i) => [i.id, i.sure])).toEqual([['g1:2', true], ['g1:1', undefined]]);
 });
+
+const CRIT = (ply: number, fen: string) => ({ id: `g1:${ply}`, gameId: 'g1', ply, fen, bestUci: 'e2e4', gap: 30, found: true, date: 1 });
+
+it('139: a missed critical moment comes back ahead of the ones never tried, from the day after its answer', async () => {
+  const now = new Date(2026, 11, 28, 12).getTime(), missed = new Date(2026, 11, 24, 18).getTime();
+  await db.games.add({ id: 'g1', analysis: 'done', date: 1, critical: [CRIT(3, FEN_A), CRIT(5, FEN_B)] } as unknown as GameRow);
+  await db.puzzleAttempts.add({ puzzleId: 'g1:5', mode: 'critical', solved: false, timeMs: 1, at: missed });
+  const q = await loadQueue(now);
+  expect(q.map((i) => [i.id, i.tried, i.at])).toEqual([['g1:5', true, new Date(2026, 11, 25).getTime()], ['g1:3', undefined, now]]);
+  expect(dayFirst([q.slice().reverse()], [])[0].id).toBe('g1:5');
+  expect((await loadQueue(missed + 60_000)).map((i) => i.id)).toEqual(['g1:3']); // not again the same day
+});
+
+it('140: just before a tournament and on its days, no play-out or critical moment never played before', async () => {
+  const now = new Date(2026, 11, 28, 12).getTime();
+  await db.games.add({ id: 'g1', analysis: 'done', date: 1, critical: [CRIT(3, FEN_A), CRIT(5, FEN_B)] } as unknown as GameRow);
+  await db.puzzleAttempts.add({ puzzleId: 'g1:5', mode: 'critical', solved: false, timeMs: 1, at: now - 4 * DAY });
+  const fens = ['8/8/8/4k3/8/8/5P2/4K3 w - - 0 1', '8/8/8/4k3/8/8/6P1/4K3 w - - 0 1'];
+  await db.mistakes.bulkAdd([mistake(30, fens[0]), mistake(40, fens[1])]); // no best move: no cards of their own
+  await db.moves.bulkAdd([30, 40].map((ply, i) => ({ gameId: 'g1', ply, fen: fens[i], winBefore: 95 }) as MoveRow)); // past the opening
+  await db.settings.put({ key: 'playout:g1:30', value: { due: now - DAY } });
+  expect((await loadQueue(now)).map((i) => i.id).sort()).toEqual(['g1:3', 'g1:30', 'g1:40', 'g1:5']);
+  await setTournament({ start: dayKey(now), days: 1, name: '' });
+  expect((await loadQueue(now)).map((i) => i.id).sort()).toEqual(['g1:30', 'g1:5']);
+  expect(await loadDue(now)).toMatchObject({ playouts: 1, critical: 1 });
+});

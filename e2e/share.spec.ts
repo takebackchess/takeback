@@ -67,6 +67,12 @@ test("homework: added from the link, played like a puzzle, its result on the hub
   await input.fill("Ra8#");
   await input.press("Enter");
   await expect(page.getByTestId("puzzle-status")).toContainText("Solved.");
+  // the link runs out: the set on this device is still there to play
+  await page.route(`**/api/share/${ID}`, (r) => r.fulfill({ status: 404, json: { error: "expired" } }));
+  await page.goto(`/homework/${ID}`);
+  await expect(page.getByText("You already have this homework on this device.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Back ranks");
+  await expect(page.getByRole("link", { name: "Start the homework" })).toBeVisible();
   await page.goto("/puzzles");
   await expect(page.getByRole("region", { name: "Homework" })).toBeVisible();
   await expect(page.getByTestId("homework-progress")).toHaveText("1 of 1 solved first try, 1 in all");
@@ -117,7 +123,7 @@ test("homework: the coach's note stays hidden after a wrong move while a retry i
   await input.fill("Kh1");
   await input.press("Enter");
   await expect(page.getByTestId("puzzle-status")).toContainText("Not the move.");
-  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take it back" })).toBeVisible();
   await expect(page.getByTestId("homework-comment")).toHaveCount(0); // it would give the answer away
   await page.getByRole("button", { name: "Show solution" }).click();
   await expect(page.getByTestId("homework-comment")).toHaveText("Your coach's note: Ra8 is mate.");
@@ -126,15 +132,23 @@ test("homework: the coach's note stays hidden after a wrong move while a retry i
 test("settings lists your links and revokes one", async ({ page }) => {
   await signedIn(page);
   let links = [{ id: ID, kind: "profile", at: AT, title: "Ana" }];
+  let other = false;
   await page.route("**/api/share", (route) => route.fulfill({ json: { links } }));
   await page.route(`**/api/share/${ID}`, (route) => {
     if (route.request().method() !== "DELETE") return route.fallback();
+    if (other) return route.fulfill({ status: 403, json: { error: "account" } });
     links = [];
     return route.fulfill({ status: 204 });
   });
   await page.goto("/settings");
   const panel = page.getByRole("region", { name: "Your links" });
   await expect(panel.getByRole("link", { name: "Profile snapshot" })).toHaveAttribute("href", `/shared/${ID}`);
+  // another account signed in in another tab: the link still opens, so nothing says it is revoked
+  other = true;
+  await panel.getByRole("button", { name: "Revoke Ana" }).click();
+  await expect(panel.getByRole("status")).toContainText("belongs to the other Lichess account");
+  await expect(panel.getByRole("link", { name: "Profile snapshot" })).toHaveCount(1);
+  other = false;
   await panel.getByRole("button", { name: "Revoke Ana" }).click();
   await expect(panel.getByRole("status")).toHaveText("Link revoked.");
   await expect(panel.getByRole("link", { name: "Profile snapshot" })).toHaveCount(0);

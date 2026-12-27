@@ -50,10 +50,16 @@ export function toSan(fen: string, text: string): string | null {
 /** A promotion typed without its piece, with a queen: the example "Which piece?" gives. Null when it is something else. */
 export const asQueen = (fen: string, text: string) => toSan(fen, `${text.trim().replace(/[+#]$/, '')}=Q`);
 
-/** Plays a legal SAN move; a finished game is returned unchanged. Throws on an illegal move. */
-export function apply(s: GameState, san: string): GameState {
+/** Plays legal SAN moves; a finished game is returned unchanged. Throws on an illegal move. The game so far is replayed
+ *  once, however many moves follow (238). */
+export function apply(s: GameState, ...sans: string[]): GameState {
   if (s.status !== 'playing') return s;
   const c = replay(s);
+  for (const san of sans) if (s.status === 'playing') s = after(s, c, san);
+  return s;
+}
+
+function after(s: GameState, c: Chess, san: string): GameState {
   const m = c.move(san);
   const next: GameState = { ...s, fen: c.fen(), moves: [...s.moves, m.san] };
   if (c.isCheckmate()) return { ...next, status: 'checkmate', winner: m.color };

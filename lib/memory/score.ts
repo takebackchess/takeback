@@ -2,7 +2,7 @@ import type { Square } from 'chess.js';
 import type { PieceChar, Placement, Source } from './positions';
 import type { T } from '@/lib/i18n/t';
 import type { Locale } from '@/lib/i18n/config';
-import { pieceFromLocal } from '@/lib/play/notation';
+import { latinSquares, pieceFromLocal } from '@/lib/play/notation';
 
 export type Diff = {
   correct: Square[];
@@ -26,7 +26,7 @@ export function applyTyped(
   const bad: string[] = [];
   for (const raw of tokens) {
     // the page language's letter (Sf3, sf6, Крe1) as the English one; its case is the colour
-    const t = raw.replace(/^\p{L}{1,2}?(?=[a-h][1-8]$)/u, (l) => pieceFromLocal(l, locale));
+    const t = raw.replace(/.[1-8]$/, (sq) => latinSquares(sq, locale)).replace(/^\p{L}{1,2}?(?=[a-h][1-8]$)/u, (l) => pieceFromLocal(l, locale));
     let m: RegExpMatchArray | null;
     if ((m = t.match(CLEAR))) delete next[m[1] as Square];
     else if ((m = t.match(PLACE))) next[m[2] as Square] = (m[1] ?? 'P') as PieceChar;

@@ -9,6 +9,7 @@ import DrillHeader from '@/components/puzzle/DrillHeader';
 import { useFormat, useT } from '@/components/i18n/I18nProvider';
 import { getHomework, nextAfter, nextIndex, recordHomework, recordShown, removeHomework, summary, type HomeworkSet } from '@/lib/share/sets';
 import { dueDay, homeworkBranch, homeworkNotes } from '@/lib/share/homework';
+import { saveResult } from '@/lib/saving';
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 const LINK = 'inline-flex min-h-11 items-center link'; // 44px tall: a tap target on a phone
@@ -18,20 +19,20 @@ function Play() {
   const t = useT();
   const fmt = useFormat();
   const id = useSearchParams().get('set') ?? '';
-  const [set, setSet] = useState<HomeworkSet | null | undefined>(undefined);
+  const [set, setSet] = useState<HomeworkSet | 'unread' | null | undefined>(undefined);
   const [at, setAt] = useState<number | undefined>();
   const [removed, setRemoved] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    getHomework(id).then((s) => { if (alive) { setSet(s ?? null); setAt(s ? nextIndex(s) : undefined); } }, () => alive && setSet(null));
+    getHomework(id).then((s) => { if (alive) { setSet(s ?? null); setAt(s ? nextIndex(s) : undefined); } }, () => alive && setSet('unread'));
     return () => { alive = false; };
   }, [id]);
 
   if (set === undefined) return <main className={MAIN}>{t('home.loading')}</main>;
-  if (!set || removed) return (
+  if (!set || set === 'unread' || removed) return (
     <main className={MAIN}>
-      <PageHeader title={t('puzzles.homework')} lead={t(removed ? 'homework.removed' : 'homework.notHere')} />
+      <PageHeader title={t('puzzles.homework')} lead={t(removed ? 'homework.removed' : set ? 'homework.unread' : 'homework.notHere')} />
       <Link href="/puzzles" className={LINK}>{t('homework.back')}</Link>
     </main>
   );
@@ -51,9 +52,11 @@ function Play() {
   };
   const record = async (f: (id: string, at: number) => Promise<void>) => {
     if (at === undefined) return;
-    await f(set.id, at).catch(() => {});
-    const fresh = await getHomework(set.id);
-    if (fresh) setSet(fresh);
+    try {
+      await saveResult(f(set.id, at));
+      const fresh = await getHomework(set.id);
+      if (fresh) setSet(fresh);
+    } catch { /* <SaveFailed> says it */ }
   };
   const onDone = (r: { solved: boolean }) => record((id, k) => recordHomework(id, k, r.solved));
   // the next open position after this one, round the set; none but this one: done (Next always moves on, so the
@@ -72,7 +75,7 @@ function Play() {
           <Link href="/puzzles" className={LINK}>{t('homework.back')}</Link>
         </div>
       ) : (
-          <PuzzleBoard lead={<p className="text-ink-soft tabular-nums">{t('homework.position', { n: at + 1, total: s.total })}</p>} key={`${set.id}:${at}`} id={`homework:${set.id}:${at}`} start={pos} onDone={(r) => void onDone(r)} onNext={next} onShown={() => void record(recordShown)}
+          <PuzzleBoard lead={<p className="text-ink-soft tabular-nums">{t('homework.position', { n: at + 1, total: s.total })}</p>} key={`${set.id}:${at}`} id={`homework:${set.id}:${at}`} start={pos} onDone={(r) => void onDone(r)} onNext={next} onShown={(passed) => { if (!passed) void record(recordShown); }}
             tree={tree} alsoText={(best) => t('homework.also', { best })}
             review={pos.comment && <p data-testid="homework-comment"><span className="font-medium">{t('homework.note')}</span> <bdi>{pos.comment}</bdi></p>} />
       )}

@@ -12,6 +12,7 @@ import { Button, ButtonLink, PageHeader } from '@/components/ui';
 import { useReturning } from './ReturningFlag';
 import { ROW_CELLS, Sheet } from '@/components/ui/Sheet';
 import { Circled, Corrected, Twice } from '@/components/ui/Pen';
+import { moveNo } from '@/lib/puzzles/line';
 import { TAGS, mainTag, type Tag } from '@/lib/analysis/tags';
 import { db } from '@/lib/db';
 import { listGames } from '@/lib/games';
@@ -59,7 +60,6 @@ export default function Session() {
   const [done, setDone] = useState<Done[]>([]);
   const [more, setMore] = useState(0); // due beyond this session, hand-offs included
   const [failed, setFailed] = useState(false);
-  const [saveError, setSaveError] = useState('');
   // the head's first try, which is its result
   const [judged, setJudged] = useState<{ key: string; solved: boolean } | null>(null);
   const [about, setAbout] = useState<About>();
@@ -73,10 +73,12 @@ export default function Session() {
   const [tried, setTried] = useState<{ n: number; solved: number }>(); // puzzles done with no game here yet
   const [lastGame, setLastGame] = useState<string>();
   const [open, setOpen] = useState(false); // a position is on the board; closed: the day's page
-  const [origins, setOrigins] = useState<Record<string, Origin>>({});
+  const [origins, setOrigins] = useState<Record<string, Origin>>(); // unknown until read: a panel must not jump from one view to another
+  const [shown, setShown] = useState<string>(); // the position whose answer is out
   const [today, setToday] = useState(0);
   const [week, setWeek] = useState<DayRow[]>([]);
   const saving = useRef<Promise<unknown>>(Promise.resolve());
+  const atTop = useRef(false);
 
   useEffect(() => {
     let alive = true;
@@ -92,9 +94,9 @@ export default function Session() {
       setQueue(entries);
       setMore(more);
       const from = [...entries.map((e) => e.item), ...saved.done.flatMap((d) => d.item ?? [])]
-        .flatMap((it) => { const m = it.kind === 'cards' ? it.mistake : it.kind === 'critical' ? it.critical : undefined; return m ? [{ key: itemKey(it), m }] : []; });
+        .flatMap((it) => { const m = it.kind === 'cards' ? it.mistake : it.kind === 'critical' ? it.critical : undefined; return m ? [{ key: itemKey(it), m, g: games.find((g) => g.id === m.gameId) }] : []; });
       void Promise.all([db.moves.bulkGet(from.map(({ m }) => [m.gameId, m.ply - 1])), db.opportunities.bulkGet(from.map(({ m }) => [m.gameId, m.ply]))])
-        .then(([prev, o]) => { if (alive) setOrigins(Object.fromEntries(from.map(({ key }, i) => [key, { prev: prev[i]?.uci, ms: o[i]?.spentMs }]))); }, () => {}); // the page is drawn without them
+        .then(([prev, o]) => { if (alive) setOrigins(Object.fromEntries(from.map(({ key, m, g }, i) => [key, { prev: prev[i]?.uci, ms: o[i]?.spentMs, n: parseInt(moveNo(m.fen)), name: g && (g.userColor === 'white' ? g.black : g.white) }]))); }, () => { if (alive) setOrigins({}); }); // the page is drawn without them
       setForm(f);
       setLastRule(RULES.find((r) => r === rule));
       setLastGame(games.find((g) => g.analysis === 'done')?.id);
@@ -130,7 +132,7 @@ export default function Session() {
     let alive = true;
     Promise.all([db.games.get(at.gameId), db.moves.get([at.gameId, at.ply]), db.opportunities.get([at.gameId, at.ply])]).then(([g, m, o]) => alive && setAbout({
       key: keyOf(head),
-      move: m && `${Math.ceil(at.ply / 2)}${at.ply % 2 ? '.' : '...'}${m.san}`,
+      move: m && `${moveNo(m.fen)}${m.san}`,
       name: g && displayName(g.userColor === 'white' ? g.black : g.white, t),
       gameMs: o?.spentMs,
       found: it.kind === 'critical' && it.critical.found,
@@ -149,6 +151,9 @@ export default function Session() {
 
   const over = queue !== null && !head;
   const rule = ruleOf(done);
+  // finished in front of you: the score and the page being inked in are at the top, and a phone stood further down.
+  // Once only: a page you come back to keeps its place
+  useEffect(() => { if (over && open && !atTop.current) { atTop.current = true; scrollTo(0, 0); } }, [over, open]);
   // `today`: when the session was loaded. A page left open past midnight must not finish the new day.
   // the end screen stays for the day, and the rule greets the next session
   useEffect(() => {
@@ -189,7 +194,7 @@ export default function Session() {
       localStorage.setItem(WEEK_KEY, weekWith(next, today)); // a session left halfway still counts for the week
     } catch { /* kept for this visit only */ }
   };
-  const fail = (e: unknown) => setSaveError(t('puzzles.saveFailed', { error: (e as Error).message }));
+  const fail = () => {}; // <SaveFailed> says it
   function onDone(r: Result) {
     if (!head || judged?.key === headKey) return;
     const it = head.item;
@@ -209,7 +214,15 @@ export default function Session() {
     setFocus(false);
   }
   const onJudged = (id: string, j: { bestListed: boolean; missedKinds: string[] }) => void saving.current.then(() => addJudging(id, j)).catch(() => {});
-  const next = () => { setQueue((q) => q && q.slice(1)); setJudged(null); setSaveError(''); setElapsed(0); };
+  // a page left open overnight: the position about to open belongs to the new day's session, so that is read first (114)
+  const newDay = () => {
+    if (dayKey(Date.now()) === dayKey(today)) return false;
+    setQueue(null);
+    setReads((x) => x + 1);
+    return true;
+  };
+  const next = () => { if (queue.length < 2 || !newDay()) setQueue((q) => q && q.slice(1)); setJudged(null); setElapsed(0); };
+  const start = () => { newDay(); setOpen(true); };
   const close = () => { setOpen(false); setElapsed(0); setFocus(false); };
   const why = (w: Overlooked) => { if (judged) store((all) => all.map((d) => (triedKey(d) === judged.key ? { ...d, why: w } : d))); };
 
@@ -219,7 +232,7 @@ export default function Session() {
     <div className="grid grid-cols-[1fr_auto] items-center gap-x-7 gap-y-2 sm:flex sm:flex-wrap">
       <div className="focus-dim sm:w-44">
         {judged ? <p className="font-bold">{t('home.session.title')}</p> : <Button variant="quiet" onClick={close}>{t('comic.day.back')}</Button>}
-        <p className="text-sm text-ink-soft max-sm:hidden">{new Date(today).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <p className="text-sm text-balance text-ink-soft max-sm:hidden">{new Date(today).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       </div>
       <div className={`focus-dim sm:order-last ${rounds.length ? '' : 'invisible'}`}>
         <p data-testid="session-score" className="flex items-baseline gap-2.5">
@@ -278,7 +291,7 @@ export default function Session() {
       .sort((x, y) => x.found / x.of - y.found / y.of).slice(0, 5);
     return (
       <section aria-labelledby="session-h" className="space-y-8">
-        <DaySheet panels={panels} origins={origins}>
+        <DaySheet panels={panels} origins={origins} ink={open}>
           <h1 id="session-h" data-testid="session-total">{t('home.session.total', { points: points(scoreOf(rounds)), total: rounds.length })}</h1>
           <div>
             <p role="status" className="text-title">{t('home.session.done')} {t('home.session.summary', { found, total: first.length, time: clock(done.reduce((a, d) => a + d.ms, 0)) })}</p>
@@ -290,6 +303,7 @@ export default function Session() {
               <p className="mt-1 text-title font-bold">{t(`home.session.rule.${rule}`)}</p>
             </div>
           )}
+          {lastGame && <ButtonLink variant="primary" href={`/games/${encodeURIComponent(lastGame)}`}>{t('home.session.lastGame')}</ButtonLink>}
         </DaySheet>
         <Crosstable rows={withDay(week, { day, rounds })} today={day} />
         <div className="grid gap-x-14 gap-y-8 lg:grid-cols-2">
@@ -317,10 +331,7 @@ export default function Session() {
           )}
           <div className="space-y-4">
             {moreDue('')}
-            <div className="flex flex-wrap gap-3">
-              {lastGame && <ButtonLink variant="primary" href={`/games/${encodeURIComponent(lastGame)}`}>{t('home.session.lastGame')}</ButtonLink>}
-              <ButtonLink href="/overview">{t('nav.overview')}</ButtonLink>
-            </div>
+            <ButtonLink href="/overview">{t('nav.overview')}</ButtonLink>
           </div>
         </div>
         <FirstWeek />
@@ -329,14 +340,14 @@ export default function Session() {
   }
 
   if (!open) {
-    const n = panels.findIndex((p) => p.state === 'now') + 1, rushed = panels.filter((p) => p.state !== 'found' && p.state !== 'missed' && (origins[p.key]?.ms ?? RUSHED_MS) < RUSHED_MS).length;
-    const timed = panels.map((p, i) => ({ n: i + 1, game: origins[p.key]?.ms, now: rounds[i]?.ms })).filter((x) => x.game !== undefined || x.now !== undefined);
+    const n = panels.findIndex((p) => p.state === 'now') + 1, rushed = panels.filter((p) => p.state !== 'found' && p.state !== 'missed' && (origins?.[p.key]?.ms ?? RUSHED_MS) < RUSHED_MS).length;
+    const timed = panels.map((p, i) => ({ n: i + 1, game: origins?.[p.key]?.ms, now: rounds[i]?.ms })).filter((x) => x.game !== undefined || x.now !== undefined);
     return (
       <section aria-labelledby="session-h" className="space-y-8">
-        <DaySheet panels={panels} origins={origins} onOpen={() => setOpen(true)}>
+        <DaySheet panels={panels} origins={origins} onOpen={start}>
           <h1 id="session-h">{drawnCount ? t('comic.day.title', { done: drawnCount, total: panels.length }) : done.length ? t('comic.day.none') : t('comic.day.start', { count: panels.length })}</h1>
           <p>{t('comic.day.lead')}</p>
-          <Button variant="primary" onClick={() => setOpen(true)}>{t(head.retry ? 'comic.day.again' : 'comic.day.draw', { n })}</Button>
+          <Button variant="primary" onClick={start}>{t(head.retry ? 'comic.day.again' : 'comic.day.draw', { n })}</Button>
           {rushed > 0 && <p>{t('comic.day.fast', { n: rushed })}</p>}
           {!done.length && lastRule && <p data-testid="session-last-rule">{t('home.session.rule.last', { rule: t(`home.session.rule.${lastRule}`) })}</p>}
           {timed.length > 0 && (
@@ -376,7 +387,8 @@ export default function Session() {
           <p data-testid="session-pen" className="flex flex-wrap items-center gap-x-7 gap-y-3 py-1 ps-3 text-title font-semibold">
             <Circled><San>{a.move}</San></Circled>
             {paceOf(result.gameMs) === 'rushed' && <Twice>{clock(result.gameMs!)}</Twice>}
-            {best && <Corrected><span className="sr-only">{t('home.session.best')} </span><San>{best}</San></Corrected>}
+            {/* not while a retry is offered: it is the answer */}
+            {best && shown === headKey && <Corrected><span className="sr-only">{t('home.session.best')} </span><San>{best}</San></Corrected>}
           </p>
         )}
         <h1 id="session-h" data-testid="session-result" className="text-[1.5rem] text-balance lg:text-[1.75rem]">
@@ -422,8 +434,8 @@ export default function Session() {
     <section aria-labelledby="session-h" className="[--board-above:15.5rem] lg:[@media(max-height:46rem)]:[--board-above:13.25rem]">
       {row(count, total, current)}
       {/* phones, before the answer: the move box straight under the board, the sentence and the clock after it */}
-      <div className={`mt-6 ${judged ? '' : 'max-lg:[&_[data-puzzle-id]>:has(>[data-session-lead])]:order-4'}`} onPointerDownCapture={() => { if (!judged) setFocus(true); }} onKeyDownCapture={() => { if (!judged) setFocus(true); }}>
-        <QueueItem key={headKey} item={head.item} onDone={onDone} onJudged={onJudged} onNext={next} onHandOff={() => {}}
+      <div className={`mt-6 ${judged ? '' : 'stack:[&_[data-puzzle-id]>:has(>[data-session-lead])]:order-4'}`} onPointerDownCapture={() => { if (!judged) setFocus(true); }} onKeyDownCapture={() => { if (!judged) setFocus(true); }}>
+        <QueueItem key={headKey} item={head.item} onDone={onDone} onJudged={onJudged} onNext={next} onHandOff={() => {}} onShown={() => setShown(headKey)}
           retryText={t(head.retry ? 'home.session.retry.last' : 'home.session.retry.first')}
           lead={(
             <div data-session-lead className="space-y-4 pb-1">
@@ -448,7 +460,6 @@ export default function Session() {
             </p>
           )} />
       </div>
-      {saveError && <p role="alert" className="mt-2 font-bold text-danger">{saveError}</p>}
       <FirstWeek />
     </section>
   );

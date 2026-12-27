@@ -38,6 +38,27 @@ test("judge the position: answer, see the engine's verdict and the calibration s
   await expect(page.getByText("You rate your position lower than the engine by 100 points on balance.")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
+  // Enter, and Enter again, move on without answering the next position
+  await page.evaluate(() => new Promise<void>((res) => {
+    const open = indexedDB.open("blindspot");
+    open.onsuccess = () => {
+      const tx = open.result.transaction("moves", "readwrite");
+      for (const ply of [14, 16]) tx.objectStore("moves").put({ gameId: "j1", ply, fen: "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 4 5",
+        san: "d3", uci: "d2d3", winBefore: 50, bestUci: "f1e1" });
+      tx.oncomplete = () => res();
+    };
+  }));
+  await page.reload();
+  await expect(page.getByText("How do you stand here?")).toBeVisible();
+  await page.keyboard.press("4");
+  await expect(page.getByTestId("judge-reveal")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("judge-reveal")).toHaveCount(0);
+  await expect(page.getByTestId("judge-score")).toContainText("2Answers");
+  await page.keyboard.press("4");
+  await expect(page.getByTestId("judge-score")).toContainText("3Answers");
+
   await page.keyboard.press("n");
   await expect(page.getByText("No more positions for now.", { exact: false })).toBeVisible();
 });

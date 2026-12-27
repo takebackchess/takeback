@@ -12,6 +12,17 @@ export type Card = {
   patternsTitle: string; patterns: [string, string][]; none: string;
 };
 
+/** Breaks a text at its spaces into lines no wider than `w`; one word wider than that keeps a line of its own. */
+export function fold(s: string, w: number, width: (line: string) => number): string[] {
+  const out: string[] = [];
+  for (const word of s.split(' ')) {
+    const line = out.length ? `${out[out.length - 1]} ${word}` : word;
+    if (out.length && width(line) <= w) out[out.length - 1] = line;
+    else out.push(word);
+  }
+  return out;
+}
+
 export async function reportPng(card: Card): Promise<Blob> {
   await document.fonts.ready;
   const family = getComputedStyle(document.body).fontFamily;
@@ -36,13 +47,7 @@ export async function reportPng(card: Card): Promise<Blob> {
   // prose wraps at word breaks inside its column, at most `lines` lines
   const wrap = (s: string, x: number, y: number, w: number, font: string, color: string, lead: number, lines: number) => {
     g.font = font;
-    const out: string[] = [];
-    for (const word of s.split(' ')) {
-      const line = out.length ? `${out[out.length - 1]} ${word}` : word;
-      if (out.length && g.measureText(line).width <= w) out[out.length - 1] = line;
-      else out.push(word);
-    }
-    out.slice(0, lines).forEach((l, i) => text(l, x, y + i * lead, font, color, false, w));
+    fold(s, w, (x) => g.measureText(x).width).slice(0, lines).forEach((l, i) => text(l, x, y + i * lead, font, color, false, w));
   };
   // a ruled list: an ink rule above and below, soft rules between, the figures at the row's end in columns as wide
   // as their heads; without heads, one figure column
@@ -61,10 +66,16 @@ export async function reportPng(card: Card): Promise<Blob> {
       if (head || i) fill(x, top, w, 1, RULE_SOFT);
       g.font = figure;
       const room = (head ? ends[0] - widths[0] : ends[0] - g.measureText(figures[0] ?? '').width - 16) - x;
-      // a long label (Spanish, German) steps down a size or two before the canvas squeezes it
-      g.font = `500 20px ${family}`;
-      const size = Math.max(16, Math.min(20, Math.floor((20 * room) / g.measureText(label).width)));
-      text(label, x, top + row / 2 + 7, `500 ${size}px ${family}`, INK, false, room);
+      // a long label (Russian, Spanish, German) takes two lines, smaller ones; the canvas squeezes only what still doesn't fit
+      const width = (s: string) => g.measureText(s).width;
+      let lines = [label], font = '';
+      for (const size of [20, 17, 16, 15, 14, 13]) {
+        g.font = font = `500 ${size}px ${family}`;
+        lines = fold(label, room, width);
+        if (lines.length <= (size === 20 ? 1 : 2) && lines.every((l) => width(l) <= room)) break;
+      }
+      if (lines.length > 2) lines = [lines[0], lines.slice(1).join(' ')];
+      lines.forEach((l, j) => text(l, x, top + row / 2 + 7 + (j - (lines.length - 1) / 2) * 20, font, INK, false, room));
       figures.forEach((f, j) => text(f, ends[j], top + row / 2 + 9, figure, j ? INK_SOFT : INK, true));
       top += row;
     });

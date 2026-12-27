@@ -1,5 +1,8 @@
+import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { mistakeLine } from './mistakeLine';
+import { db } from '@/lib/db';
+import type { MistakeRow } from '@/lib/types';
+import { mistakeLine, mistakeStart } from './mistakeLine';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const SCANDI = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2';
@@ -31,5 +34,17 @@ describe('mistakeLine', () => {
   it('a line that disagrees with bestUci falls back to one move; an illegal move ends it', () => {
     expect(mistakeLine(SCANDI, 'b1c3', ['exd5', 'Qxd5', 'Nc3'])).toEqual(['b1c3']);
     expect(mistakeLine(SCANDI, 'e4d5', ['exd5', 'Qxd5', 'Ke3'])).toEqual(['e4d5']);
+  });
+});
+
+describe('mistakeStart', () => {
+  const m = { id: 'g:3', gameId: 'g', ply: 3, fen: SCANDI, playedUci: 'b1c3', bestUci: 'e4d5' } as MistakeRow;
+  it('nothing stored: the best move from the position', async () => {
+    expect(await mistakeStart(m)).toEqual({ fen: SCANDI, solution: ['e4d5'] });
+  });
+  it("starts with the opponent's move that led there", async () => {
+    const before = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+    await db.moves.bulkPut([{ gameId: 'g', ply: 2, fen: before, san: 'd5', uci: 'd7d5' }, { gameId: 'g', ply: 3, fen: SCANDI, san: 'Nc3', uci: 'b1c3', bestLine: ['exd5', 'Qxd5', 'Nc3'] }]);
+    expect(await mistakeStart(m)).toEqual({ before, opening: 'd7d5', fen: SCANDI, solution: ['e4d5', 'd8d5', 'b1c3'] });
   });
 });

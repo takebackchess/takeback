@@ -19,6 +19,7 @@ import type { T as TFn } from '@/lib/i18n/t';
 import CoachTip from '@/components/coach/CoachTip';
 import DrillHeader from '@/components/puzzle/DrillHeader';
 import ResultBlock from '@/components/puzzle/ResultBlock';
+import { errorLine } from '@/lib/saving';
 
 // chessground loads only when a board is shown; the placeholder keeps the board's square.
 const square = () => <div className="aspect-square w-full max-w-[var(--board-max,480px)]" />;
@@ -31,9 +32,9 @@ const ROLE: Record<string, Role> = { k: 'king', q: 'queen', r: 'rook', b: 'bisho
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 // Wide screens: the board on the left across both rows, the rest on the right. DOM order is unchanged.
 // --board-max keeps the board on the first screen under the low header of a run (globals.css .head-compact).
-const SPLIT = 'grid gap-4 [--board-max:max(17rem,min(480px,100svh_-_var(--board-above,11rem)))] lg:grid-cols-[minmax(0,var(--board-max))_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10';
-const LEFT = 'lg:col-start-1 lg:row-span-2 lg:row-start-1';
-const RIGHT = 'min-w-0 space-y-4 lg:col-start-2';
+const SPLIT = 'board-side grid gap-4 [--board-max:max(17rem,min(480px,100svh_-_var(--board-above,11rem)))] lg:grid-cols-[minmax(0,var(--board-max))_minmax(0,1fr)] side:grid-rows-[auto_1fr] lg:gap-x-10';
+const LEFT = 'side:col-start-1 side:row-span-2 side:row-start-1';
+const RIGHT = 'min-w-0 space-y-4 side:col-start-2';
 const timeText = (s: number, t: TFn) => (s ? t('memory.secondsCount', { count: s }) : t('memory.unlimitedTime'));
 // Setup on wide screens: the settings on the left, real-versus-random beside them.
 const SETUP = 'grid gap-12 lg:grid-cols-[minmax(0,1fr)_22rem]';
@@ -85,7 +86,7 @@ function MemoryPage() {
         const pieces = Number.isInteger(asked) && asked >= 2 && asked <= 32 ? asked : s.pieces;
         setSetting({ ...s, pieces }); setPiecesText(String(pieces)); setAdaptive(a);
       })
-      .catch((e) => setError(t('memory.settingsFailed', { error: (e as Error).message })));
+      .catch((e) => setError(t('memory.settingsFailed', { error: errorLine(e) })));
   }, [t]);
 
   useEffect(() => {
@@ -130,7 +131,7 @@ function MemoryPage() {
     setError('');
     setPiecesText(String(s.pieces));
     try {
-      await saveSettings(s);
+      await saveSettings(s).catch(() => {}); // not kept: the run starts all the same (324)
       const pos = s.source === 'random' ? { fen: randomPosition(s.pieces), count: s.pieces }
         : s.source === 'real' ? await realPosition(s.pieces) : await ownPosition(s.pieces);
       if (!pos) {
@@ -144,7 +145,7 @@ function MemoryPage() {
       send({ type: 'start', fen: pos.fen, count: pos.count, seconds: s.seconds });
     } catch (e) {
       send({ type: 'again' });
-      setProblem({ kind: 'load', text: e instanceof MemoryLoadError ? t('memory.positionsFailed') : t('memory.positionsFailedDetail', { error: (e as Error).message }) });
+      setProblem({ kind: 'load', text: e instanceof MemoryLoadError ? t('memory.positionsFailed') : t('memory.positionsFailedDetail', { error: errorLine(e) }) });
     } finally {
       setBusy(false);
     }
@@ -166,12 +167,12 @@ function MemoryPage() {
         after = nextSetting(played, next.diff.accuracy);
         setSetting(after);
         setPiecesText(String(after.pieces));
-        await saveSettings(after);
+        await saveSettings(after).catch(() => {}); // the run itself is stored
       }
       setOutcome({ first, newBest, next: after });
       setStatsTick((t) => t + 1);
     } catch (e) {
-      setError(t('memory.saveFailed', { error: (e as Error).message }));
+      setError(t('memory.saveFailed', { error: errorLine(e) }));
     } finally {
       setBusy(false);
     }
@@ -241,7 +242,7 @@ function MemoryPage() {
             </fieldset>
           </Row>
           <Row check label={t('memory.adaptive')} htmlFor="memory-adaptive">
-            <input id="memory-adaptive" type="checkbox" className={CHECK} checked={adaptive} onChange={(e) => { setAdaptive(e.target.checked); saveAdaptive(e.target.checked).catch((err) => setError(t('memory.adaptiveFailed', { error: (err as Error).message }))); }} />
+            <input id="memory-adaptive" type="checkbox" className={CHECK} checked={adaptive} onChange={(e) => { setAdaptive(e.target.checked); saveAdaptive(e.target.checked).catch((err) => setError(t('memory.adaptiveFailed', { error: errorLine(err) }))); }} />
           </Row>
         </div>
         <div className="mt-5 space-y-4">
@@ -266,12 +267,12 @@ function MemoryPage() {
   } else if (run.phase === 'study') {
     body = (
       <section ref={studyRef} tabIndex={-1} aria-label={t('memory.study')} className={`${SPLIT} outline-none`}>
-        {closest && <div className={`${RIGHT} lg:row-start-1`}>{closest}</div>}
+        {closest && <div className={`${RIGHT} side:row-start-1`}>{closest}</div>}
         <div data-testid="study-board" data-fen={run.fen} className={LEFT}>
           <Board fen={run.fen} interactive={false} announce={false} />
         </div>
         <p className="sr-only">{describePieces(run.fen, t)}</p>
-        <div className={`${RIGHT} ${closest ? 'lg:row-start-2' : 'lg:row-start-1'}`}>
+        <div className={`${RIGHT} ${closest ? 'side:row-start-2' : 'side:row-start-1'}`}>
           {run.left !== undefined && <p className="text-headline font-semibold tabular-nums">{t('memory.left', { count: run.left })}</p>}
           <div className="flex flex-wrap gap-3">
             <Button variant="primary" onClick={() => send({ type: 'ready' })}>{t('memory.ready')}</Button>
@@ -283,8 +284,8 @@ function MemoryPage() {
   } else if (run.phase === 'rebuild') {
     body = (
       <section ref={rebuildRef} aria-labelledby="rebuild-h" className={SPLIT}>
-        <h2 id="rebuild-h" className={`${RIGHT} text-title lg:row-start-1`}>{t('memory.rebuild')}</h2>
-        <EditorBoard key="rebuild" value={answer} onChange={setAnswer} pendingRef={pendingRef} interactive boardClass={LEFT} toolsClass={`${RIGHT} max-w-[26rem] lg:row-start-2`}>
+        <h2 id="rebuild-h" className={`${RIGHT} text-title side:row-start-1`}>{t('memory.rebuild')}</h2>
+        <EditorBoard key="rebuild" value={answer} onChange={setAnswer} pendingRef={pendingRef} interactive boardClass={LEFT} toolsClass={`${RIGHT} max-w-[26rem] side:row-start-2`}>
           <div className="flex flex-wrap gap-3">
             <Button variant="primary" onClick={submit}>{t('memory.submit')}</Button>
             <Button onClick={() => send({ type: 'abandon' })}>{t('memory.stop')}</Button>
@@ -296,7 +297,7 @@ function MemoryPage() {
     const n = outcome?.next;
     body = (
       <section aria-label={t('memory.result')} className={SPLIT}>
-        <div className={`${RIGHT} lg:row-start-1`}>
+        <div className={`${RIGHT} side:row-start-1`}>
           {closest}
           <ResultBlock verdict={t('memory.accuracy', { accuracy: run.diff.accuracy })} verdictTestid="memory-accuracy" actions={<>
             <Button variant="primary" disabled={busy || (!outcome && !error)} onClick={start}>{t('memory.tryAgain')}</Button>

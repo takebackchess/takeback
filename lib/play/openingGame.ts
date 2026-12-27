@@ -6,13 +6,13 @@ import { apply, newGame, resign, turn, type GameState, type Side } from './game'
 
 /** `moves`: every move from the first of the game, the opening's own included; `start`: how many of them were on the board
  *  when play began. */
-export type OpeningGame = { guide?: GuideId; /** an opening from the player's games that has no guide */ own?: string; start: number; moves: string[]; you: Side; spec: OpponentSpec; resigned?: true; /** its row in Games, once sent to review */ saved?: string };
+export type OpeningGame = { guide?: GuideId; /** an opening from the player's games that has no guide */ own?: string; start: number; moves: string[]; you: Side; spec: OpponentSpec; resigned?: true; /** when it finished (ms) */ ended?: number; /** its row in Games */ saved?: string };
 
 export const PLAY_KEY = 'blindspot:opening-game';
 
 /** The board's state; throws on an illegal move. */
 export function stateOf(g: OpeningGame): GameState {
-  const s = g.moves.reduce(apply, newGame());
+  const s = apply(newGame(), ...g.moves);
   return g.resigned ? resign(s, g.you) : s;
 }
 
@@ -25,11 +25,35 @@ export function onLine(g: OpeningGame): { next?: string; left?: number } {
   return i >= 0 ? { left: i } : { next: line[g.moves.length] };
 }
 
+// Openings a guide's first moves can still turn into, by the moves that make them, with their ECO codes.
+const TURNS: Record<string, [name: string, eco: string]> = {
+  'd4 d5 c4 c6': ['Slav Defense', 'D10'],
+  'd4 d5 c4 dxc4': ["Queen's Gambit Accepted", 'D20'],
+  'd4 Nf6 c4 g6 Nc3 d5': ['Grünfeld Defense', 'D80'],
+};
+
+/** The tags that name the game's opening in Games: what was played, else the guide's; none without a guide. */
+export function openingTags(g: OpeningGame): { Opening: string; ECO: string } | undefined {
+  const own = guide(g.guide);
+  if (!own) return undefined;
+  const played = `${g.moves.join(' ')} `;
+  const turned = Object.entries(TURNS).find(([line]) => played.startsWith(`${line} `))?.[1];
+  return { Opening: turned?.[0] ?? own.families[0], ECO: turned?.[1] ?? own.eco };
+}
+
 /** Without your last move and the reply to it; the same game when you have not moved yet. */
 export function takeBack(g: OpeningGame): OpeningGame {
   let n = g.moves.length - 1;
   while (n >= g.start && (n % 2 ? 'b' : 'w') !== g.you) n--;
   return n < g.start ? g : { ...g, moves: g.moves.slice(0, n) };
+}
+
+/** Which game to show when another tab's (`theirs`) arrives: theirs, it is the newer one. But the bots of two tabs may
+ *  answer at the same moment, and each tab would take the other's reply: then both keep the same one of the two. */
+export function agree(mine: OpeningGame | null, theirs: OpeningGame): OpeningGame {
+  const n = theirs.moves.length - 1;
+  const crossed = mine && !theirs.resigned && mine.moves.length === n + 1 && mine.moves.slice(0, n).join() === theirs.moves.slice(0, n).join();
+  return crossed && mine.moves[n] < theirs.moves[n] ? mine : theirs;
 }
 
 /** A kept game, or null for anything that is not one (storage can hold an older shape). */

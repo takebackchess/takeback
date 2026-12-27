@@ -18,6 +18,7 @@ export type Scene = {
   dy?: number; // the camera, in squares off the middle
   burst?: true;
   beams?: string[]; // squares whose pieces aim at the middle
+  aims?: [string, string][]; // any other piece's aim: from, at
 };
 
 const FILES = 'abcdefgh';
@@ -61,17 +62,17 @@ export function sceneSvg(o: Scene, id: string, colour: (t: Tone) => readonly [st
   let g = `<rect x="-.12" y="-.12" width="8.24" height="8.24" fill="${INK}"/><rect width="8" height="8" fill="${lt}"/><path fill="${dk}" d="`;
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if ((x + y) % 2) g += `M${x} ${y}h1v1h-1z`;
   g += `"/><rect x="-6" y="-6" width="20" height="20" fill="url(#d${id})" mask="url(#m${id})"/>`;
-  for (const s of o.beams ?? []) {
-    const [bx, by] = cell(o.me, s), L = Math.hypot(cx - bx, cy - by) || 1, nx = -(cy - by) / L, ny = (cx - bx) / L;
-g += `<path d="M${n(bx + 0.5)} ${n(by + 0.5)}L${n(mx + nx * 0.46)} ${n(my + ny * 0.46)}L${n(mx - nx * 0.46)} ${n(my - ny * 0.46)}Z" fill="#ff4b3a" fill-opacity=".5"/>`;
+  for (const [s, at] of [...(o.beams ?? []).map((b) => [b, o.on]), ...(o.aims ?? [])]) {
+    const [bx, by] = cell(o.me, s), [tx, ty] = cell(o.me, at), L = Math.hypot(tx - bx, ty - by) || 1, nx = (-(ty - by) / L) * 0.46, ny = ((tx - bx) / L) * 0.46;
+    g += `<path d="M${n(bx + 0.5)} ${n(by + 0.5)}L${n(tx + 0.5 + nx)} ${n(ty + 0.5 + ny)}L${n(tx + 0.5 - nx)} ${n(ty + 0.5 - ny)}Z" fill="#ff4b3a" fill-opacity=".5"/>`;
   }
   if (o.burst) {
     const p = Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * Math.PI * 2, r = i % 2 ? 0.72 : 1.12 + ((i * 7) % 5) * 0.09; return `${n(mx + Math.cos(a) * r)},${n(my + Math.sin(a) * r)}`; });
     g += `<polygon points="${p.join(' ')}" fill="${SUN}" stroke="${INK}" stroke-width=".07" stroke-linejoin="round"/>`;
   }
   if (o.ghost && m[o.on]) {
-    const [gx, gy] = cell(o.me, o.ghost), L = Math.hypot(cx - gx, cy - gy) || 1, nx = -(cy - gy) / L, ny = (cx - gx) / L;
-    for (const k of [-0.26, 0, 0.26]) g += `<path d="M${n(gx + 0.5 + nx * k)} ${n(gy + 0.5 + ny * k)}L${n(gx + 0.5 + (cx - gx) * 0.72 + nx * k)} ${n(gy + 0.5 + (cy - gy) * 0.72 + ny * k)}" stroke="${INK}" stroke-width=".055" stroke-linecap="round"/>`;
+    const [gx, gy] = cell(o.me, o.ghost), L = Math.hypot(cx - gx, cy - gy) || 1, nx = -(cy - gy) / L, ny = (cx - gx) / L, f = Math.max(0.72, 1 - 0.55 / L); // the lines of a long move still reach the piece
+    for (const k of [-0.26, 0, 0.26]) g += `<path d="M${n(gx + 0.5 + nx * k)} ${n(gy + 0.5 + ny * k)}L${n(gx + 0.5 + (cx - gx) * f + nx * k)} ${n(gy + 0.5 + (cy - gy) * f + ny * k)}" stroke="${INK}" stroke-width=".055" stroke-linecap="round"/>`;
     g += piece(m[o.on], gx, gy, 1, ' opacity=".28"');
   }
   for (const s in m) if (s !== o.on) { const [x, y] = cell(o.me, s); if (near(x, y)) g += piece(m[s], x, y); }

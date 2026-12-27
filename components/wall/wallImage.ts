@@ -1,7 +1,7 @@
 import type { Tile } from '@/lib/wall/load';
 
 // The wall as a 1200x630 PNG, drawn on a canvas in the browser from the boards on the page: nothing leaves the device.
-const W = 1200, H = 630, M = 22, GAP = 14, FOOT = 104, MAX = 21;
+const W = 1200, H = 630, M = 28, GAP = 26, FOOT = 104, MAX = 21;
 const HALL = '#7cc8ff', PAPER = '#ffffff', INK = '#14110f', RED = '#97100a';
 const ROLE: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 
@@ -19,7 +19,7 @@ export function fit(n: number): { cols: number; side: number } {
 /** The player's own piece pictures and board colours, read off a board on the page. */
 async function look(board: Element) {
   const probe = document.createElement('div');
-  probe.style.cssText = 'position:absolute;visibility:hidden';
+  probe.style.cssText = 'position:absolute;visibility:hidden;transition:none!important'; // reduced motion's 1 ms one would still show the old colour
   board.append(probe);
   try {
     const colour = (v: string) => { probe.style.background = `var(${v})`; return getComputedStyle(probe).backgroundColor; };
@@ -40,7 +40,7 @@ async function look(board: Element) {
   }
 }
 
-export async function wallPng(list: Tile[], board: Element, words: { title: string; site: string }): Promise<Blob> {
+export async function wallPng(list: Tile[], board: Element, words: { title: string; site: string; found: string; missed: string }): Promise<Blob> {
   await document.fonts.ready;
   const { squares, art } = await look(board);
   const num = getComputedStyle(document.documentElement).getPropertyValue('--num-stack').trim() || 'sans-serif';
@@ -64,12 +64,13 @@ export async function wallPng(list: Tile[], board: Element, words: { title: stri
       }
     });
     if (found === undefined) return;
-    const c = side * 0.3;
-    fill(x0 + side - c, y0 + side - c, c, c, PAPER);
+    // a tab in the gap over the board: it covers no piece
+    const word = found ? words.found : words.missed;
+    ctx.font = `700 18px ${num}`;
+    fill(x0, y0 - 23, Math.min(side, ctx.measureText(word).width + 16), 23, PAPER);
     ctx.fillStyle = found ? INK : RED;
-    ctx.font = `700 ${c * 0.66}px ${num}`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(found ? '1' : '0', x0 + side - c / 2, y0 + side - c / 2);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(word, x0 + 8, y0 - 11, side - 16);
   });
   ctx.fillStyle = INK; ctx.textBaseline = 'middle';
   ctx.textAlign = 'left'; ctx.font = `800 58px ${num}`; ctx.fillText(words.title, M, H - FOOT / 2 + 4, 820);

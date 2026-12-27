@@ -4,6 +4,9 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { db } from '@/lib/db';
 import { queue, type QueueState } from '@/lib/analysis/queue';
 import type { GameRow, OpportunityRow } from '@/lib/types';
+import type { Tag } from '@/lib/analysis/tags';
+import { ownMove } from '@/lib/comic/own';
+import type { Panel } from '@/lib/comic/story';
 import { countedOpportunities, countsInStats } from '@/lib/stats';
 import { getStatSpeeds, SPEEDS, type Speed } from '@/lib/settings';
 import { heldBack } from '@/lib/review/self';
@@ -58,13 +61,21 @@ export const loadOpps = (base: Base): Promise<OpportunityRow[]> => countedOpport
  *  ranking read these, as the plan does, so a filter is never a fresh look at the test. */
 export const verdictOpps = (): Promise<OpportunityRow[]> => countedOpportunities();
 
+/** Your newest mistake among `opps`, of the pattern the page's title names if it names one, drawn for the title card.
+ *  A game waiting for your own review gives none away. */
+export async function newestMistake(base: Base, opps: OpportunityRow[], tag?: Tag): Promise<Panel | undefined> {
+  const last = opps.filter((o) => (tag ? o.missed.includes(tag) : o.bad) && !base.held.has(o.gameId)).sort((a, b) => b.date - a.date || b.ply - a.ply).slice(0, 20);
+  const m = (await db.mistakes.bulkGet(last.map((o) => `${o.gameId}:${o.ply}`))).find((x) => x); // a slip too small to be a mistake has no row
+  return ownMove(m && { fen: m.fen, uci: m.playedUci });
+}
+
 /**
  * One profile page: loads its own data (reloading as the analysis queue finishes games), then the page title, the
  * section strip and the page, or the empty state while no game is analysed. `load` must be a stable function;
- * `start`: what the empty page says first, in place of the joke; `title`, the page's fact once its data is in (the section's name until then).
+ * `start`: what the empty page says first, in place of the joke; `title`, the page's fact once its data is in (the section's name until then); `art`, your move in the title card.
  */
-export default function ProfileFrame<D extends { base: Base }>({ section, load, title, start, children }: {
-  section: Section; load: () => Promise<D>; title?: (data: D) => string; start?: ReactNode; children: (data: D) => ReactNode;
+export default function ProfileFrame<D extends { base: Base }>({ section, load, title, art, start, children }: {
+  section: Section; load: () => Promise<D>; title?: (data: D) => string; art?: (data: D) => Panel | undefined; start?: ReactNode; children: (data: D) => ReactNode;
 }) {
   const [data, setData] = useState<D | null>(null);
   const [error, setError] = useState('');
@@ -107,7 +118,7 @@ export default function ProfileFrame<D extends { base: Base }>({ section, load, 
   const empty = base && !base.analysed.length && t(base.pending > 0 ? 'profile.analysing' : 'profile.empty');
   const fact = empty || (data && base?.analysed.length && title ? title(data) : named);
   const header = <>
-    <ProfileHeader fact={fact} lead={speeds} />
+    <ProfileHeader fact={fact} lead={speeds} art={art && !data ? null : (data && art?.(data)) ?? 'profile'} />
     <ProfileNav current={section} picked={picked} filter={!empty} />
     {/* W8: a filter narrows the rates and charts; the verdicts and the leaks stay on every counted speed */}
     {picked !== 'all' && <p data-testid="speed-note" className="-mt-10 mb-12 text-sm text-ink-soft">{t('profile.speedFilter.note')}</p>}
@@ -133,8 +144,8 @@ export default function ProfileFrame<D extends { base: Base }>({ section, load, 
 }
 
 /** The profile's header, also on the report: the title as a fact, one small lead line, the page's own actions. */
-export function ProfileHeader({ fact, lead, actions }: { fact: string; lead?: ReactNode; actions?: ReactNode }) {
-  return <PageHeader art="profile" title={<span className={`block ${sheetTitle(fact.length > 32)}`}>{fact}</span>}
+export function ProfileHeader({ fact, lead, actions, art }: { fact: string; lead?: ReactNode; actions?: ReactNode; art?: Panel | 'profile' | null }) {
+  return <PageHeader art={art} title={<span className={`block max-sm:[overflow-wrap:anywhere] max-sm:hyphens-auto ${sheetTitle(fact.length > 32)}`}>{fact}</span>}
     lead={lead && <span className="text-xs">{lead}</span>} actions={actions} />;
 }
 
@@ -185,9 +196,9 @@ export function ProfileStrip({ current, children }: { current: Section | 'week';
       <nav aria-label={t('profile.nav.label')} className="min-w-0 max-w-full max-sm:basis-full">
         {/* one line: too wide for a phone, it scrolls sideways rather than drop one section alone onto a second line;
             the speed filter then takes the next line */}
-        <ul ref={list} className="flex gap-x-4 overflow-x-auto whitespace-nowrap sm:gap-x-6">
+        <ul ref={list} className="flex scroll-pe-6 gap-x-4 overflow-x-auto whitespace-nowrap sm:gap-x-6">
           {links.map(([s, href]) => (
-            <li key={s}>
+            <li key={s} className={s === 'week' ? 'relative z-[1] bg-[var(--ground)]' : undefined}>
               <Link href={href} aria-current={s === current ? 'page' : undefined}
                 className={`inline-flex min-h-11 items-center text-base hover:text-ink sm:text-[1.125rem] ${
                   s === current ? 'font-medium text-ink underline decoration-ink decoration-2 underline-offset-8' : 'text-ink-soft no-underline'}`}>
@@ -195,6 +206,8 @@ export function ProfileStrip({ current, children }: { current: Section | 'week';
               </Link>
             </li>
           ))}
+          {/* a phone: there is more to the side. It holds the strip's edge until the last tab comes, then lies under it */}
+          <li aria-hidden="true" className="pointer-events-none sticky end-0 -ms-10 flex w-6 shrink-0 items-center justify-end bg-[var(--ground)] text-title font-bold min-[33rem]:hidden">›</li>
         </ul>
       </nav>
       {children}

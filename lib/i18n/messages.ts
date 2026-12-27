@@ -19,6 +19,7 @@ import enPrep from '@/messages/en/prep.json';
 import enGuide from '@/messages/en/guide.json';
 import enOpenings from '@/messages/en/openings.json';
 import enComic from '@/messages/en/comic.json';
+import enOtto from '@/messages/en/otto.json';
 import ruCommon from '@/messages/ru/common.json';
 import ruHome from '@/messages/ru/home.json';
 import ruPlan from '@/messages/ru/plan.json';
@@ -39,6 +40,7 @@ import ruPrep from '@/messages/ru/prep.json';
 import ruGuide from '@/messages/ru/guide.json';
 import ruOpenings from '@/messages/ru/openings.json';
 import ruComic from '@/messages/ru/comic.json';
+import ruOtto from '@/messages/ru/otto.json';
 import deCommon from '@/messages/de/common.json';
 import deHome from '@/messages/de/home.json';
 import dePlan from '@/messages/de/plan.json';
@@ -59,6 +61,7 @@ import dePrep from '@/messages/de/prep.json';
 import deGuide from '@/messages/de/guide.json';
 import deOpenings from '@/messages/de/openings.json';
 import deComic from '@/messages/de/comic.json';
+import deOtto from '@/messages/de/otto.json';
 import esCommon from '@/messages/es/common.json';
 import esHome from '@/messages/es/home.json';
 import esPlan from '@/messages/es/plan.json';
@@ -79,17 +82,18 @@ import esPrep from '@/messages/es/prep.json';
 import esGuide from '@/messages/es/guide.json';
 import esOpenings from '@/messages/es/openings.json';
 import esComic from '@/messages/es/comic.json';
+import esOtto from '@/messages/es/otto.json';
 import type { Locale } from './config';
 
 // Area files share one key space: prefix keys with the area ("nav.", "home.") so they never collide.
-const en = { ...enCommon, ...enHome, ...enPlan, ...enProfile, ...enGames, ...enPuzzles, ...enMemory, ...enPlay, ...enBlindfold, ...enMasters, ...enSettings, ...enAbout, ...enCoach, ...enJokes, ...enLearn, ...enReport, ...enPrep, ...enGuide, ...enOpenings, ...enComic };
+const en = { ...enCommon, ...enHome, ...enPlan, ...enProfile, ...enGames, ...enPuzzles, ...enMemory, ...enPlay, ...enBlindfold, ...enMasters, ...enSettings, ...enAbout, ...enCoach, ...enJokes, ...enLearn, ...enReport, ...enPrep, ...enGuide, ...enOpenings, ...enComic, ...enOtto };
 
 export type Messages = typeof en;
 export type Catalog = Partial<Record<string, string>>;
 
 export const MESSAGES: Record<Locale, Catalog> & { en: Messages } = {
   en,
-  ru: { ...ruCommon, ...ruHome, ...ruPlan, ...ruProfile, ...ruGames, ...ruPuzzles, ...ruMemory, ...ruPlay, ...ruBlindfold, ...ruMasters, ...ruSettings, ...ruAbout, ...ruCoach, ...ruJokes, ...ruLearn, ...ruReport, ...ruPrep, ...ruGuide, ...ruOpenings, ...ruComic },
-  de: { ...deCommon, ...deHome, ...dePlan, ...deProfile, ...deGames, ...dePuzzles, ...deMemory, ...dePlay, ...deBlindfold, ...deMasters, ...deSettings, ...deAbout, ...deCoach, ...deJokes, ...deLearn, ...deReport, ...dePrep, ...deGuide, ...deOpenings, ...deComic },
-  es: { ...esCommon, ...esHome, ...esPlan, ...esProfile, ...esGames, ...esPuzzles, ...esMemory, ...esPlay, ...esBlindfold, ...esMasters, ...esSettings, ...esAbout, ...esCoach, ...esJokes, ...esLearn, ...esReport, ...esPrep, ...esGuide, ...esOpenings, ...esComic },
+  ru: { ...ruCommon, ...ruHome, ...ruPlan, ...ruProfile, ...ruGames, ...ruPuzzles, ...ruMemory, ...ruPlay, ...ruBlindfold, ...ruMasters, ...ruSettings, ...ruAbout, ...ruCoach, ...ruJokes, ...ruLearn, ...ruReport, ...ruPrep, ...ruGuide, ...ruOpenings, ...ruComic, ...ruOtto },
+  de: { ...deCommon, ...deHome, ...dePlan, ...deProfile, ...deGames, ...dePuzzles, ...deMemory, ...dePlay, ...deBlindfold, ...deMasters, ...deSettings, ...deAbout, ...deCoach, ...deJokes, ...deLearn, ...deReport, ...dePrep, ...deGuide, ...deOpenings, ...deComic, ...deOtto },
+  es: { ...esCommon, ...esHome, ...esPlan, ...esProfile, ...esGames, ...esPuzzles, ...esMemory, ...esPlay, ...esBlindfold, ...esMasters, ...esSettings, ...esAbout, ...esCoach, ...esJokes, ...esLearn, ...esReport, ...esPrep, ...esGuide, ...esOpenings, ...esComic, ...esOtto },
 };

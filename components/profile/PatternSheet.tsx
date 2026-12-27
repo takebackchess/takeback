@@ -88,8 +88,8 @@ function Spot({ name, desc, rate, counts, games, now, train, more, children, ...
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <li {...props} className="border-t border-rule-soft py-5 first:border-t-0">
-      <div className="grid gap-x-10 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_14.25rem_8.5rem]">
+    <li {...props} className="border-t border-rule-soft py-5 first:border-t-0 lg:col-span-full lg:grid lg:grid-cols-subgrid lg:[&>*]:col-span-full">
+      <div className="grid gap-x-10 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-subgrid">
         <div className="min-w-0 sm:max-lg:col-span-2">
           <h3 className="text-title font-bold">{name}</h3>
           <p className="max-w-[36rem] text-sm text-ink-soft">{desc}</p>
@@ -98,7 +98,7 @@ function Spot({ name, desc, rate, counts, games, now, train, more, children, ...
           {rate.available > 0 && <p className="lg:order-3">
             <span className="block whitespace-nowrap"><T k="profile.cross.of" vars={{ missed: rate.missed, count: rate.available }}
               components={{ b: (s) => <span className="font-num text-[2.25rem] leading-[2.25rem] font-bold">{s}</span> }} /></span>
-            <span className="block text-sm text-ink-soft">{counts}</span>
+            <span className="block text-sm text-ink-soft lg:w-0 lg:min-w-full">{counts}</span>
           </p>}
           <div className="lg:order-2 lg:pt-1">{games.length > 0 && <Rank games={games} />}</div>
         </div>
@@ -173,7 +173,8 @@ export default function PatternSheet({ rows, training, rest, plain, overall, foo
     ? plain.errors.available > 0 && t('profile.cross.share', { pct: fmt.percent(plain.errors.missed / plain.errors.available) })
     : pt.trend === 'holding' ? t('profile.ledger.plain.holding', { count: CONFIRM_GAMES - pt.since.available })
       : pt.trend === 'same' ? t('profile.ledger.v.same') : t(`profile.ledger.plain.${pt.trend}`);
-  const LIST = 'border-y-[1.5px] border-ink';
+  // one set of columns for all rows, the last as wide as its longest "122 of 283"
+  const LIST = 'border-y-[1.5px] border-ink lg:grid lg:grid-cols-[minmax(0,1fr)_14.25rem_minmax(8.5rem,auto)] lg:gap-x-10';
   return (
     <section aria-labelledby="cross-h" data-testid="leaks">
       <h2 id="cross-h" className="font-display text-section font-bold">{t('today.spots') /* one name with the overview's sheet */}</h2>

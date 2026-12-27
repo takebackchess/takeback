@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Chess } from 'chess.js';
 import { db } from '@/lib/db';
 import { lichessToGame } from '@/lib/import/map';
-import { ANALYSE_TIMEOUT_MS, RECHECK_BUDGET_MS, RECHECK_MS, analyseGame, createQueue, recheckDepth, recheckMoves, recheckPositions, retryFailed, type QueueState } from '@/lib/analysis/queue';
+import { ANALYSE_TIMEOUT_MS, ELSEWHERE_MS, RECHECK_BUDGET_MS, RECHECK_MS, analyseGame, createQueue, recheckDepth, recheckMoves, recheckPositions, retryFailed, type QueueState } from '@/lib/analysis/queue';
 import { TAGGED_STRONG } from '@/lib/analysis/tags';
 import { setLevel } from '@/lib/settings';
 import type { Analysis } from '@/lib/engine/uci';
@@ -453,6 +453,96 @@ describe('queue', () => {
     q.start();
     await untilIdle(q);
     expect(terminatedAtUpdate).toBe(true);
+  });
+
+  describe('two tabs (180)', () => {
+    // two queues on one database, as two open tabs are; the locks are the browser's own API, here Node's
+    it.runIf(globalThis.navigator?.locks)('analyse every game once between them', async () => {
+      const slow = () => {
+        const e = fakeEngine(), analyse = e.analyse.getMockImplementation()!;
+        e.analyse.mockImplementation(async (fen) => { await new Promise((r) => setTimeout(r, 2)); return analyse(fen); });
+        return e;
+      };
+      const a = slow(), b = slow(), one = createQueue(() => a), two = createQueue(() => b);
+      const PGNS = ['1. e4 e5', '1. d4 d5', '1. c4 c5', '1. b4 b5'];
+      await db.games.bulkAdd(PGNS.map((pgn, i) => pgnGame(`g${i}`, pgn, i)));
+      await db.evals.clear();
+      one.start();
+      two.start();
+      await vi.waitFor(async () => expect(await db.games.where('analysis').equals('done').count()).toBe(4), { timeout: 10_000 });
+      await Promise.all([untilIdle(one), untilIdle(two)]);
+      expect(a.newGame.mock.calls.length + b.newGame.mock.calls.length).toBe(4);
+      expect(Math.min(a.newGame.mock.calls.length, b.newGame.mock.calls.length)).toBeGreaterThan(0);
+    });
+
+    it.runIf(globalThis.navigator?.locks)('a game another tab holds is waited for, and taken over when that tab is gone', async () => {
+      let close!: () => void;
+      const held = new Promise<void>((r) => (close = r));
+      void navigator.locks.request('blindspot-analysis:m', () => held);
+      const e = fakeEngine(), q = createQueue(() => e);
+      await db.games.add(pgnGame('m', MATE_PGN, 1));
+      q.start();
+      await new Promise((r) => setTimeout(r, 100));
+      expect(e.newGame).not.toHaveBeenCalled();
+      const idle = untilIdle(q);
+      close();
+      await idle;
+      expect((await db.games.get('m'))!.analysis).toBe('done');
+    }, ELSEWHERE_MS + 10_000);
+
+    it('a browser without locks analyses as before', async () => {
+      vi.stubGlobal('navigator', {});
+      try {
+        const q = createQueue(() => fakeEngine());
+        await db.games.add(pgnGame('m', MATE_PGN, 1));
+        q.start();
+        await untilIdle(q);
+        expect((await db.games.get('m'))!.analysis).toBe('done');
+      } finally { vi.unstubAllGlobals(); }
+    });
+
+    it('a tab opened during a pause in another one is paused too (254)', async () => {
+      type Tabs = NonNullable<Parameters<typeof createQueue>[1]>;
+      const ends: Tabs[] = [0, 1].map((i) => ({ onmessage: null, postMessage: (data: unknown) => ends[1 - i].onmessage?.call({} as BroadcastChannel, { data } as MessageEvent) }));
+      const one = createQueue(() => fakeEngine(), ends[0]);
+      one.pause();
+      const two = createQueue(() => fakeEngine(), ends[1]);
+      expect([one.paused(), two.paused()]).toEqual([true, true]);
+      one.resume();
+      expect([one.paused(), two.paused(), createQueue(() => fakeEngine(), ends[1]).paused()]).toEqual([false, false, false]);
+    });
+
+    it('a queue paused before it has counted says how many games wait, also those imported meanwhile (254)', async () => {
+      await db.games.add(pgnGame('m', MATE_PGN, 1));
+      const q = createQueue(() => fakeEngine());
+      let s!: QueueState;
+      q.subscribe((x) => { s = x; });
+      q.pause();
+      q.start();
+      await vi.waitFor(() => expect(s).toMatchObject({ status: 'paused', pending: 1 }));
+      await db.games.add(pgnGame('n', MATE_PGN, 2));
+      q.start();
+      await vi.waitFor(() => expect(s).toMatchObject({ status: 'paused', pending: 2 }));
+      q.resume();
+      await vi.waitFor(() => expect(s).toMatchObject({ status: 'idle', pending: 0 }));
+    });
+
+    it('Pause and Resume in one hold and free the other', async () => {
+      type Tabs = NonNullable<Parameters<typeof createQueue>[1]>;
+      const ends: Tabs[] = [0, 1].map((i) => ({ onmessage: null, postMessage: (data: unknown) => ends[1 - i].onmessage?.call({} as BroadcastChannel, { data } as MessageEvent) }));
+      const one = createQueue(() => fakeEngine(), ends[0]), two = createQueue(() => fakeEngine(), ends[1]);
+      await db.games.add(pgnGame('m', MATE_PGN, 1));
+      one.pause();
+      let s!: QueueState;
+      two.subscribe((x) => { s = x; });
+      two.start();
+      expect([two.paused(), s.status]).toEqual([true, 'paused']);
+      const idle = new Promise<void>((ok) => two.subscribe((x) => { if (x.status === 'idle') ok(); }));
+      one.resume();
+      expect([two.paused(), s.status]).toEqual([false, 'running']);
+      await idle;
+      expect((await db.games.get('m'))!.analysis).toBe('done');
+    });
   });
 });
 

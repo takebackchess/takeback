@@ -2,7 +2,7 @@
 
 import Blank from '@/components/comic/Blank';
 import ResetOnHide from '@/components/ResetOnHide';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Board from '@/components/Board';
 import { describePosition } from '@/lib/puzzles/describe';
 import { Button, ButtonLink, SectionHead } from '@/components/ui';
@@ -34,7 +34,6 @@ function JudgePage() {
   const [list, setList] = useState<Position[] | null>(null);
   const [attempts, setAttempts] = useState<AttemptRow[]>([]);
   const [error, setError] = useState('');
-  const [saveError, setSaveError] = useState('');
   const [i, setI] = useState(0);
   const [judged, setJudged] = useState<number | null>(null);
   const shown = useRef(0);
@@ -58,25 +57,23 @@ function JudgePage() {
     const truth = truthFor(b, p.win); // a call this near a bucket line counts as the engine's
     const a: AttemptRow = { puzzleId: p.id, mode: 'judge', solved: b === truth, timeMs: Date.now() - shown.current, at: Date.now(), judged: b, truth, signs: true };
     setJudged(b);
-    setAttempts((xs) => [...xs, a]);
-    void recordAttempt(a).catch((e) => setSaveError(t('puzzles.saveFailed', { error: (e as Error).message })));
+    void recordAttempt(a).then(() => setAttempts((xs) => [...xs, a]), () => {}); // not stored: not in the list, <SaveFailed> says it
   }
   function next() {
     if (judged === null) return;
     setJudged(null);
-    setSaveError('');
     setI((n) => n + 1);
     shown.current = Date.now();
-    requestAnimationFrame(() => askRef.current?.querySelector('button')?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => askRef.current?.focus({ preventScroll: true }));
   }
 
   // 1–7 answers, Enter or N moves on
   const keys = useRef({ pick, next });
-  useEffect(() => { keys.current = { pick, next }; });
+  useLayoutEffect(() => { keys.current = { pick, next }; }); // before the position is painted: a key pressed at once counts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (e.ctrlKey || e.metaKey || e.altKey || el.closest?.('input, textarea, select')) return;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || el.closest?.('input, textarea, select')) return;
       const n = Number(e.key);
       if (n >= 1 && n <= BUCKETS) keys.current.pick(n - 1);
       // Enter on a focused link or button is that control's own
@@ -103,7 +100,7 @@ function JudgePage() {
   let body;
   if (error) body = <p role="alert">{error}</p>;
   else if (!list) body = <p className="text-ink-soft">{t('puzzles.loading')}</p>;
-  else if (!p) body = <Blank done={!!(list.length)}>{t(list.length ? 'puzzles.judge.done' : 'puzzles.judge.none')}</Blank>;
+  else if (!p) body = <div ref={askRef} tabIndex={-1} className="outline-none"><Blank done={!!(list.length)}>{t(list.length ? 'puzzles.judge.done' : 'puzzles.judge.none')}</Blank></div>;
   else {
     const truth = bucket(p.win);
     const best = p.bestUci && toSan(p.fen, p.bestUci);
@@ -119,7 +116,8 @@ function JudgePage() {
             <p className="text-title font-semibold">{t('puzzles.judge.question')}</p>
             <p className="mt-1 text-ink-soft">{t(`puzzles.judge.side.${p.side}`)}</p>
           </div>
-          <div ref={askRef} role="group" aria-label={t('puzzles.judge.question')} className="divide-y divide-rule-soft border-y-[1.5px] border-ink">
+          {/* the group, not its first answer, takes the focus on the next position: Enter again must not answer */}
+          <div ref={askRef} tabIndex={-1} role="group" aria-label={t('puzzles.judge.question')} className="divide-y divide-rule-soft border-y-[1.5px] border-ink">
             {IDS.map((b) => (
               <button key={b} type="button" disabled={judged !== null} aria-pressed={judged === b} onClick={() => pick(b)}
                 className={`${ANSWER} ${g && b === truth ? ENGINE : ''}`}>
@@ -156,7 +154,6 @@ function JudgePage() {
     <main className={`${MAIN} overflow-x-clip`}>
       <DrillHeader title={t('puzzles.judge.title')} lead={t('puzzles.judge.intro')} />
       {body}
-      {saveError && <p role="alert" className="mt-4 font-bold text-danger">{saveError}</p>}
       {score}
     </main>
   );

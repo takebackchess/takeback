@@ -2,9 +2,9 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/db';
 import { newGame, type GameState } from '@/lib/play/game';
-import type { MistakeRow } from '@/lib/types';
+import type { MistakeRow, MoveRow } from '@/lib/types';
 import type { Tag } from '@/lib/analysis/tags';
-import { cpFromWin, drillOver, finalCp, goalFor, holdFrom, loadResults, passed, recordResult, selectPlayouts, MAX_MOVES } from './playout';
+import { cpFromWin, drillOver, finalCp, goalFor, holdFrom, listPlayouts, loadResults, passed, recordResult, selectPlayouts, MAX_MOVES } from './playout';
 
 const FEN = '8/5k2/8/3K4/3P4/8/8/8 w - - 0 50';
 const m = (id: string, tags: Tag[], winDrop: number, fen = FEN): MistakeRow =>
@@ -67,6 +67,20 @@ describe('pass/fail', () => {
     expect(drillOver(s({ status: 'stalemate' }))).toBe(true);
     expect(drillOver(s({ moves: Array(MAX_MOVES * 2).fill('Kc5') }), MAX_MOVES + 3)).toBe(false);
     expect(holdFrom(35)).toEqual({ kind: 'hold', cp: -100 });
+  });
+});
+
+describe('the list', () => {
+  beforeEach(() => Promise.all(db.tables.map((t) => t.clear())));
+  it('puts due positions first, then the ones never tried, then the ones played today even when due again (207)', async () => {
+    const now = new Date(2026, 10, 13, 15).getTime(), fen = (k: number) => `8/5k2/8/3K4/3P4/8/${k}P${7 - k}/8 w - - 0 50`;
+    const rows = ['today', 'new', 'old'].map((id, i) => ({ ...m(id, ['conversion'], 50 - i, fen(i + 1)), gameId: id }));
+    await db.mistakes.bulkAdd(rows);
+    await db.moves.bulkAdd(rows.map((r) => ({ gameId: r.gameId, ply: r.ply, winBefore: 90 }) as MoveRow));
+    await recordResult('old', false, now - 3 * 864e5);
+    const card = await recordResult('today', true, now - 11 * 60_000);
+    expect(card.due).toBeLessThan(now); // back after 10 minutes
+    expect((await listPlayouts(now)).map((p) => p.id)).toEqual(['old', 'new', 'today']);
   });
 });
 

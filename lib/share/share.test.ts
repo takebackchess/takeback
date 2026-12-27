@@ -35,16 +35,17 @@ describe('profile snapshot', () => {
     expect(cleanSnapshot(old)).toEqual(old); // a link from before (toEqual: an undefined field is a missing one)
   });
 
-  it('W14: homework results carry the link id, the due day and a mark per position, checked against the counts', () => {
+  it('W14: homework results carry the due day and a mark per position, checked against the counts', () => {
     const base = buildSnapshot({ games: 1, opps: [], ledger: [], thinking: [], homework: [], minChances: 10 });
     const id = 'AbCdEfGhIjKlMnOpQrStUv';
     const h = { id, title: 'Week 2', due: '2026-12-07', total: 5, firstTry: 1, solved: 2, marks: 'flsx-' };
-    expect(cleanSnapshot({ ...base, homework: [h] })?.homework).toEqual([h]);
+    const { id: _id, ...shown } = h; void _id;
+    expect(cleanSnapshot({ ...base, homework: [h] })?.homework).toEqual([shown]); // the id opens the set: nobody with the profile may have it
     expect(cleanSnapshot({ ...base, homework: [{ title: 'Old', total: 3, firstTry: 1, solved: 2 }] })?.homework).toEqual([{ title: 'Old', total: 3, firstTry: 1, solved: 2 }]);
     for (const bad of [{ marks: 'ffsx-' }, { marks: 'flsx' }, { marks: 'flsq-' }, { id: '../x' }, { due: '2026-13-01' }])
       expect(cleanSnapshot({ ...base, homework: [{ ...h, ...bad }] })).toBeNull();
     // a set whose id isn't a link's is left out of a new snapshot, not the whole snapshot refused
-    expect(buildSnapshot({ games: 1, opps: [], ledger: [], thinking: [], homework: [h, { ...h, id: 'local' }], minChances: 10 }).homework).toEqual([h]);
+    expect(buildSnapshot({ games: 1, opps: [], ledger: [], thinking: [], homework: [h, { ...h, id: 'local' }], minChances: 10 }).homework).toEqual([shown]);
   });
 
   it('holds figures only: no game ids, moves, PGN, opponents or username', () => {
@@ -129,6 +130,14 @@ const PGN = `[Event "Homework"]
 1. Rb1 *`;
 
 describe('homework', () => {
+  it('splits games without a blank line between them, and tells a long solution from a bad one (160)', () => {
+    const g = '[FEN "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1"]\n\n1. Ra8# 1-0';
+    expect(parseHomeworkPgn(`${g}\n${g}\n${g.replace('Ra8#', 'Ra9')}`)).toMatchObject({ positions: [{ solution: ['a1a8'] }, { solution: ['a1a8'] }], skipped: 1, long: 0 });
+    const shuffle = (n: number) => Array.from({ length: n }, (_, i) => ['Kf1', 'Kf8', 'Kg1', 'Kg8'][i % 4]).join(' ');
+    const long = (n: number) => parseHomeworkPgn(g.replace('1. Ra8# 1-0', `${shuffle(n)} *`));
+    expect(long(40)).toMatchObject({ positions: [{}], skipped: 0, long: 0 });
+    expect(long(42)).toEqual({ positions: [], skipped: 0, long: 1 });
+  });
   it('reads each game with a [FEN] as a position and its line; skips the rest', () => {
     const { positions, skipped } = parseHomeworkPgn(PGN);
     expect(positions).toEqual([

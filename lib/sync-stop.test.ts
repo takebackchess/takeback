@@ -33,7 +33,7 @@ it('a sync stopped between its download and its upload uploads nothing', async (
   const { stopSync, syncNow } = await import('./sync');
   const sent = server();
   const first = syncNow().catch((e: Error) => e);
-  await vi.waitFor(() => expect(sent).toEqual(['GET']));
+  await vi.waitFor(() => expect(sent).toEqual(['GET']), { interval: 1 });
   await stopSync();
   expect(await first).toBeInstanceOf(Error);
   expect(sent).toEqual(['GET']); // no copy of a database being deleted goes over the account's
@@ -46,4 +46,27 @@ it('a request nothing ever answers ends by itself', async () => {
   const first = syncNow().catch((e: Error) => e);
   await vi.advanceTimersByTimeAsync(REQUEST_MS);
   expect(await first).toBeInstanceOf(Error);
+}, 5000);
+
+it('deleting the synced data waits for an upload on its way, and lets no waiting sync put the copy back', async () => {
+  const { deleteSynced, syncNow } = await import('./sync');
+  const off = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => off.get(k) ?? null, setItem: (k: string, v: string) => void off.set(k, v), removeItem: (k: string) => void off.delete(k) });
+  const done: string[] = [];
+  let land = () => {}, uploading = false;
+  vi.stubGlobal('fetch', async (_u: string, init: RequestInit) => {
+    if (init.method === 'PUT') await new Promise<void>((ok) => { land = ok; uploading = true; });
+    done.push(String(init.method));
+    return init.method === 'DELETE' ? new Response(null, { status: 204 }) : Response.json(init.method === 'GET' ? null : { ok: true });
+  });
+  const first = syncNow('ana');
+  await vi.waitFor(() => expect(uploading).toBe(true));
+  const gone = deleteSynced('ana');
+  const waiting = syncNow('ana').catch((e: Error) => e.message); // the ten-minute tick of another tab
+  await new Promise((r) => setTimeout(r, 50));
+  expect(done).toEqual(['GET']); // no deletion yet: the upload could still land after it
+  land();
+  await Promise.all([first, gone]);
+  expect(await waiting).toBe('stopped');
+  expect(done).toEqual(['GET', 'PUT', 'DELETE']);
 }, 5000);

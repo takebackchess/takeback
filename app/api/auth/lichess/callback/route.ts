@@ -1,5 +1,5 @@
 import { cookie, readCookie, SESSION, SESSION_MS, sign, USER_ID, verify, type User } from '@/lib/server/session';
-import { CLIENT_ID, OAUTH, revokeLichessToken as revoke } from '@/lib/server/oauth';
+import { CLIENT_ID, failedAt, OAUTH, revokeLichessToken as revoke } from '@/lib/server/oauth';
 import { getLichessToken, setLichessToken } from '@/lib/server/store';
 
 export const maxDuration = 10;
@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   const pending = await verify<{ verifier: string; state: string; back: string }>(readCookie(req, OAUTH), 'oauth');
   const back = pending?.back ?? '/settings';
   const fail = (why: string) => {
-    const headers = new Headers({ Location: new URL(`${back}?account=${why}`, u.origin).toString() });
+    const headers = new Headers({ Location: new URL(failedAt(back, why), u.origin).toString() });
     headers.append('Set-Cookie', cookie(OAUTH, '', 0, req));
     return new Response(null, { status: 303, headers });
   };

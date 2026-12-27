@@ -36,7 +36,6 @@ function ThreatPage() {
   const [attempts, setAttempts] = useState<AttemptRow[]>([]);
   const [now, setNow] = useState(0);
   const [error, setError] = useState('');
-  const [saveError, setSaveError] = useState('');
   const [threat, setThreat] = useState<Threat | null>(null);
   const [cursor, setCursor] = useState(0); // the next candidate to search
   const [shown, setShown] = useState(0); // positions asked this session
@@ -104,8 +103,7 @@ function ThreatPage() {
     setSay(outcomeText(th, { grade, played }));
     // a guess the engine couldn't judge isn't a miss: shown, not counted
     if (grade !== 'unknown') {
-      setAttempts((xs) => [...xs, a]);
-      recordAttempt(a).catch((e) => setSaveError(t('puzzles.saveFailed', { error: (e as Error).message })));
+      void recordAttempt(a).then(() => setAttempts((xs) => [...xs, a]), () => {}); // not stored: not in the list, <SaveFailed> says it
     }
   }
 
@@ -202,7 +200,6 @@ function ThreatPage() {
       <DrillHeader title={t('puzzles.threat.title')} lead={t('puzzles.threat.intro')} actions={<FromDue />} />
       <div ref={region} tabIndex={-1} className="outline-none">{body}</div>
       <p aria-live="polite" className="sr-only" data-testid="threat-say">{say}</p>
-      {saveError && <p role="alert" className="mt-4 font-bold text-danger">{saveError}</p>}
       {score}
     </main>
   );

@@ -150,7 +150,7 @@ export const SHOWN_KEY = 'plan:shown';
 /** V12: the opening check of a game is done. */
 export const markChecked = (gameId: string, now: number) => db.settings.put({ key: CHECK, value: { id: gameId, at: now } }).catch(() => {});
 /** A PGN's Date is its calendar day, stored as that day at 10:00 UTC (lib/import/map.ts; midnight in older rows); undated, the import time. */
-export const gameDay = (g: Pick<GameRow, 'date' | 'undated'>) => (g.undated ? dayKey(g.date) : new Date(g.date).toISOString().slice(0, 10));
+export const gameDay = (g: Pick<GameRow, 'date' | 'undated' | 'importedAt'>) => (g.undated ? dayKey(g.importedAt) : new Date(g.date).toISOString().slice(0, 10));
 /** Two minutes on a game's review are the opening check of it, if it is a round game of today: brought in as PGN and
  *  played or imported today, and from the event when both name one (lib/plan/load.ts roundDay picks the check row's game
  *  the same way), so another event's game reviewed later doesn't take the mark. Decided from the game, so a review

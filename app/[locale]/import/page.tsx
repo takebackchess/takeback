@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { sentEarly } from '@/lib/earlySubmit';
 import { importLichess, importChesscom, importPgnText, MAX_BATCH, type Counts } from '@/lib/import/fetch';
 import { dateRange } from '@/lib/games';
 import { readSyncResult, type SyncResult } from '@/lib/sync';
@@ -21,6 +23,7 @@ import { db } from '@/lib/db';
 import Link from '@/components/LocaleLink';
 import { T } from '@/components/i18n/T';
 import { PREFS_EVENT } from '@/components/prefs/PrefsProvider';
+import { errorLine } from '@/lib/saving';
 
 const SPEEDS = ['any', 'ultraBullet', 'bullet', 'blitz', 'rapid', 'classical', 'correspondence'] as const;
 const CC_SPEEDS = ['any', 'bullet', 'blitz', 'rapid', 'correspondence'] as const; // Chess.com's time classes (daily = correspondence)
@@ -42,6 +45,7 @@ export default function ImportPage() {
   const [busy, setBusy] = useState(false);
   const [calibrated, setCalibrated] = useState<Calibration>(); // the level this import set from your ratings
   const [names, setNames] = useState(''); // your names in PGN files: with them, each game's colour comes from its players
+  const [players, setPlayers] = useState<string[]>(); // who plays in the pasted games that have none of your names
   const [stored, setStored] = useState(0); // games in this browser: the title says how many once there are any
   const [oldest, setOldest] = useState<{ [S in Site]?: number }>({}); // when the named player's oldest stored game was played
   const [sync, setSync] = useState<SyncResult | null>(null); // account sync has a limit, unlike this browser
@@ -50,6 +54,7 @@ export default function ImportPage() {
   const liUser = useRef<HTMLInputElement>(null);
   const ccUser = useRef<HTMLInputElement>(null);
   const result = useRef<HTMLDivElement>(null);
+  const pgnForm = useRef<HTMLFormElement>(null);
 
   // what is stored now: read when the page opens, after an import and when a username is changed
   const look = () => {
@@ -62,13 +67,14 @@ export default function ImportPage() {
   // Pre-fill the usernames from /settings, unless the field was already typed in.
   useEffect(() => {
     getUsernames().then(async (u) => {
+      const saved = await getPgnNames().catch(() => '');
       // no saved name, but signed in with Lichess: use that account
       const user = u.lichess ? null : (await getSession()).user;
       const lichess = user ? await adoptLichessName(user.name) : u.lichess;
       if (liUser.current && !liUser.current.value) liUser.current.value = lichess;
       if (ccUser.current && !ccUser.current.value) ccUser.current.value = u.chesscom;
+      setNames((v) => v || saved || [lichess, u.chesscom].filter(Boolean).join(', ')); // without a name every game would count as White's (283)
     }).catch(() => {}).then(look);
-    getPgnNames().then((n) => setNames((v) => v || n), () => {});
   }, []);
 
   const submit = (fn: (f: FormData, form: HTMLFormElement) => Promise<Counts>, site?: 'lichess' | 'chesscom') => async (e: React.FormEvent<HTMLFormElement>) => {
@@ -80,9 +86,10 @@ export default function ImportPage() {
     setBusy(true);
     setStatus(t('import.importing'));
     setAdded(0);
+    setPlayers(undefined);
     let done = false;
     try {
-      const { added, skipped, invalid, since, calibrated, unmatched, searched } = await fn(f, form);
+      const { added, skipped, invalid, since, calibrated, unmatched, players, searched } = await fn(f, form);
       if (calibrated) { setCalibrated(calibrated); window.dispatchEvent(new Event(PREFS_EVENT)); }
       const notes = [skipped && t('import.skipped', { count: skipped }), invalid && t('import.invalid', { count: invalid }),
         unmatched && t('import.unmatched', { count: unmatched }), searched && t('import.searched', { count: searched })].filter(Boolean);
@@ -95,20 +102,22 @@ export default function ImportPage() {
         void keepStorage().catch(() => {}); // the games are worth keeping now
       }
       // the first import's name is yours: the home page's Fetch new games then works in one click
-      if (site) void adoptLichessName(str(f, 'username'), site).catch(() => {});
+      if (site) {
+        void adoptLichessName(str(f, 'username'), site).catch(() => {});
+        setNames((v) => v || str(f, 'username'));
+      }
       setAdded(added);
+      setPlayers(players);
       look();
       done = true;
     } catch (err) {
-      setStatus(err instanceof TypeError ? t('import.unreachable') : (err as Error).message);
+      setStatus(err instanceof TypeError ? t('import.unreachable') : errorLine(err));
     } finally {
       setBusy(false);
-      // the result is at the top and the form you used may be far below it: take you there (an error leaves you in
-      // the field to fix it; the live region reads it)
-      if (done) {
-        result.current?.focus({ preventScroll: true });
-        result.current?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      }
+      // the result is at the top and the form you used may be far below it: take you there. An error comes onto the screen
+      // too, but no further than it must, and leaves the focus in the form to fix it; the live region reads it
+      if (done) result.current?.focus({ preventScroll: true });
+      requestAnimationFrame(() => result.current?.scrollIntoView({ block: done ? 'center' : 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
     }
   };
 
@@ -161,8 +170,8 @@ export default function ImportPage() {
     void setPgnNames(names).catch(() => {});
     const speed = PGN_SPEEDS.find((s) => s === f.get('speed'));
     const counts = await importPgnText(text, f.get('color') === 'black' ? 'black' : 'white', names, speed);
-    // read: the text and file are done with, a second click would only skip them
-    if (counts.added || counts.skipped) {
+    // read: the text and file are done with, a second click would only skip them; games without your name still wait for it
+    if ((counts.added || counts.skipped) && !counts.unmatched) {
       (form.elements.namedItem('pgn') as HTMLTextAreaElement).value = '';
       (form.elements.namedItem('file') as HTMLInputElement).value = '';
     }
@@ -208,7 +217,7 @@ export default function ImportPage() {
     <main className="px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
       <PageHeader art="import" title={<span className={`block ${sheetTitle()}`}>{stored ? t('import.titleCount', { count: stored }) : t('import.title')}</span>} lead={t('import.lead')} />
       {/* the result, once there is one, between the title and the sheet */}
-      <div ref={result} tabIndex={-1} className={`outline-none ${status ? 'mb-6 space-y-3' : ''}`}>
+      <div ref={result} tabIndex={-1} className={`scroll-mt-24 outline-none ${status ? 'mb-6 space-y-3' : ''}`}>
         <p aria-live="polite" data-testid="import-status" className="font-bold">{status}</p>
         {calibrated && (
           <p data-testid="import-calibrated" className="text-sm text-ink-soft">
@@ -216,6 +225,17 @@ export default function ImportPage() {
               components={{ link: (s) => <Link href="/settings" className="underline underline-offset-4">{s}</Link> }} />
           </p>
         )}
+        {players && <div data-testid="import-players" className="max-w-[40rem] space-y-2">
+          {players.length > 0 && <>
+            <p id="which-player">{t('import.whichPlayer')}</p>
+            <div role="group" aria-labelledby="which-player" className="flex flex-wrap gap-2">
+              {players.map((p) => (
+                <Button key={p} onClick={() => { flushSync(() => setNames((v) => [v.trim(), p].filter(Boolean).join(', '))); pgnForm.current?.requestSubmit(); }}>{p}</Button>
+              ))}
+            </div>
+          </>}
+          <p className="text-sm text-ink-soft">{t('import.pickColour', { field: t('import.pgnNames') })}</p>
+        </div>}
         {added > 0 && !busy && <>
           <p className="text-sm text-ink-soft">{t('import.toGamesNote')}</p>
           <ButtonLink variant="primary" href="/games">{t('import.toGames')}</ButtonLink>
@@ -223,7 +243,7 @@ export default function ImportPage() {
       </div>
 
       <div className={FORM}>
-        <form onSubmit={lichess} className={GROUP} aria-labelledby="h-lichess">
+        <form ref={sentEarly} onSubmit={lichess} className={GROUP} aria-labelledby="h-lichess">
           {head(1, 'h-lichess', 'Lichess')}
           <Row label={t('import.liUser')} htmlFor="li-user"><input ref={liUser} onBlur={look} id="li-user" name="username" required className={FIELD} /></Row>
           {maxRow('li')}
@@ -243,7 +263,7 @@ export default function ImportPage() {
           {olderRow('lichess')}
         </form>
 
-        <form onSubmit={chesscom} className={GROUP} aria-labelledby="h-cc">
+        <form ref={sentEarly} onSubmit={chesscom} className={GROUP} aria-labelledby="h-cc">
           {head(2, 'h-cc', 'Chess.com')}
           <Row label={t('import.ccUser')} htmlFor="cc-user"><input ref={ccUser} onBlur={look} id="cc-user" name="username" required className={FIELD} /></Row>
           {maxRow('cc')}
@@ -252,7 +272,7 @@ export default function ImportPage() {
           {olderRow('chesscom')}
         </form>
 
-        <form onSubmit={pgn} className={GROUP} aria-labelledby="h-pgn">
+        <form ref={(el) => { pgnForm.current = el; return sentEarly(el); }} onSubmit={pgn} className={GROUP} aria-labelledby="h-pgn">
           {head(3, 'h-pgn', t('import.pgnH'))}
           <Row label={t('import.pgnText')} htmlFor="pgn-text"><textarea id="pgn-text" name="pgn" rows={8} className={`${FIELD} font-mono text-sm`} /></Row>
           <Row label={t('import.pgnFile')} htmlFor="pgn-file"><input id="pgn-file" name="file" type="file" accept=".pgn" className={FIELD} /></Row>

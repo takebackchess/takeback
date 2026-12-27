@@ -14,7 +14,7 @@ export function describePieces(fen: string, t: T = EN): string {
     const pcs = c.board().flat().filter((p) => p?.color === color).map((p) => p!).sort((a, b) => a.square.localeCompare(b.square));
     const parts = ORDER.flatMap((x, i) => pcs.filter((p) => p.type === x).map((p) => letters[i] + p.square));
     const pawns = pcs.filter((p) => p.type === 'p').map((p) => p.square);
-    if (pawns.length) parts.push(t('puzzles.describe.pawns', { squares: pawns.join(', ') }));
+    if (pawns.length) parts.push(t('puzzles.describe.pawns', { count: pawns.length, squares: pawns.join(', ') }));
     return t(color === 'w' ? 'puzzles.describe.white' : 'puzzles.describe.black', { pieces: parts.join(', ') });
   };
   return `${side('w')} ${side('b')}`;

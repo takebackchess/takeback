@@ -5,7 +5,7 @@ import Board from '@/components/Board';
 import { buttonClass, ButtonLink } from '@/components/ui';
 import { useFormat, useT } from '@/components/i18n/I18nProvider';
 import { moverWinPct } from '@/lib/analysis/classify';
-import { formatScore } from '@/lib/analysis/score';
+import { yourScore } from '@/lib/analysis/score';
 import { bucket } from '@/lib/puzzles/judge';
 import { costs, lineSteps, lineTokens } from '@/lib/puzzles/line';
 import type { Score } from '@/lib/types';
@@ -118,7 +118,7 @@ export default function DrillResult({ testid, verdict, line, lineLabel, orientat
         )}
         {played && (
           <p>
-            {figurines(playedScore ? t('puzzles.result.inGameEval', { san: played, score: formatScore(playedScore) }) : t('puzzles.result.inGame', { san: played }))}
+            {figurines(playedScore ? t('puzzles.result.inGameEval', { san: played, score: yourScore(playedScore, orientation, t) }) : t('puzzles.result.inGame', { san: played }))}
             {/* what the game move cost: red when it cost, plain when it lost nothing */}
             {(best || cost !== undefined) && <>{' '}<span className={`font-semibold ${!best && costs(cost!) ? 'text-danger' : ''}`}>
               {best ? t('puzzles.result.costBest') : costs(cost!) ? t('puzzles.result.cost', { cost: format.percent(cost! / 100) }) : t(KEPT[after === undefined ? 0 : bucket(after)])}

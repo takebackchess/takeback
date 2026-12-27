@@ -15,13 +15,14 @@ import DrillHeader from '@/components/puzzle/DrillHeader';
 import ResultBlock from '@/components/puzzle/ResultBlock';
 import { figurines } from '@/components/chess/San';
 import type { T } from '@/lib/i18n/t';
+import { saveResult } from '@/lib/saving';
 
 export const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 // Wide screens: the board on the left across both rows, the rest on the right. DOM order is unchanged.
 // --board-max (read by every board here) keeps the board, its page title and the bar on one screen.
-export const SPLIT = 'grid gap-4 [--board-max:max(17rem,min(480px,100svh_-_var(--board-above,17rem)))] xl:[--board-max:max(17rem,min(600px,100svh_-_var(--board-above,17rem)))] lg:grid-cols-[minmax(0,var(--board-max))_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10';
-export const LEFT = 'lg:col-start-1 lg:row-span-2 lg:row-start-1';
-export const RIGHT = 'min-w-0 space-y-5 lg:col-start-2';
+export const SPLIT = 'board-side grid gap-4 [--board-max:max(17rem,min(480px,100svh_-_var(--board-above,17rem)))] xl:[--board-max:max(17rem,min(600px,100svh_-_var(--board-above,17rem)))] lg:grid-cols-[minmax(0,var(--board-max))_minmax(0,1fr)] side:grid-rows-[auto_1fr] lg:gap-x-10';
+export const LEFT = 'side:col-start-1 side:row-span-2 side:row-start-1';
+export const RIGHT = 'min-w-0 space-y-5 side:col-start-2';
 export type Mode = 'hidden' | 'coords' | 'lastMove';
 const noop = () => () => {};
 
@@ -116,7 +117,7 @@ export const passText = (t: T, score: number, of: number, need: number) =>
 
 /** Records a finished run; a failed write only loses the ladder stat, so it is logged, not shown. */
 export const save = (r: Omit<BlindfoldRunRow, 'id' | 'at'>) =>
-  recordBlindfold({ ...r, at: Date.now() }).catch((e) => console.error('blindfold run not saved', e));
+  saveResult(recordBlindfold({ ...r, at: Date.now() })).catch(() => {}); // <SaveFailed> says it
 
 // a round's result: the verdict says the score. After a pass (`after`: the stage passed) the next stage leads,
 // otherwise another try; then the way back to the path

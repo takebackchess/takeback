@@ -25,6 +25,6 @@
   },
   "traps": {
     "b5": { "title": "El peón que no puedes conservar", "text": "Las negras intentan defender c4 con el peón b. Las blancas cambian en b5 y toman con el caballo, porque el peón que debía retomar ya no está.", "fix": "No te aferres a c4. Lleva el alfil a f5 mientras las blancas gastan tiempo en recuperar el peón." },
-    "early": { "title": "El alfil sale una jugada antes de tiempo", "text": "El alfil ha dejado c8, así que nada vigila b7. Las blancas cambian en d5 y llevan la dama a b3, donde ataca a la vez b7 y d5. Las negras solo pueden defender uno de los dos peones.", "fix": "Lleva primero el caballo a f6 y toma en c4. Después el alfil puede ir a f5 sin peligro." }
+    "early": { "title": "El alfil sale una jugada antes de tiempo", "text": "El alfil ha dejado c8, así que nada vigila b7. Las blancas cambian en d5 y llevan la dama a b3, donde ataca a la vez b7 y d5. Las negras pierden uno de los dos peones: una dama en d7 defendería ambos, pero el caballo va a e5 y la expulsa.", "fix": "Lleva primero el caballo a f6 y toma en c4. Después el alfil puede ir a f5 sin peligro." }
   }
 }

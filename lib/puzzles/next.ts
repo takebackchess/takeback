@@ -1,7 +1,7 @@
 import { attemptedIds } from '@/lib/srs';
 import { getLineLength } from '@/lib/settings';
 import { pickPuzzle, type Puzzle } from './data';
-import { getRating } from './rating';
+import { askAt, EASIEST, getRating } from './rating';
 
 export type Next = { p: Puzzle; rating: number; n: number /* rated attempts so far */ };
 
@@ -15,7 +15,8 @@ export async function nextPuzzle(mode: string, keys: string[], theme?: string, s
   for (const id of seen) exclude.add(id);
   const shown = waiting.get(keyOf(mode, theme));
   waiting.delete(keyOf(mode, theme));
-  const p = shown && !exclude.has(shown.id) ? shown : await pickPuzzle(keys, rating, exclude, len === 'any' ? 0 : Number(len));
+  const at = await askAt({ rating, n });
+  const p = shown && !exclude.has(shown.id) ? shown : await pickPuzzle(keys, at, exclude, len === 'any' ? 0 : Number(len), undefined, at === EASIEST && len === 'any' ? 1 : undefined);
   return p && { p, rating, n };
 }
 

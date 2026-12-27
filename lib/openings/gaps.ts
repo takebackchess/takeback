@@ -1,10 +1,10 @@
 import { Chess } from 'chess.js';
-import { posKey, type RepLine } from '@/lib/openings/repertoire';
+import { posKey, type FileMoves, type RepLine } from '@/lib/openings/repertoire';
 import type { Filter } from '@/lib/masters/explorer';
 import type { ExplorerResult, GameRow, MoveRow } from '@/lib/types';
 
 // Repertoire gaps: in each position of your prepared lines where the opponent moves, the replies that players at your
-// level and time controls choose (the Lichess database) and that your own games have never met, weighted by how
+// level and time controls choose (the Lichess database) and that neither your games nor your files know, weighted by how
 // often you will meet them: the share of your games reaching the position times the reply's share there.
 export const MIN_SHARE = 0.03;
 export const MIN_GAMES = 20; // fewer games in the database say little
@@ -56,15 +56,15 @@ const playUci = (fen: string, uci: string) => { const c = new Chess(fen); c.move
 
 /** A position of your prepared lines with the opponent to move; reach = the share of your games with that colour reaching it. */
 export type Target = { color: Color; fen: string; path: string[] /* SAN from the start */; reach: number };
-/** faced: `color:position` you met with you to move, and `color:position:SAN` replies you met there. */
+/** faced: `color:position` you met with you to move or a file of yours answers, and `color:position:SAN` replies you met there. */
 export type Prep = { targets: Target[]; faced: Set<string> };
 
-export function prepTargets(games: GameRow[], moves: MoveRow[], lines: RepLine[]): Prep {
+export function prepTargets(games: GameRow[], moves: MoveRow[], lines: RepLine[], files: FileMoves = new Map()): Prep {
   const colorOf = new Map(games.map((g) => [g.id, g.userColor]));
   const played = { white: 0, black: 0 };
   for (const g of games) played[g.userColor]++;
   const reached = new Map<string, Set<string>>(); // opponent-to-move position: the games reaching it
-  const faced = new Set<string>();
+  const faced = new Set<string>(files.keys());
   for (const m of moves) {
     const color = colorOf.get(m.gameId);
     if (!color) continue;

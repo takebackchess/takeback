@@ -1,6 +1,6 @@
 // Static evaluation in centipawns from the side to move (plan ruling 3).
 // Erasable TypeScript only, like board.ts.
-import { BLACK, KING, PAWN, type Position } from "./board.ts";
+import { BLACK, KING, PAWN, ROOK, type Position } from "./board.ts";
 
 const VALUE = [0, 100, 320, 330, 500, 900, 0];
 const PHASE = [0, 0, 1, 1, 2, 4, 0]; // max 24 with all non-pawn material on the board
@@ -95,6 +95,8 @@ export function evaluate(p: Position): number {
   let mg = 0; // white minus black
   let eg = 0;
   let phase = 0;
+  const men = [0, 0]; // pieces and pawns beside the king, per colour
+  const heavy = [0, 0]; // queens and rooks among them
   for (let sq = 0; sq < 128; sq++) {
     if (sq & 0x88) {
       sq += 7;
@@ -113,6 +115,8 @@ export function evaluate(p: Position): number {
       eg += sign * KING_EG[i];
       continue;
     }
+    men[c]++;
+    if (t >= ROOK) heavy[c]++;
     phase += PHASE[t];
     let v = VALUE[t] + PST[t][i];
     if (t === PAWN) {
@@ -135,6 +139,16 @@ export function evaluate(p: Position): number {
     if (k >> 4 === (c ? 7 : 0) && (kf <= 2 || kf >= 5)) {
       for (let f = Math.max(0, kf - 1); f <= Math.min(7, kf + 1); f++) if (!files[c][f]) mg -= sign * 15;
     }
+  }
+  // A bare king against a queen or a rook is driven to the edge with the other king's help; without this every quiet
+  // move is worth the same and the won game repeats itself into a draw.
+  const c = men[0] ? 0 : 1;
+  if (heavy[c] && !men[c ^ 1]) {
+    const own = p.kings[c], lone = p.kings[c ^ 1];
+    const r = lone >> 4, f = lone & 7;
+    const edge = Math.max(3 - f, f - 4) + Math.max(3 - r, r - 4); // 0 in the centre, 6 in a corner
+    const apart = Math.abs((own >> 4) - r) + Math.abs((own & 7) - f);
+    eg += (c ? -1 : 1) * (20 * edge - 8 * apart);
   }
   if (phase > 24) phase = 24;
   const score = ((mg * phase + eg * (24 - phase)) / 24) | 0; // truncation keeps colour symmetry

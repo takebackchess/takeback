@@ -35,10 +35,19 @@ export async function PUT(req: Request) {
   if (w.error) return w.error;
   const text = await req.text();
   if (text.length > MAX_SYNC_CHARS + 200) return json({ error: 'size' }, 413);
-  let d: { v?: unknown; at?: unknown; z?: unknown };
+  let d: { v?: unknown; at?: unknown; z?: unknown } | null;
   try { d = JSON.parse(text); } catch { return json({ error: 'shape' }, 400); }
-  if (typeof d.v !== 'number' || typeof d.at !== 'string' || typeof d.z !== 'string' || !/^[A-Za-z0-9+/=]*$/.test(d.z) || Number.isNaN(Date.parse(d.at)))
+  if (typeof d?.v !== 'number' || typeof d.at !== 'string' || typeof d.z !== 'string' || !/^[A-Za-z0-9+/=]*$/.test(d.z) || Number.isNaN(Date.parse(d.at)))
     return json({ error: 'shape' }, 400);
+  // The copy this upload was merged from must still be the one here, or another device's upload since would be lost (177).
+  // An app from before this check sends no base, and a store that doesn't answer stops no upload: both as it was.
+  // shortcut: read and write are two commands, so two uploads in the same instant can still cross; the later device's
+  // next sync mends it. A script in the store (EVAL) would close that, and save reading the whole copy
+  const base = req.headers.get('x-sync-base');
+  if (base !== null) {
+    const held = await getData(w.user.id).then((raw) => (raw ? (JSON.parse(raw) as { at?: string }).at ?? '' : '')).catch(() => base);
+    if (held !== base) return json({ error: 'changed' }, 412);
+  }
   try {
     await setData(w.user.id, JSON.stringify({ v: d.v, at: d.at, z: d.z }));
     return json({ ok: true, at: d.at });

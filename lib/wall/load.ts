@@ -19,8 +19,8 @@ export function tiles(games: GameRow[], mistakes: MistakeRow[], attempts: Attemp
   }).sort((a, b) => b.game.date - a.game.date).slice(0, WALL_MAX);
 }
 
-/** The wall as it stands now, and whether games are still being analysed for it. */
-export async function loadWall(): Promise<{ list: Tile[]; waiting: number }> {
+/** The wall as it stands now, whether games are still being analysed for it, and how many wait for your own review. */
+export async function loadWall(): Promise<{ list: Tile[]; waiting: number; held: number }> {
   const [games, mistakes, attempts, held] = await Promise.all([db.games.toArray(), db.mistakes.toArray(), db.puzzleAttempts.toArray(), heldBack()]);
-  return { list: tiles(games, mistakes, attempts, held), waiting: games.filter((g) => g.analysis === 'pending').length };
+  return { list: tiles(games, mistakes, attempts, held), waiting: games.filter((g) => g.analysis === 'pending').length, held: held.size };
 }

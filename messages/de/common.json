@@ -1,6 +1,6 @@
 {
   "meta.title": "Takeback",
-  "meta.description": "Schachtraining, das auf deinem Gerät bleibt",
+  "meta.description": "Lerne aus deinen eigenen Schachpartien",
   "db.updated": "Takeback wurde in einem anderen Tab aktualisiert. Lade die Seite neu, um weiterzumachen.",
   "db.wiped": "Deine Daten wurden in einem anderen Tab gelöscht.",
   "db.reload": "Neu laden",
@@ -67,5 +67,6 @@
   "rating.provisional": "{what} (vorläufig)",
   "nav.overview": "Übersicht",
   "nav.guide": "Wegweiser",
+  "nav.play": "Gegen einen Bot spielen",
   "nav.openings": "Eröffnungen"
 }

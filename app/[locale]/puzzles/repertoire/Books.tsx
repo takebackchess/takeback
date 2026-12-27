@@ -8,6 +8,7 @@ import { BookTooBig, deleteBook, DEPTHS, MAX_BOOK_CHARS, MAX_RAW_CHARS, replaceB
 import { PgnMoveError } from '@/lib/pgn/tree';
 import type { MsgKey } from '@/lib/i18n/t';
 import type { Side } from '@/lib/prep';
+import { errorLine } from '@/lib/saving';
 
 type Books = Awaited<ReturnType<typeof loadRepertoire>>['books'];
 const ERRORS: Record<string, MsgKey> = { total: 'puzzles.rep.book.total', empty: 'puzzles.rep.book.empty' };
@@ -74,7 +75,7 @@ export default function Books({ books, side, onChange }: { books: Books; side?: 
   const depth = (b: Books[number], v: string) => void setBookDepth(b.id, Number(v) || undefined).then(() => onChange(), failed);
 
   const remove = (b: Books[number]) => {
-    if (window.confirm(t('puzzles.rep.book.confirmDelete', { name: b.name }))) void deleteBook(b.id).then(() => onChange(), (e) => setError(t('puzzles.rep.book.failed', { error: (e as Error).message })));
+    if (window.confirm(t('puzzles.rep.book.confirmDelete', { name: b.name }))) void deleteBook(b.id).then(() => onChange(), (e) => setError(t('puzzles.rep.book.failed', { error: errorLine(e) })));
   };
 
   return (

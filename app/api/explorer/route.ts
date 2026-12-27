@@ -65,6 +65,7 @@ export async function GET(request: Request) {
 
   let d: Up;
   try { d = await up.json(); } catch { return json({ error: 'upstream' }, 502); }
+  if (typeof d?.white !== 'number') return json({ error: 'upstream' }, 502); // null, or no counts
   const out: ExplorerResult = {
     fen,
     total: d.white + d.draws + d.black,

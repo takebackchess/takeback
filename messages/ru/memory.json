@@ -76,7 +76,7 @@
   "memory.piece.b": "чёрный слон",
   "memory.piece.n": "чёрный конь",
   "memory.piece.p": "чёрная пешка",
-  "memory.editor.bad": "Не понятно: {tokens}",
+  "memory.editor.bad": "Непонятно: {tokens}",
   "memory.editor.placed": "Готово. На доске: {pieces}.",
   "memory.editor.rebuildLabel": "Доска для восстановления",
   "memory.editor.answerLabel": "Ваш ответ",

@@ -46,18 +46,21 @@ type VerdictProps = {
   previous?: number;
   attempted: boolean;
   exhausted: boolean;
+  /** It could not be stored, so it is no best: the next run would not know of it. */
+  unsaved: boolean;
   onAgain: () => void;
 };
 
-/** The run's verdict and figures, then Run again and the way back. A streak's sits by its last board and doesn't scroll. */
-export function RunVerdict({ verdict, score, misses, combo, timed, previous, attempted, exhausted, onAgain }: VerdictProps) {
+/** The run's verdict and figures, then Run again and the way back. A streak's sits by its last board and doesn't scroll;
+ *  on a phone its buttons stay at the foot, as a puzzle's do. */
+export function RunVerdict({ verdict, score, misses, combo, timed, previous, attempted, exhausted, unsaved, onAgain }: VerdictProps) {
   const t = useT();
   // a new best is a plain line, and only a real one: above zero and above the best before it
-  const isNew = attempted && score > 0 && (previous === undefined || score > previous);
+  const isNew = attempted && !unsaved && score > 0 && (previous === undefined || score > previous);
   // one sentence under the verdict: the misses and combo of a timed run, then the best
   const best = isNew ? t('puzzles.result.newBest', { score }) : previous === undefined ? t('puzzles.result.noBest') : t('puzzles.run.previous', { score: previous });
   return (
-    <ResultBlock className="max-w-[40rem]" scroll={timed} verdict={verdict} verdictTestid="run-verdict" actions={<>
+    <ResultBlock className="max-w-[40rem]" scroll={timed} stick={!timed} verdict={verdict} verdictTestid="run-verdict" actions={<>
       <Button variant="primary" onClick={onAgain}>{t('puzzles.result.again')}</Button>
       <ButtonLink variant="quiet" href="/puzzles">{t('puzzles.back')}</ButtonLink>
     </>}>

@@ -23,6 +23,7 @@ import type { Thinking } from './drills';
 import type { AttemptRow, GameRow } from '@/lib/types';
 import { tagValue } from '@/lib/games/filter';
 import { againstBot, sameEvent } from '@/lib/names';
+import { nameKeys, sideOf } from '@/lib/import/map';
 
 export async function loadPlanData(now = Date.now()) {
   const midnight = new Date(now).setHours(0, 0, 0, 0);
@@ -32,7 +33,7 @@ export async function loadPlanData(now = Date.now()) {
     db.memoryRuns.where('at').aboveOrEqual(midnight).toArray(),
     Promise.all([db.puzzleAttempts, db.memoryRuns, db.puzzleRuns, db.blindfoldRuns].map((t) => t.orderBy('at').keys() as Promise<number[]>)),
     loadRepertoire(now),
-    loadCritical(),
+    loadCritical(now),
     // shortcut: a mode with no attempts among the newest 500 falls back to its default pace; add a mode index if that matters
     db.puzzleAttempts.orderBy('at').reverse().limit(500).toArray(),
     loadCards(),
@@ -50,12 +51,16 @@ export async function loadPlanData(now = Date.now()) {
   const sheets = listed.length ? await savedSheets() : [];
   const events = await linkNewSheets(listed, sheets, now);
   const tour = activeTournament(events);
-  const sheet = tour && sheets.find((s) => tour.prep.includes(s.key));
-  const event = tour?.name || sheet?.event || '';
+  const linked = tour ? sheets.filter((s) => tour.prep.includes(s.key)) : [];
+  const event = tour?.name || linked[0]?.event || '';
+  // on the event's days, the newest sheet for an opponent not played there yet (141)
+  const met = tour?.phase === 'during' && linked.length ? (await eventGames(tour, event)).map((g) => ({ White: g.userColor === 'white' ? g.black : g.white })) : [];
+  const sheet = linked.find((s) => { const keys = nameKeys(s.name); return !met.some((h) => sideOf(h, keys)); });
   // V12, round by round: on the event's days, the games of the day (played today, or imported today from the event)
   const day = tour?.phase === 'during' ? await roundDay(tour, event, now) : undefined;
   const ahead = !!tour && roundAhead(tour, day?.played ?? 0);
-  const tournament = tour && { ...tour, event, sheet: sheet?.key, ahead };
+  const brought = tour?.phase === 'after' && (await eventGames(tour, event)).length > 0; // the day after: its games are in
+  const tournament = tour && { ...tour, event, sheet: sheet?.key, ahead, brought };
   const budget = effectiveBudget(chosen, tour);
   const due = await loadDue(now, { rep, critical });
   const endgames = endgameCounts(cards, now, midnight);
@@ -79,7 +84,8 @@ export async function loadPlanData(now = Date.now()) {
   if (serious.today > 0) worked.add('selfreview');
   if (memoryRuns.length) worked.add('memory');
   const pace = paceMs(recent, split ? { ...due, lines: 0 } : due);
-  const shown = await shownToday(now, budget, tour?.phase, worked);
+  // a prep row nobody read goes once everyone it was for has been played; one read today stays, done
+  const shown = (await shownToday(now, budget, tour?.phase, worked)).filter((i) => i.kind !== 'prep' || sheet || !linked.length || (prepSeen ?? -Infinity) >= midnight);
   // V18: the game to review yourself, or the one reviewed today from a row already shown; a classical or
   // correspondence game sets the row's pace by its length, and so does one with no speed (W2: an over-the-board PGN
   // without a TimeControl), paced as classical; with an event close or on, a first pass (W3, plan.ts makePlan)
@@ -91,7 +97,7 @@ export async function loadPlanData(now = Date.now()) {
     longSelf, thinking, extra, counts, level, worked, shown, budget: { ms: budget * 60_000, pace },
     // on the event's days a prep row only while a round is ahead; it is for the next one, so read since the last game
     tournament: tour && { phase: tour.phase, prep: tour.phase !== 'during' || ahead ? sheet?.key : undefined, check: day?.game?.id } });
-  const prepFrom = ahead && day?.game ? Math.max(midnight, day.game.importedAt) : midnight;
+  const prepFrom = ahead && sheet && day?.game ? Math.max(midnight, day.game.importedAt) : midnight;
   const checkDone = !!day?.game && (check?.id === day.game.id || !!(await loadSelf(day.game.id)));
   await settleShown(now, [cards, outs]); // before today's rows replace the last day's
   await db.settings.put({ key: SHOWN, value: { day: dayKey(now), budget, phase: tour?.phase, items: plan.items } }).catch(() => {});
@@ -135,11 +141,17 @@ const shownSelfGame = async (shown: PlanItem[]): Promise<GameRow | undefined> =>
  *  an event with no name, counts as before. */
 async function roundDay(t: Active, event: string, now: number) {
   const today = dayKey(now);
-  const [y, m, d] = t.start.split('-').map(Number);
-  const games = (await db.games.where('date').aboveOrEqual(Math.min(new Date(y, m - 1, d).getTime(), Date.UTC(y, m - 1, d)))
-    .filter((g) => { const e = tagValue(g.event); return g.source === 'pgn' && !againstBot(g) && (!e || !event || sameEvent(e, event)); }).toArray())
-    .filter((g) => gameDay(g) >= t.start && (gameDay(g) === today || dayKey(g.importedAt) === today));
+  const games = (await eventGames(t, event)).filter((g) => g.source === 'pgn' && (gameDay(g) === today || dayKey(g.importedAt) === today));
   return { played: games.filter((g) => gameDay(g) === today).length, game: games.sort((a, b) => b.importedAt - a.importedAt || b.date - a.date)[0] };
+}
+
+/** The games from an event so far: those naming it, and PGN games since its first day that name none (or any, when the
+ *  event has no name). */
+async function eventGames(t: Active, event: string) {
+  const [y, m, d] = t.start.split('-').map(Number);
+  return (await db.games.where('date').aboveOrEqual(Math.min(new Date(y, m - 1, d).getTime(), Date.UTC(y, m - 1, d)))
+    .filter((g) => { const e = tagValue(g.event); return !againstBot(g) && (e && event ? sameEvent(e, event) : g.source === 'pgn'); }).toArray())
+    .filter((g) => gameDay(g) >= t.start);
 }
 
 // an attempt's mode, and the plan row it counts for

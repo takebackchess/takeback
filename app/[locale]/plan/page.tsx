@@ -80,9 +80,11 @@ export default function PlanPage() {
           <section aria-labelledby="lesson-h">
             <div className={PROGRAMME_HEAD}>
               <SectionHead id="lesson-h">{t('plan.lesson')}</SectionHead>
-              <p data-testid="plan-estimate" className={HEAD_NOTE}>
-                {progress.complete ? t('plan.lessonDone') : t('plan.estimate', { count: estimate.total })}
-              </p>
+              {(count > 0 || plan.needsGames) && ( // with nothing planned nothing was done: the title says so (250)
+                <p data-testid="plan-estimate" className={HEAD_NOTE}>
+                  {progress.complete ? t('plan.lessonDone') : t('plan.estimate', { count: estimate.total })}
+                </p>
+              )}
             </div>
             <ol className={SCHEDULE}>
               {plan.needsGames && (
@@ -171,7 +173,8 @@ export default function PlanPage() {
             )}
             <div className={ROW_SETTING}>
               <p aria-hidden="true" className="font-bold">{t('plan.budget')}</p>
-              <Segmented className="mt-2 max-sm:[&>button]:px-2" label={t('plan.budget')} value={String(budget)} onChange={(v) => pickBudget(Number(v) as Budget)}
+              {/* the narrow column has no room for five in a row: three and two, never one alone */}
+              <Segmented className="mt-2 max-sm:[&>button]:px-2 max-sm:[&>button]:basis-[30%] lg:[&>button]:basis-[30%]" label={t('plan.budget')} value={String(budget)} onChange={(v) => pickBudget(Number(v) as Budget)}
                 options={BUDGETS.map((n) => ({ value: String(n), label: t('plan.minutes', { n }) }))} />
             </div>
             {/* T19 tournament mode: the event, and how it shapes the plan */}

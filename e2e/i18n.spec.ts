@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { navLink } from "./helpers";
 
 test("/ru is Russian", async ({ page }) => {
-  await page.goto("/ru");
+  await page.goto("/ru/more");
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
   const puzzles = await navLink(page, "Главное меню", "Задачи");
   await expect(puzzles).toHaveAttribute("href", "/ru/puzzles");

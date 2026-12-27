@@ -23,7 +23,7 @@ export default function SentComic({ comic }: { comic: Comic }) {
         <p>{t('comic.friend.lead')}</p>
       </div>
       <Strip panels={panels} end={end} />
-      <LastPanel fen={comic.fen} uci={comic.uci} best={comic.best} worry={panels[1]?.on} judge={judgeWith(comic.fen, comic.best)} onEnd={setEnd} sent
+      <LastPanel fen={comic.fen} uci={comic.uci} best={comic.best} worry={panels[1]?.on} judge={judgeWith(comic.fen, comic.best)} onEnd={setEnd} whose="friend"
         after={() => <><ButtonLink variant="primary" href="/">{t('comic.friend.own')}</ButtonLink><Send comic={comic} /></>} />
     </section>
   );

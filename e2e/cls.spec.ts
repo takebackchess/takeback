@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import path from "node:path";
 
 // Ruling 6: CLS < 0.1 on a fresh, phone-sized load (pages fill in from IndexedDB after first paint).
-const ROUTES = ["/", "/puzzles", "/puzzles/rated", "/memory", "/plan", "/blindfold", "/masters", "/masters/lessons/opera", "/settings"];
+const ROUTES = ["/", "/otto", "/more", "/puzzles", "/puzzles/rated", "/memory", "/plan", "/blindfold", "/masters", "/masters/lessons/opera", "/settings"];
 const DIR = path.join(__dirname, "fixtures", "puzzles");
 
 async function servePuzzles(page: Page) {

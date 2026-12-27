@@ -81,6 +81,23 @@ export function Otto({ pose = 'look', className = 'size-24' }: { pose?: OttoPose
   );
 }
 
+/** Otto as a piece on the board (components/otto): in the story Otto is there whatever Settings say. `queen`: with the crown of the last row. */
+export const OttoPiece = ({ queen }: { queen?: boolean }) => (
+  <svg viewBox={queen ? '-6 -22 134 140' : '-6 -6 134 124'} aria-hidden="true" focusable="false">
+    <g className="otto-line">
+      <path d="M46 68c1 14-5 25-14 32h58c-9-7-15-18-14-32Z" />
+      <path d="M29 116c-3.500 0-5-1.800-5-4.500 0-6.500 5-11 12-12h50c7 1 12 5.500 12 12 0 2.700-1.500 4.500-5 4.500Z" />
+      <path d="M39 72c0-5 44-5 44 0 0 4.500-6 8-22 8s-22-3.500-22-8Z" />
+    </g>
+    {queen && <path d="M34 16 28-14l16 13L61-19 78-1 94-14 88 16Z" className="otto-line otto-cloth" />}
+    <Tails />
+    <path d="M61 7c18 0 30 13 31 31 1 19-12 32-31 32S29 57 30 38C31 20 43 7 61 7Z" className="otto-line" />
+    <Band down={false} />
+    {EYES.map((x) => <g key={x}><path d={eye(x, 0.1)} fill={WHITE} stroke={DARK} strokeWidth="2" /><circle cx={x + 2} cy="47" r="4.600" fill={DARK} /><circle cx={x + 3.6} cy="45.400" r="1.300" fill={WHITE} /></g>)}
+    <path d="M65 60.500q5 1.500 9-.500" fill="none" stroke={DARK} strokeWidth="2.600" strokeLinecap="round" />
+  </svg>
+);
+
 const CLOTH = { className: 'otto-line otto-cloth' };
 
 /** The band's two ends, hanging from the knot behind the head. */

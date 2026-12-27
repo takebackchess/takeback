@@ -6,7 +6,7 @@ import { Section } from '@/components/settings/Section';
 import { GroupHead, Row } from '@/components/settings/Entry';
 import { getSession, type Session } from '@/components/settings/AccountPanel';
 import { useT } from '@/components/i18n/I18nProvider';
-import { everSynced, gamesOnlyHere } from '@/lib/sync';
+import { everSynced, gamesOnlyHere, SYNC_EVENT, syncHold } from '@/lib/sync';
 import { wipeDevice } from '@/lib/wipe';
 
 const SESSION_MS = 10_000; // how long the question waits to hear whether you are signed in
@@ -22,10 +22,13 @@ export default function WipePanel() {
   // signed in or not isn't known, or this device synced once: an account may hold a copy, and nothing here can check it
   const unsure = (s: Session) => !s.user && (s.unknown || everSynced());
   useEffect(() => {
-    void getSession().then((s) => {
+    const look = () => void getSession().then((s) => {
       setAccount(s.user?.id ?? '');
-      if (unsure(s)) setNote(t('settings.wipe.unsure'));
+      if (!s.user) setNote(unsure(s) ? t('settings.wipe.unsure') : ''); // signed in, a warning from wipe() stays
     });
+    look();
+    window.addEventListener(SYNC_EVENT, look); // signed out on this page: no longer "You are signed in"
+    return () => window.removeEventListener(SYNC_EVENT, look);
   }, [t]);
 
   async function wipe() {
@@ -43,8 +46,15 @@ export default function WipePanel() {
     }
     setMessage('');
     if (!window.confirm(ask)) { setBusy(false); return; }
+    let stays = !!session.user || !!session.unknown; // known to be signed out: nothing of the account stays (253)
+    // signed in and syncing, the next visit would fetch it all again (115)
+    if (session.user && syncHold(session.user.id) !== 'off' && window.confirm(t('settings.wipe.signOut'))) {
+      const out = await fetch('/api/auth/session', { method: 'DELETE' }).catch(() => null);
+      if (!out?.ok) { setMessage(t('settings.wipe.signOutFailed')); setBusy(false); return; }
+      stays = false;
+    }
     try {
-      await wipeDevice();
+      await wipeDevice(stays);
       window.location.reload();
     } catch {
       setMessage(t('settings.wipe.failed'));

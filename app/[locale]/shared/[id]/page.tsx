@@ -163,7 +163,7 @@ function SharedProfile() {
               {d.homework.map((h, i) => {
                 const tried = h.marks && h.total - (h.marks.split('-').length - 1);
                 return (
-                  <li key={h.id ?? i} className={ITEM} data-testid="shared-homework">
+                  <li key={i} className={ITEM} data-testid="shared-homework">
                     <bdi className="font-medium">{h.title}</bdi>{h.due && <span className="text-ink-soft"> · {t('puzzles.homeworkDue', { date: fmt.day(dueDay(h.due)) })}</span>}{' '}
                     {/* a link made before marks were kept carries the counts alone */}
                     <span className="text-ink-soft tabular-nums">{h.marks === undefined ? t('shared.homeworkLine', { firstTry: h.firstTry, total: h.total, solved: h.solved })

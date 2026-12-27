@@ -1,4 +1,6 @@
 import { Chess } from 'chess.js';
+import { db } from '@/lib/db';
+import type { MistakeRow } from '@/lib/types';
 
 const MAX_PLIES = 5; // your three moves and the two replies between them
 
@@ -19,4 +21,10 @@ export function mistakeLine(fen: string, bestUci: string, bestLine?: string[]): 
   } catch { /* stop at the first unplayable SAN */ }
   if (uci[0] !== bestUci) return [bestUci];
   return uci.slice(0, uci.length % 2 ? uci.length : uci.length - 1);
+}
+
+/** A mistake as the puzzle board starts it: the opponent's move that led there plays first, then the stored engine line. */
+export async function mistakeStart(m: MistakeRow): Promise<{ before?: string; opening?: string; fen: string; solution: string[] }> {
+  const [row, prev] = await db.moves.bulkGet([[m.gameId, m.ply], [m.gameId, m.ply - 1]]).catch(() => []); // nothing stored: the best move alone
+  return { ...(prev && { before: prev.fen, opening: prev.uci }), fen: m.fen, solution: mistakeLine(m.fen, m.bestUci!, row?.bestLine) };
 }

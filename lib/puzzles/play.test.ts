@@ -69,6 +69,13 @@ describe('nextReview', () => {
     expect(await nextReview(NOW)).toBe(NOW + 2 * DAY);
   });
 
+  it('names the start of the day a card is asked from, not its hour (249)', async () => {
+    const at = new Date(2026, 5, 13, 23, 59).getTime(), due = new Date(2026, 5, 14, 20).getTime();
+    await db.mistakes.add({ ...mistake('valid'), tags: [] });
+    await db.cards.add({ ...card('valid', due), fsrs: { due, reps: 2, scheduled_days: 4, last_review: due - 4 * DAY } as never });
+    expect(await nextReview(at)).toBe(new Date(2026, 5, 14).getTime());
+  });
+
   it('is undefined when only orphans remain', async () => {
     await db.cards.bulkAdd([card('orphan', NOW - DAY), card('gone', NOW + DAY)]);
     expect(await nextReview(NOW)).toBeUndefined();

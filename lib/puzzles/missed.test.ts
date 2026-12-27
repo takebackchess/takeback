@@ -40,7 +40,8 @@ it('once solved, the next visit is a new position on the same idea; missed, that
   await settleMissed((await dueMissed(at(2)))[0], { solved: true, timeMs: 1 }, at(2));
   const [next] = await dueMissed(at(28));
   expect(next).toMatchObject({ id: 'p', fresh: true, puzzle: { id: 'q', themes: ['fork'] } });
-  await settleMissed(next, { solved: false, timeMs: 1 }, at(28));
+  await settleMissed(next, { solved: false, timeMs: 1, depth: 1, of: 3 }, at(28));
+  expect((await db.puzzleAttempts.toArray()).at(-1)).toMatchObject({ mode: 'missed', depth: 1, of: 3 }); // counts in "How far ahead do you see?" (268)
   expect(await dueMissed(at(29))).toMatchObject([{ id: 'p', fresh: true, puzzle: { id: 'q' } }]);
   expect(await getRating()).toEqual(before);
   expect(await db.puzzleAttempts.toArray()).toMatchObject([{ puzzleId: 'p', mode: 'missed', solved: true }, { puzzleId: 'q', mode: 'missed', solved: false, themes: ['fork'] }]);

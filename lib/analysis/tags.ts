@@ -1,7 +1,7 @@
 import { Chess, type Color, type Move, type Square } from 'chess.js';
 import type { MoveClass, Score } from './classify';
 import en from '@/messages/en/games.json';
-import { VALUE, afterMove, attackedBy, discovered, endsInMate, lineAttacks, materialGain, phaseOf } from './motifs';
+import { VALUE, afterMove, attackedBy, discovered, endsInMate, forks, lineAttacks, materialGain, phaseOf } from './motifs';
 
 export const TAGS = [
   'hung_piece', 'missed_fork', 'missed_pin', 'missed_skewer', 'missed_discovered', 'missed_mate',
@@ -12,8 +12,10 @@ export const TAGS = [
 export type Tag = (typeof TAGS)[number];
 /** The tag set's version, stored per game (GameRow.tagsVersion): retag.ts re-tags games tagged with an older set.
  *  Bump it whenever detectTags changes what it tags. 2: positional tags. 3: one positional miss per error, a one-pawn
- *  tactic gate, a real counterplay check. 4: no endgame with heavy pieces and queens on (motifs.ts phaseOf). */
-export const TAGS_VERSION = 4;
+ *  tactic gate, a real counterplay check. 4: no endgame with heavy pieces and queens on (motifs.ts phaseOf).
+ *  5: pins and skewers between pieces only, back-rank mates only along the rank. 6: a fork hits two pieces worth taking, no pawns.
+ *  7: so does a discovered attack; a loose piece taken with another man is not one left untaken. */
+export const TAGS_VERSION = 7;
 
 // English labels and explanations, for code outside the UI (tests, exports). Pages use t(`tag.${t}`) and t(`tag.${t}.text`).
 export const TAG_LABEL = Object.fromEntries(TAGS.map((t) => [t, en[`tag.${t}`]])) as Record<Tag, string>;
@@ -118,13 +120,13 @@ export interface TagCtx {
 const isMateFor = (s: Score | undefined, color: Color) =>
   s?.mate !== undefined && (color === 'w' ? s.mate > 0 : s.mate < 0);
 
-// True when the line ends in mate against `mated` and that king sits on its own first rank.
-function mateOnFirstRank(fen: string, pv: string[], mated: Color): boolean {
+// True when the line ends in mate against `mated`, its king on its own first rank, by a rook or queen along that rank.
+function backRankMate(fen: string, pv: string[], mated: Color): boolean {
   if (!endsInMate(fen, pv)) return false;
   const c = new Chess(fen);
   for (const u of pv) c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
   const k = c.findPiece({ type: 'k', color: mated })[0];
-  return k?.[1] === (mated === 'w' ? '1' : '8');
+  return k?.[1] === (mated === 'w' ? '1' : '8') && c.attackers(k, mated === 'w' ? 'b' : 'w').some((s) => s[1] === k[1] && 'rq'.includes(c.get(s)!.type));
 }
 
 export function detectTags(ctx: TagCtx): { available: Tag[]; missed: Tag[] } {
@@ -142,8 +144,7 @@ export function detectTags(ctx: TagCtx): { available: Tag[]; missed: Tag[] } {
     const mv = b.history({ verbose: true }).at(-1)!;
     const hit = attackedBy(b, to);
     if (wins) {
-      if (hit.length >= 2 && hit.reduce((s, q) => s + VALUE[b.get(q)!.type], 0) > VALUE[b.get(to)!.type])
-        motif.add('missed_fork');
+      if (forks(b, to).length) motif.add('missed_fork');
       const kinds = lineAttacks(b, to).map((l) => l.kind);
       if (kinds.includes('pin')) motif.add('missed_pin');
       if (kinds.includes('skewer')) motif.add('missed_skewer');
@@ -157,8 +158,8 @@ export function detectTags(ctx: TagCtx): { available: Tag[]; missed: Tag[] } {
 
   const missMate = isMateFor(ctx.scoreBefore, mover);
   if (missMate) avail.add('missed_mate');
-  const backBest = !!b && mateOnFirstRank(fen, bestPv, mover === 'w' ? 'b' : 'w');
-  const backReply = !!after && mateOnFirstRank(after.fen(), replyPv, mover);
+  const backBest = !!b && backRankMate(fen, bestPv, mover === 'w' ? 'b' : 'w');
+  const backReply = !!after && backRankMate(after.fen(), replyPv, mover);
   if (backBest || backReply) avail.add('back_rank');
   avail.add('hung_piece');
   avail.add('allowed_tactic');
@@ -185,6 +186,7 @@ export function detectTags(ctx: TagCtx): { available: Tag[]; missed: Tag[] } {
     if (backReply || (backBest && played !== best)) missed.add('back_rank');
     if (missMate && !isMateFor(ctx.scoreAfter, mover)) missed.add('missed_mate');
     if (played !== best) for (const t of motif) missed.add(t);
+    if (played.slice(2, 4) === best?.slice(2, 4)) missed.delete('missed_capture'); // taken, with another man than the best one (257)
     if (after && replyPv.length) {
       const a = after.fen();
       // Net from the mover's side over played + reply, so a recaptured trade nets to zero.
@@ -253,6 +255,8 @@ function activates(fen: string, s: { c: Chess; m: Move }): boolean {
 /** A pawn push (no capture, no promotion) after which the pawn attacks an enemy pawn. */
 const isBreak = ({ c, m }: { c: Chess; m: Move }) =>
   m.piece === 'p' && !m.captured && !m.promotion && attackedBy(c, m.to).some((q) => c.get(q)?.type === 'p');
+/** Whether `uci` from `fen` is a pawn break. */
+export const isPawnBreak = (fen: string, uci: string | undefined) => { const s = step(fen, uci); return !!s && isBreak(s); };
 /** line[0] takes a knight, bishop, rook or queen and line[1] takes back on that square, for about equal value. */
 function isTrade(fen: string, line: string[]): boolean {
   const a = step(fen, line[0]);

@@ -1,7 +1,7 @@
 import { Chess, type Square } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { sceneSvg, spotOf } from './scene';
-import { badEnding, mistakeStrip, newEnding } from './story';
+import { badEnding, mistakeStrip, newEnding, sameEnding } from './story';
 
 const SCHOLAR = 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3';
 const SHILLING = 'r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
@@ -66,6 +66,15 @@ it('whoever speaks is inside the panel, seen from either side', () => {
   }
 });
 
+it('a wrong try has the same ending only when the same piece mates there, or takes the same piece there', () => {
+  const old = mistakeStrip({ fen: SCHOLAR, uci: 'g8f6', line: ['h5f7'] }).at(-1)!;
+  expect(sameEnding(badEnding(SCHOLAR, 'a7a6', ['h5f7'])!, old)).toBe(true);
+  expect(sameEnding({ ...old, fen: old.fen.replace('Q', 'B') }, old)).toBe(false); // another piece mates
+  expect(sameEnding(newEnding(SCHOLAR, 'g7g6')!, old)).toBe(false);
+  const loss = { ...old, bang: 'loss' as const };
+  expect(sameEnding(loss, loss)).toBe(true);
+  expect(sameEnding({ ...loss, fen: loss.fen.replace('K1NR', 'K2R') }, loss)).toBe(false); // something else was lost
+});
 it('a wrong try whose reply attacks two pieces at once shows that reply', () => {
   const p = badEnding('r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', 'f3e5', ['d8g5']);
   expect(p?.say).toMatchObject({ key: 'comic.say.fork', who: 'g5' });

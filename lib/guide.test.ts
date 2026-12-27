@@ -32,6 +32,8 @@ const OUTSIDE = [
   '/feedback', // the footer's link for testers
   '/blindfold/play', // opened from a blindfold level
   '/openings/basics', // the first thing on Openings
+  '/otto', // the first page for someone new, before any loop
+  '/more', // what the front page's one door opens: the whole app, introduced
   '/puzzles/homework', // opened from a homework set
   '/puzzles/theme', // needs a theme: the "By theme" row goes to the picker on the Puzzles page
 ];

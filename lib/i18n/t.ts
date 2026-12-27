@@ -24,7 +24,8 @@ export function createT(locale: Locale, messages: Catalog, fallback: Catalog = {
   return (key, vars) => {
     const n = vars?.count;
     const msg = (typeof n === 'number' ? look(`${key}_${plural.select(n)}`) ?? look(`${key}_other`) : undefined) ?? look(key) ?? key;
-    return vars ? msg.replace(/\{(\w+)\}/g, (m, v: string) => (v in vars ? String(vars[v]) : m)) : msg;
+    // a value that ends in its own full stop ("11 дек. 2026 г.") takes the place of the sentence's
+    return vars ? msg.replace(/\{(\w+)\}(\.(?!\.))?/g, (m, v: string, stop = '') => (v in vars ? String(vars[v]) + (/[^.]\.$/.test(String(vars[v])) ? '' : stop) : m)) : msg;
   };
 }
 

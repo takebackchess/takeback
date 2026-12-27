@@ -7,7 +7,7 @@ import { importFixture, LICHESS_GAMES } from "./helpers";
 import { TAGS_VERSION } from "../lib/analysis/tags";
 
 // Later tasks append their routes. /games and /profile here show their empty states.
-const ROUTES: string[] = ["/", "/import", "/games", "/wall", "/profile", "/puzzles", "/memory", "/play", "/blindfold", "/blindfold/lines", "/blindfold/play?level=5", "/puzzles/streak", "/puzzles/storm", "/puzzles/race", "/masters", "/masters/guess", "/masters/lessons/opera", "/plan", "/due", "/offline", "/nope", "/settings", "/about", "/learn", "/es/play", "/es/blindfold", "/es/blindfold/1", "/es", "/es/import", "/es/games", "/es/profile", "/es/plan", "/es/due", "/es/puzzles", "/es/puzzles/streak", "/es/puzzles/storm", "/es/puzzles/race", "/es/memory", "/es/offline", "/es/masters", "/es/masters/guess", "/es/nope", "/es/settings", "/es/about", "/es/learn", "/report", "/prep", "/puzzles/judge", "/puzzles/repertoire", "/puzzles/critical", "/puzzles/playout", "/puzzles/cycle", "/es/report", "/es/prep", "/es/puzzles/judge", "/profile/patterns", "/profile/thinking", "/profile/openings", "/es/profile/thinking", "/homework", "/homework/nope", "/shared/nope", "/es/shared/nope", "/puzzles/homework", "/guide", "/es/guide", "/openings", "/openings/italian", "/openings/basics", "/openings/play"];
+const ROUTES: string[] = ["/", "/otto", "/more", "/import", "/games", "/wall", "/profile", "/puzzles", "/memory", "/play", "/blindfold", "/blindfold/lines", "/blindfold/play?level=5", "/puzzles/streak", "/puzzles/storm", "/puzzles/race", "/masters", "/masters/guess", "/masters/lessons/opera", "/plan", "/due", "/offline", "/nope", "/settings", "/about", "/learn", "/es/play", "/es/blindfold", "/es/blindfold/1", "/es", "/es/import", "/es/games", "/es/profile", "/es/plan", "/es/due", "/es/puzzles", "/es/puzzles/streak", "/es/puzzles/storm", "/es/puzzles/race", "/es/memory", "/es/offline", "/es/masters", "/es/masters/guess", "/es/nope", "/es/settings", "/es/about", "/es/learn", "/report", "/prep", "/puzzles/judge", "/puzzles/repertoire", "/puzzles/critical", "/puzzles/playout", "/puzzles/cycle", "/es/report", "/es/prep", "/es/puzzles/judge", "/profile/patterns", "/profile/thinking", "/profile/openings", "/es/profile/thinking", "/homework", "/homework/nope", "/shared/nope", "/es/shared/nope", "/puzzles/homework", "/guide", "/es/guide", "/openings", "/openings/italian", "/openings/basics", "/openings/play"];
 
 // Axe (light/dark is set by the caller), keyboard focus on the first three tab stops, and no page scroll at 360px.
 async function check(page: Page) {
@@ -167,9 +167,11 @@ for (const colorScheme of ["light", "dark"] as const) {
 // The theme chosen in /settings overrides the device: dark over a light device, light over a dark one.
 for (const [theme, colorScheme] of [["dark", "light"], ["light", "dark"]] as const) {
   test(`a11y /settings with data-theme=${theme} on a ${colorScheme} device`, async ({ page }) => {
-    await page.addInitScript((t) => localStorage.setItem("bs-theme", t), theme);
     await page.emulateMedia({ colorScheme });
     await page.goto("/settings");
+    // chosen, not only written to this device's mirror: the stored setting, read a moment later, wins over that
+    await page.locator(`input[name="theme"][value="${theme}"]`).check();
+    await page.evaluate(() => scrollTo(0, 0)); // nothing half under the bar
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await check(page);
   });
@@ -391,7 +393,7 @@ test("keyboard only: /puzzles/judge before and after answering", async ({ page }
   await page.getByTestId("judge-reveal").focus();
   await tabTo(page, page.getByRole("button", { name: "Next position" }));
   await page.keyboard.press("Enter");
-  await expect(answers.first()).toBeFocused();
+  await expect(page.getByRole("group", { name: "How do you stand here?" })).toBeFocused(); // not on an answer: a held Enter must not give one
 });
 
 test("keyboard only: /prep form and the built sheet", async ({ page }) => {

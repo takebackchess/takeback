@@ -68,11 +68,11 @@ describe('threatOf', () => {
     expect(t).toMatchObject({ uci: 'h5f7', san: 'Qxf7+', line: ['Qxf7+'], punished: true });
     expect(t!.gain).toBeGreaterThan(15);
   });
-  it('drops a line that wins nothing: an even trade, or material given back, below a 30-point swing', () => {
+  it('drops a line that wins nothing, however large the swing: an even trade, or material given back (256)', () => {
     // 1.e4 d5, White to move again: exd5 Qxd5 is an even trade
     const trade = cand({ nullFen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2' });
     expect(threatOf(trade, an('e4d5', 200, ['e4d5', 'd8d5']))).toBeUndefined(); // ~68 %: 18 points, nothing won
-    expect(threatOf(trade, an('e4d5', 600, ['e4d5', 'd8d5']))).toBeDefined(); // ~90 %: a swing that large stands alone
+    expect(threatOf(trade, an('e4d5', 600, ['e4d5', 'd8d5']))).toBeUndefined(); // ~90 %, and still an even trade
     expect(threatOf(cand(), an('h5f7', 250, ['h5f7', 'e8f7']))).toBeUndefined(); // the queen for a pawn
     expect(threatOf(cand(), { bestUci: 'h5f7', score: { mate: 3 }, pv: ['h5f7', 'e8f7'] })).toBeDefined(); // mate wins
   });
@@ -94,8 +94,8 @@ describe('threatOf', () => {
     expect(threatOf(cand({ reply: 'g1f3' }), an('h5f7', 400))!.punished).toBe(false);
     // the opponent is Black here: a big White score is no threat for Black
     const black = cand({ nullFen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2' });
-    expect(threatOf(black, an('d8h4', 400))).toBeUndefined();
-    expect(threatOf(black, an('d8h4', -400))).toBeDefined();
+    expect(threatOf(black, an('d8h4', 400, ['d8h4', 'a2a3', 'h4e4']))).toBeUndefined();
+    expect(threatOf(black, an('d8h4', -400, ['d8h4', 'a2a3', 'h4e4']))).toBeDefined();
   });
 });
 
@@ -152,6 +152,13 @@ describe('nullSearch and loadThreat', () => {
     analyseFen.mockResolvedValue({ bestUci: null, score: {}, pv: [] });
     expect(await nullSearch(AFTER_QH5)).toBeUndefined();
     expect(await db.evals.get(AFTER_QH5)).toBeUndefined();
+  });
+
+  it('finds the threat with the disk full: the cache is only a cache', async () => {
+    analyseFen.mockResolvedValue(an('h5f7', 300));
+    const put = vi.spyOn(db.evals, 'put').mockRejectedValue(new DOMException('full', 'QuotaExceededError'));
+    expect(await nullSearch(nullMoveFen(AFTER_QH5)!)).toEqual(an('h5f7', 300));
+    put.mockRestore();
   });
 
   it('skips held-back games, speeds out of stats and threats found in the last 30 days', async () => {

@@ -8,7 +8,7 @@ import { getSession, type Session } from '@/components/settings/AccountPanel';
 import { shareError } from '@/components/share/ShareProfile';
 import { localeHref } from '@/lib/i18n/config';
 import { createLink, LINK_DAYS, linkPath } from '@/lib/share/client';
-import { HOMEWORK_MAX_CHARS, MAX_POSITIONS, parseHomeworkPgn } from '@/lib/share/homework';
+import { HOMEWORK_MAX_CHARS, MAX_PLIES, MAX_POSITIONS, parseHomeworkPgn } from '@/lib/share/homework';
 import { TITLE_MAX } from '@/lib/share/snapshot';
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
@@ -33,6 +33,8 @@ export default function SetHomework() {
   }, []);
 
   const n = read.positions.length;
+  // the link holds the set as it was sent: after a change it is no longer this one
+  const edited = () => { setUrl(''); setMessage(''); };
   const ok = title.trim() && n > 0 && n <= MAX_POSITIONS;
   async function create() {
     if (!ok) return;
@@ -50,23 +52,24 @@ export default function SetHomework() {
   return (
     <main className={MAIN}>
       <PageHeader title={t('homework.title')} lead={t('homework.lead', { days: LINK_DAYS })} />
-      {!session ? <p>{t('home.loading')}</p> : !session.available ? <p>{t('account.notSetUp')}</p> : !session.user ? (
+      {!session ? <p>{t('home.loading')}</p> : !session.available ? <p>{t(session.unknown ? 'share.error.failed' : 'account.notSetUp')}</p> : !session.user ? (
         <p className="max-w-prose">{t('homework.signIn')} <Link href="/settings" className="link">{t('share.toSettings')}</Link></p>
       ) : (
         <form className="box max-w-[40rem] space-y-5 bg-surface p-5" onSubmit={(e) => { e.preventDefault(); void create(); }}>
           <Field label={t('homework.name')}>
-            <input value={title} maxLength={TITLE_MAX} required onChange={(e) => setTitle(e.target.value)} />
+            <input value={title} maxLength={TITLE_MAX} required onChange={(e) => { setTitle(e.target.value); edited(); }} />
           </Field>
           <Field label={t('homework.due')} hint={t('homework.dueHint')}>
-            <input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+            <input type="date" value={due} onChange={(e) => { setDue(e.target.value); edited(); }} />
           </Field>
           <Field label={t('homework.pgn')} hint={t('homework.pgnHint')}>
-            <textarea rows={10} value={pgn} maxLength={HOMEWORK_MAX_CHARS} spellCheck={false} dir="ltr" className="font-mono text-sm" onChange={(e) => { setPgn(e.target.value); setUrl(''); }} />
+            <textarea rows={10} value={pgn} maxLength={HOMEWORK_MAX_CHARS} spellCheck={false} dir="ltr" className="font-mono text-sm" onChange={(e) => { setPgn(e.target.value); edited(); }} />
           </Field>
           {pgn.trim() && (
             // what was read, as a plain line: red when it can't make a set
             <p data-testid="homework-read" className={`tabular-nums ${n > 0 && n <= MAX_POSITIONS ? 'text-ink-soft' : 'text-danger'}`}>
               {t('homework.read', { count: n })}{read.skipped > 0 && <> {t('homework.skipped', { count: read.skipped })}</>}
+              {read.long > 0 && <> {t('homework.long', { count: read.long, max: MAX_PLIES / 2 })}</>}
               {n > MAX_POSITIONS && <> {t('homework.tooMany', { max: MAX_POSITIONS })}</>}
             </p>
           )}

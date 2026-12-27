@@ -5,7 +5,7 @@ import { Section } from '@/components/settings/Section';
 import { CHECK, OPTION, Row } from '@/components/settings/Entry';
 import { useT } from '@/components/i18n/I18nProvider';
 import { PREFS_EVENT } from '@/components/prefs/PrefsProvider';
-import { DEFAULT_STAT_SPEEDS, getStatSpeeds, setStatSpeeds, SPEEDS, type Speed } from '@/lib/settings';
+import { DEFAULT_STAT_SPEEDS, getStatSpeeds, setStatSpeed, SPEEDS, type Speed } from '@/lib/settings';
 
 // Which game speeds count in the profile, plan, seasons and drill targets: saved as soon as they change.
 export default function StatSpeeds() {
@@ -22,10 +22,9 @@ export default function StatSpeeds() {
   }, []);
 
   const toggle = (s: Speed, on: boolean) => {
-    const next = SPEEDS.filter((x) => (x === s ? on : speeds.includes(x)));
-    set(next);
+    set((v) => SPEEDS.filter((x) => (x === s ? on : v.includes(x))));
     setMessage('');
-    setStatSpeeds(next).then(() => setMessage(t('settings.level.saved')), () => setMessage(t('settings.failed')));
+    setStatSpeed(s, on).then((v) => { set(v); setMessage(t('settings.level.saved')); }, () => setMessage(t('settings.failed')));
   };
 
   return (

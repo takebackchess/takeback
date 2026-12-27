@@ -54,10 +54,10 @@ async function doneGames(): Promise<GameRow[]> {
 
 /** Positions to drill now: the ones never solved here yet, and those missed before and due again (first).
  *  One solved with no miss is done for good. `scanned` = analysed games with critical moments worked out. */
-export async function loadCritical(): Promise<{ list: Critical[]; scanned: number; analysed: number }> {
-  const [games, { rest, due }, held] = await Promise.all([doneGames(), loadTimetable('critical', Date.now(), Infinity), heldBack()]);
+export async function loadCritical(now = Date.now()): Promise<{ list: Critical[]; due: ReadonlySet<string> /* of the list, the ones missed before */; scanned: number; analysed: number }> {
+  const [games, { rest, due }, held] = await Promise.all([doneGames(), loadTimetable('critical', now, Infinity), heldBack()]);
   const list = games.flatMap((g) => (held.has(g.id) ? [] : g.critical ?? [])).filter((c) => !rest.has(c.id));
-  return { list: dueFirst(list.sort((a, b) => Number(a.found) - Number(b.found) || b.date - a.date || b.gap - a.gap), due), scanned: games.filter((g) => g.critical).length, analysed: games.length };
+  return { list: dueFirst(list.sort((a, b) => Number(a.found) - Number(b.found) || b.date - a.date || b.gap - a.gap), due), due, scanned: games.filter((g) => g.critical).length, analysed: games.length };
 }
 
 /** Sends the newest analysed games that predate critical moments back through analysis. */

@@ -30,7 +30,7 @@ const MAX_HOMEWORK = 20;
 
 type Rate = { missed: number; available: number };
 type Window = { n: number; pct: number };
-/** A homework set's results. `id`: its link; `marks` (links made before them have none): a letter per position, f
+/** A homework set's results. `id`: its link, which opens the set, so no snapshot keeps it (links made before 2026-12-25 did); `marks` (links made before them have none): a letter per position, f
  *  solved first try, l solved later, s solution shown, x tried and not solved, - not tried. */
 export type HomeworkResult = { id?: string; title: string; due?: string /* YYYY-MM-DD */; total: number; firstTry: number; solved: number; marks?: string };
 const MARKS = /^[flsx-]*$/;
@@ -103,7 +103,7 @@ function homeworkResult(v: unknown): HomeworkResult | null {
   if ((id !== undefined && (typeof id !== 'string' || !LINK_ID.test(id))) || (due !== undefined && !isDayKey(due))) return null;
   if (marks !== undefined && (typeof marks !== 'string' || !MARKS.test(marks) || marks.length !== total
     || countOf(marks, 'f') !== firstTry || countOf(marks, 'f') + countOf(marks, 'l') !== solved)) return null;
-  return { ...(id !== undefined && { id: id as string }), title, ...(due !== undefined && { due: due as string }), total, firstTry, solved, ...(marks !== undefined && { marks: marks as string }) };
+  return { title, ...(due !== undefined && { due: due as string }), total, firstTry, solved, ...(marks !== undefined && { marks: marks as string }) };
 }
 
 /** Every item kept, or null when one is bad. */

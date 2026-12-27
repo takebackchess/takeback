@@ -111,6 +111,21 @@ test("storm: time runs out once; race then has a ghost", async ({ page }) => {
   await expect(page.getByTestId("last-race")).toHaveText("");
 });
 
+test("a run's rules are drawn, Start is on the first screen, and a screen reader gets the sentence", async ({ page }) => {
+  await servePuzzles(page);
+  for (const [width, height] of [[1366, 650], [390, 740], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/puzzles/storm");
+    await expect(page.locator(".c-rules > .c-panel")).toHaveCount(3);
+    await expect(page.getByRole("button", { name: "Start" })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+  await expect(page.locator(".c-rules")).toHaveText(/3:00.*\+3 s.*−10 s/);
+  await expect(page.getByRole("paragraph").filter({ hasText: "Three minutes on the clock. Each solve adds 3 seconds, each miss costs 10." })).toHaveCount(1);
+  await page.goto("/puzzles/streak");
+  await expect(page.locator(".c-rules > .c-panel")).toHaveCount(2);
+});
+
 test("race with no ghost says so", async ({ page }) => {
   await servePuzzles(page);
   await page.goto("/puzzles/race");
@@ -171,4 +186,12 @@ test("puzzles hub: the sheet of all drills has each run with its last score; the
   await expect(chart.getByRole("table", { name: "Storm scores per day" }).getByRole("row")).toHaveCount(4); // header and 3 days
   await chart.getByLabel("Mode").selectOption("streak");
   await expect(chart.getByText("The chart appears once you have runs on two different days.")).toBeVisible();
+});
+
+test("Start can be pressed while the drawn figures still pop in over it", async ({ page }) => {
+  await page.goto("/puzzles/storm");
+  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
+  await page.addStyleTag({ content: ".c-rules .c-bang { animation: none !important; transform: rotate(-24deg) scale(2.2) !important; }" }); // their first frame
+  await page.getByRole("button", { name: "Start" }).click({ timeout: 3000 });
+  await expect(page.locator("[data-puzzle-id]")).toBeVisible();
 });

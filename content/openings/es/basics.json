@@ -13,13 +13,13 @@
       "title": "Saca tus piezas",
       "text": "Una pieza en su casilla inicial no hace nada. Primero salen los caballos y los alfiles, hacia el centro. La dama espera: si sale pronto, la persiguen.",
       "ask": "Saca un caballo o el alfil.",
-      "good": "Una pieza más en juego. Mejor aún si la jugada ataca algo: el caballo de f3 mira al peón de e5.",
+      "good": "Una pieza más en juego. Mejor aún si la jugada ataca algo: desde f3, un caballo mira al peón de e5.",
       "hint": "Las flechas muestran dos buenas jugadas."
     },
     "once": {
       "title": "Cada jugada, una pieza nueva",
       "text": "El caballo de f3 ya está bien colocado. Si lo mueves otra vez, regalas un tiempo a las negras. En las diez primeras jugadas intenta mover cada pieza una sola vez, salvo que ganes algo o tengas que salvar algo.",
-      "ask": "Mueve una pieza que siga en su casilla inicial.",
+      "ask": "Saca un caballo o un alfil que siga en su casilla inicial.",
       "good": "Ya ha salido una segunda pieza, y el caballo conserva su buena casilla de f3.",
       "hint": "El alfil de f1 y el caballo de b1 todavía no se han movido."
     },

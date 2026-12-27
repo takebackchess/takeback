@@ -11,15 +11,15 @@ import { getLineLength, setLineLength, LINE_LENGTHS, type LineLength } from '@/l
 import { addJudging, nextReview, settleCritical, settleLessonMistake, settleMistake, settlePuzzle } from '@/lib/puzzles/play';
 import { loadCritical, rescanRecent, type Critical } from '@/lib/puzzles/critical';
 import { queue } from '@/lib/analysis/queue';
-import { alsoGood, disposeRefuteEngine } from '@/lib/puzzles/refute';
+import { disposeRefuteEngine, weighOwn } from '@/lib/puzzles/refute';
 import { DaySet } from '@/lib/plan/day';
-import { mistakeLine } from '@/lib/puzzles/mistakeLine';
+import { mistakeStart } from '@/lib/puzzles/mistakeLine';
 import MistakeNote from '@/components/puzzle/MistakeNote';
-import { db } from '@/lib/db';
 import { ratingProvisional } from '@/lib/puzzles/rating';
 import { toSessionStart } from '@/lib/puzzles/session';
 import { forTag, trainHref } from '@/lib/puzzles/targets';
 import { ownFirst } from '@/lib/puzzles/ownFirst';
+import { heldBack } from '@/lib/review/self';
 import { loadTargets } from '@/lib/skillRecord';
 import { TAG_DRILL, type Tag } from '@/lib/analysis/tags';
 import { themeLabel } from '@/lib/puzzles/themes';
@@ -42,18 +42,18 @@ type State =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
   | { kind: 'empty'; text: string }
+  | { kind: 'held'; n: number /* games waiting for your own review, and no card yet */ }
   | { kind: 'notarget' }
   | { kind: 'notheme' }
   | { kind: 'puzzle'; p: Puzzle; rating: number; n: number /* rated attempts before it */ }
-  | { kind: 'mistake'; m: MistakeRow; solution: string[] }
+  | { kind: 'mistake'; m: MistakeRow; start: Awaited<ReturnType<typeof mistakeStart>> }
   | { kind: 'critical'; c: Critical; left: number }
   | { kind: 'nocritical'; unscanned: number };
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 
 async function mistakeState(m: MistakeRow): Promise<State> {
-  const row = await db.moves.get([m.gameId, m.ply]); // its bestLine is the engine's PV from the mistake position
-  return { kind: 'mistake', m, solution: mistakeLine(m.fen, m.bestUci!, row?.bestLine) };
+  return { kind: 'mistake', m, start: await mistakeStart(m) };
 }
 
 async function loadNext(mode: Mode, theme: string, tag: Tag | undefined, seen: Set<string>, t: TFn, fromNow: (at: number) => string): Promise<State> {
@@ -61,6 +61,8 @@ async function loadNext(mode: Mode, theme: string, tag: Tag | undefined, seen: S
     const next = (await dueCards()).find((d) => !seen.has(d.card.id));
     if (next) return mistakeState(next.mistake);
     const at = await nextReview();
+    const held = at === undefined ? (await heldBack()).size : 0;
+    if (held) return { kind: 'held', n: held };
     return { kind: 'empty', text: at === undefined ? t('puzzles.noMistakes') : t('puzzles.noCards', { when: fromNow(at) }) };
   }
   if (mode === 'critical') {
@@ -85,7 +87,6 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
   const fmt = useFormat();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [result, setResult] = useState<{ before: number; after: number }>();
-  const [saveError, setSaveError] = useState('');
   const [tick, setTick] = useState(0);
   // This session's tally; `last` is set while the finished puzzle is on screen.
   const [tally, setTally] = useState<{ solved: number; tried: number; last?: boolean }>({ solved: 0, tried: 0 });
@@ -123,7 +124,6 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
         if (s.kind === 'critical') seen.current.today().add(s.c.id);
         // a left page that comes back loads a new puzzle too: the last one's result goes with it
         setResult(undefined);
-        setSaveError('');
         setTally((x) => ({ ...x, last: undefined }));
         setState(s);
         if (tick > 0) region.current?.focus({ preventScroll: true }); // after "Next puzzle", keep keyboard focus in the puzzle area
@@ -135,7 +135,7 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
     return () => { alive = false; };
   }, [mode, theme, tag, tick, t, fmt]);
 
-  const next = () => { setState({ kind: 'loading' }); setResult(undefined); setSaveError(''); setTally((t) => ({ ...t, last: undefined })); setTick((t) => t + 1); };
+  const next = () => { setState({ kind: 'loading' }); setResult(undefined); setTally((t) => ({ ...t, last: undefined })); setTick((t) => t + 1); };
 
   // after the attempt this verdict belongs to is saved (saving runs in order)
   const onJudged = (puzzleId: string, j: { bestListed: boolean; missedKinds: string[] }) =>
@@ -143,7 +143,7 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
 
   function onDone(r: { solved: boolean; timeMs: number; partial?: boolean; calc?: boolean }) {
     setTally((t) => ({ solved: t.solved + Number(r.solved), tried: t.tried + 1, last: r.solved }));
-    const fail = (e: unknown) => setSaveError(t('puzzles.saveFailed', { error: (e as Error).message }));
+    const fail = () => {}; // <SaveFailed> says it
     if (state.kind === 'puzzle') saving.current = settlePuzzle(state.p, mode as DbMode, r).then(setResult, fail);
     else if (state.kind === 'mistake') saving.current = (mode === 'mistakes' ? settleMistake : settleLessonMistake)(state.m.id, r).catch(fail);
     else if (state.kind === 'critical') saving.current = settleCritical(state.c.id, r).catch(fail);
@@ -172,6 +172,8 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
     body = <div role="alert" className="space-y-3"><p>{state.message}</p><Button onClick={next}>{t('puzzles.tryAgain')}</Button></div>;
   else if (state.kind === 'empty')
     body = <><p className="text-title">{state.text}</p><ButtonLink href="/puzzles">{t('puzzles.back')}</ButtonLink>{report}</>;
+  else if (state.kind === 'held')
+    body = <p className="max-w-[40rem] text-title"><T k="puzzles.heldGames" vars={{ n: state.n }} components={{ link: (x) => <Link className="link" href="/games">{x}</Link> }} /></p>;
   else if (state.kind === 'notarget')
     body = <>{own}<p><T k={drills.length ? 'puzzles.noTargetDrills' : 'puzzles.noTarget'} components={{ link: (x) => <Link className="link" href="/puzzles/rated">{x}</Link> }} /></p></>;
   else if (state.kind === 'nocritical')
@@ -197,10 +199,10 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
         <p role="status" data-testid="puzzle-rating" className="text-sm text-ink-soft">
           {level !== 'new' && ratingProvisional(state.n + Number(!!result)) ? t('rating.provisional', { what: t('puzzles.rating') }) : t('puzzles.rating')}{' '}
           <span className={`${ROW_FIGURE} text-ink`}>{result ? result.after : state.rating}</span>
-          {delta !== undefined && <span className={`font-num font-bold ${delta >= 0 ? 'text-accent' : 'text-danger'}`}>{` (${delta >= 0 ? '+' : '-'}${Math.abs(delta)})`}</span>}
+          {delta !== undefined && <span className={`font-num font-bold ${delta > 0 ? 'text-accent' : delta < 0 ? 'text-danger' : ''}`}>{` (${delta >= 0 ? '+' : '-'}${Math.abs(delta)})`}</span>}
         </p>
     );
-    const lengths = len && (
+    const lengths = len && !(mode === 'theme' && theme?.startsWith('mateIn')) && ( // a mate in n has its length already
       <div className="space-y-2">
         <Segmented label={t('puzzles.length.label')} value={len} onChange={(v) => { setLen(v); void setLineLength(v); }}
           options={LINE_LENGTHS.map((v) => ({ value: v, label: t(`puzzles.length.${v}`) }))} />
@@ -208,7 +210,7 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
       </div>
     );
     body = (
-      <PuzzleBoard id={p.id} start={toSessionStart(p)} themes={p.themes} game={p.game} onDone={onDone} onJudged={onJudged} onNext={next} option={level === 'new' && lengths}>
+      <PuzzleBoard id={p.id} start={toSessionStart(p)} themes={p.themes} game={p.game} onDone={onDone} onJudged={onJudged} onNext={next} comesBack={!!result} option={level === 'new' && lengths}>
         {tally.last !== undefined && report}
         {/* it sets the next puzzle, so it stands last in the column, out of the board's way */}
         {level !== 'new' && lengths}
@@ -219,13 +221,14 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
     const { m } = state;
     const from = (
       <p className="text-sm text-ink-soft">
-        {m.tags.length ? t('puzzles.fromGameTags', { tags: m.tags.map((x) => t(`tag.${x}`)).join(', ') }) : t('puzzles.fromGame')}{' '}
+        {/* the kind of mistake waits for the result: before it, its name would give the move away */}
+        {m.tags.length && tally.last !== undefined ? t('puzzles.fromGameTags', { tags: m.tags.map((x) => t(`tag.${x}`)).join(', ') }) : t('puzzles.fromGame')}{' '}
         <ButtonLink variant="quiet" href={`/games/${encodeURIComponent(m.gameId)}?ply=${m.ply}`}>{t('puzzles.openGame')}</ButtonLink>
       </p>
     );
     body = (
-      <PuzzleBoard id={m.id} start={{ fen: m.fen, solution: state.solution }} themes={[]} alternative={(uci, fen, best) => alsoGood(fen, uci, best)} onDone={onDone} onJudged={onJudged} onNext={next}
-        review={<MistakeNote m={m} solution={state.solution} />}>{tally.last !== undefined && report}{from}</PuzzleBoard>
+      <PuzzleBoard id={m.id} start={state.start} themes={[]} alternative={weighOwn(m)} onDone={onDone} onJudged={onJudged} onNext={next}
+        review={<MistakeNote m={m} solution={state.start.solution} />}>{tally.last !== undefined && report}{from}</PuzzleBoard>
     );
   }
 
@@ -236,7 +239,6 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
       {/* outline as a style: the global :focus-visible ring is unlayered and beats the outline-none utility, so focusing
           this region after "Next puzzle" drew a stray border round the whole puzzle */}
       <div ref={region} tabIndex={-1} style={{ outline: 'none' }} className="space-y-4">{body}</div>
-      {saveError && <p role="alert" className="mt-4 font-bold text-danger">{saveError}</p>}
     </main>
   );
 }

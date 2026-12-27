@@ -1,5 +1,6 @@
 import { CACHES, db, dropTombs, keepDeletesHere, rowKey } from '@/lib/db';
 import { queue } from '@/lib/analysis/queue';
+import { LESSON_PREFIX, statusOf, type LessonId } from '@/lib/lessons/lesson';
 import { RULE_KEY, SESSION_KEY, WEEK_KEY } from '@/lib/session';
 
 // About 10,000 analysed games (some 37 KB each); browsers can't hold much more than 500 MB in one piece of text.
@@ -8,6 +9,11 @@ export const MAX_BACKUP_BYTES = 400 * 1024 * 1024;
 // changes rows needs a step here.
 const OLDEST = 3;
 export const LAST_BACKUP_KEY = 'blindspot:lastBackup';
+export const isDate = (v: unknown): v is string => typeof v === 'string' && !Number.isNaN(Date.parse(v));
+/** A date kept in this browser; one that can't be read counts as none, as printing it would stop the page. */
+export const storedDate = (key: string): string | null => {
+  try { const v = localStorage.getItem(key); return isDate(v) ? v : null; } catch { return null; }
+};
 /** With this many games, no backup or sync in this many days is worth a warning. */
 export const NUDGE_DAYS = 14;
 export const NUDGE_GAMES = 10;
@@ -42,6 +48,11 @@ export const backupTables = () => db.tables.filter((t) => !CACHES.has(t.name));
 
 /** What the day's session keeps in the browser, outside the database. */
 const KEPT = [SESSION_KEY, WEEK_KEY, RULE_KEY];
+const isLesson = (k: string) => k.startsWith(LESSON_PREFIX); // and where you are in each lesson
+/** A lesson the Learn page could go on with, by the check it makes itself: another would only replace the one here. */
+const playable = (k: string, v: string) => {
+  try { return statusOf(v, k.slice(LESSON_PREFIX.length) as LessonId, Date.now()) !== null; } catch { return false; }
+};
 
 /** `kept`: the session's own entries (KEPT), as stored; files from before it was added have none. */
 export type Backup = { app: 'blindspot'; version: number; exportedAt: string; tables: Record<string, Record<string, unknown>[]>; kept?: Record<string, string> };
@@ -74,7 +85,7 @@ export async function exportBackup(): Promise<Backup> {
   });
   const kept: Record<string, string> = {};
   try {
-    for (const k of KEPT) { const v = localStorage.getItem(k); if (v !== null) kept[k] = v; }
+    for (const k of [...KEPT, ...Object.keys(localStorage).filter(isLesson)]) { const v = localStorage.getItem(k); if (v !== null) kept[k] = v; }
   } catch { /* storage blocked: there is no session to save */ }
   return { app: 'blindspot', version: db.verno, exportedAt: new Date().toISOString(), tables, kept };
 }
@@ -96,7 +107,7 @@ export function parseBackup(text: string): Backup {
   const version = data.version as number;
   if (!Number.isInteger(version) || version < OLDEST || version > db.verno) throw new BackupError('version');
   const { tables } = data;
-  if (typeof data.exportedAt !== 'string' || !isPlain(tables)) throw new BackupError('shape');
+  if (!isDate(data.exportedAt) || !isPlain(tables)) throw new BackupError('shape');
   const names = backupTables().map((t) => t.name);
   if (version < db.verno) for (const n of names) if (!Object.hasOwn(tables, n)) tables[n] = []; // a table added since
   const given = Object.keys(tables);
@@ -120,6 +131,8 @@ export async function restoreBackup(b: Backup, q: Pick<typeof queue, 'pause' | '
     await replaceAll(b);
     if (b.kept) try { // a file without them says nothing about them
       for (const k of KEPT) if (Object.hasOwn(b.kept, k)) localStorage.setItem(k, b.kept[k]); else localStorage.removeItem(k);
+      // a file from before lessons were kept says nothing about them, so the lessons here are never cleared
+      for (const [k, v] of Object.entries(b.kept)) if (isLesson(k) && playable(k, v)) localStorage.setItem(k, v);
     } catch { /* storage blocked or full: the games are back all the same */ }
   } finally {
     if (!wasPaused) q.resume();

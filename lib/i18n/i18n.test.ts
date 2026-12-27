@@ -90,3 +90,10 @@ describe('formatters.fromNow', () => {
     expect(formatters('de').fromNow(now + 10 * 60_000, now)).toBe('in 10 Minuten');
   });
 });
+
+it('a value with its own full stop does not double the one of the sentence', () => {
+  const t = createT('ru', { a: 'Против {who}, {date}.', b: '{moves}...' });
+  expect(t('a' as MsgKey, { who: 'x', date: '11 дек. 2026 г.' })).toBe('Против x, 11 дек. 2026 г.');
+  expect(t('a' as MsgKey, { who: 'x.', date: 'вчера' })).toBe('Против x., вчера.');
+  expect(t('b' as MsgKey, { moves: '1.' })).toBe('1....');
+});

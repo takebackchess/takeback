@@ -243,6 +243,25 @@ describe('the plan in each phase', () => {
     await db.games.bulkDelete(['r1', 'r2']);
     expect((await loadPlanData(NOW + 6000)).plan.items.map((i) => i.kind)).not.toContain('check');
   });
+  it('141: the opponent just played is not prepared for again; the next one is, once there is a sheet for them', async () => {
+    await db.settings.put({ key: 'prep:anna', value: { event: 'Weekender', name: 'Anna Berg', at: 5, sides: [] } });
+    await setTournament({ start: '2026-11-13', days: 2, name: 'Weekender', prep: ['prep:anna'], rounds: [2, 1] });
+    await markPrepSeen(at(13, 9));
+    const prep = async (now: number) => { const d = await loadPlanData(now); return [d.plan.items.find((i) => i.kind === 'prep')?.href, d.progress.done.prep]; };
+    expect(await prep(NOW)).toEqual(['/prep?sheet=anna', 1]);
+    await db.games.add({ ...otb('r1', at(13, 14)), black: 'Berg, Anna' });
+    expect(await prep(NOW + 1000)).toEqual(['/prep?sheet=anna', 1]); // read this morning: done, and it stays done
+    await db.settings.put({ key: 'prep:carl', value: { event: 'Weekender', name: 'Carl Holm', at: 6, sides: [] } });
+    await setTournament({ id: (await loadTournament(NOW))!.id, start: '2026-11-13', days: 2, name: 'Weekender', prep: ['prep:anna', 'prep:carl'], rounds: [2, 1] });
+    expect(await prep(NOW + 2000)).toEqual(['/prep?sheet=carl', 0]);
+  });
+  it('141: a prep row nobody read goes with the opponent it was for', async () => {
+    await db.settings.put({ key: 'prep:anna', value: { event: 'Weekender', name: 'Anna Berg', at: 5, sides: [] } });
+    await setTournament({ start: '2026-11-13', days: 2, name: 'Weekender', prep: ['prep:anna'] });
+    expect((await loadPlanData(NOW)).plan.items.map((i) => i.kind)).toContain('prep');
+    await db.games.add({ ...otb('r1', at(13, 14)), black: 'Berg, Anna' });
+    expect((await loadPlanData(NOW + 1000)).plan.items.map((i) => i.kind)).not.toContain('prep');
+  });
   it("V21: a PGN game naming another event is no round; one naming this event, or none, is", async () => {
     await setTournament({ start: '2026-11-13', days: 1, name: 'Riverbend Open', prep: ['prep:abc'] });
     await db.games.add({ ...otb('club', at(13, 14)), event: 'Lakeside Club Rapid' });
@@ -331,6 +350,15 @@ describe('the plan in each phase', () => {
     expect(d.tournament?.phase).toBe('after');
     expect(d.plan.items.map((i) => i.kind)).toEqual(['targeted', 'review', 'memory']);
     expect(await newPaused(NOW)).toBe(false);
+  });
+  it('the day after asks for its games only until some are here (149)', async () => {
+    await setTournament({ start: '2026-11-11', days: 2, name: 'Rilton Cup', prep: [] });
+    const brought = async () => (await loadPlanData(NOW)).tournament?.brought;
+    expect(await brought()).toBe(false);
+    await db.games.bulkAdd([{ ...otb('other', NOW, 11), event: 'Lakeside Rapid' }, otb('before', NOW, 9), { ...otb('casual', NOW, 12), source: 'lichess' }]);
+    expect(await brought()).toBe(false); // another event's, one from before it, an online game that names none
+    await db.games.add({ ...otb('r1', NOW, 12), event: 'Rilton Cup 2026' });
+    expect(await brought()).toBe(true);
   });
   it('later: the event clears itself', async () => {
     await event('2026-11-10', 2);

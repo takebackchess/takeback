@@ -20,16 +20,16 @@ export default function HowItWorks() {
   const wait = (g: Gap) => { const [n, unit] = inUnit(g.days); return fmt.number(n, { style: 'unit', unit, unitDisplay: 'long' }); };
   const list = (g: Gap[]) => new Intl.ListFormat(locale, { type: 'unit', style: 'long' }).format(g.map((x) => wait(x)));
   const rule = (name: string, text: string) => (
-    <div key={name} className="grid gap-x-8 border-t border-rule py-3 first:border-t-0 sm:grid-cols-[11rem_minmax(0,1fr)]">
+    <div key={name} className="grid gap-x-8 border-t border-rule py-3 first:border-t-0 sm:max-lg:grid-cols-[11rem_minmax(0,1fr)]">
       <dt className="font-bold">{name}</dt>
       <dd>{text}</dd>
     </div>
   );
   return (
-    <details data-testid="due-how" className="max-w-[48rem]">
+    <details data-testid="due-how" className="mt-1">
       <summary className="min-h-11 w-fit cursor-pointer content-center font-medium underline underline-offset-4">{t('due.how')}</summary>
       <figure className="mt-3">
-        <div role="img" aria-label={t('due.how.chartLabel', { list: list(RIGHT) })} className="grid" style={{ gridTemplateColumns: RIGHT.map((g) => `minmax(min(4.15rem, 20%), ${Math.sqrt(g.days).toFixed(2)}fr)`).join(' ') }}>
+        <div role="img" aria-label={t('due.how.chartLabel', { list: list(RIGHT) })} className="grid max-[20rem]:overflow-x-auto max-[20rem]:pt-1" style={{ gridTemplateColumns: RIGHT.map((g) => `minmax(max(3.2rem, min(4.15rem, 20%)), ${Math.sqrt(g.days).toFixed(2)}fr)`).join(' ') }}>
           {RIGHT.map((g, i) => (
             <div key={i}>
               <div className="relative h-28 border-b-2 border-ink">

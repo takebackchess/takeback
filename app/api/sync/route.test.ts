@@ -36,3 +36,33 @@ it('a page that expects another account than the signed-in one is refused, and t
   expect(f).not.toHaveBeenCalled();
   expect((await GET(req('GET', 'bob'))).status).toBe(200);
 });
+
+/** PUT as Ana on a store that holds `held`; the answer's status, and what was written. */
+async function put(body: string, base?: string, held: string | null | 'down' = null) {
+  vi.stubEnv('KV_REST_API_URL', 'https://kv.test');
+  vi.stubEnv('KV_REST_API_TOKEN', 'kv-secret');
+  const written: string[] = [];
+  vi.stubGlobal('fetch', async (_u: string, init: RequestInit) => {
+    const [cmd, , value] = JSON.parse(init.body as string) as string[];
+    if (cmd === 'SET') written.push(value);
+    return cmd === 'GET' && held === 'down' ? new Response(null, { status: 500 }) : Response.json({ result: cmd === 'GET' ? held : 'OK' });
+  });
+  const cookie = `bs_session=${await sign({ id: 'ana', name: 'Ana' }, 'session', 60_000)}`;
+  const r = await PUT(new Request('http://localhost/api/sync', { method: 'PUT', body, headers: { cookie, ...(base !== undefined && { 'x-sync-base': base }) } }));
+  return [r.status, written.length];
+}
+const COPY = JSON.stringify({ v: 1, at: '2026-12-02T00:00:00.000Z', z: 'AAAA' });
+
+it('a body that is JSON but no copy is turned away, not an error (178)', async () => {
+  for (const body of ['null', '5', '"x"', '[]', '{}', 'not json']) expect(await put(body), body).toEqual([400, 0]);
+});
+
+it('an upload merged from an older copy than the one here is refused; without a base it is stored as ever (177)', async () => {
+  const held = JSON.stringify({ v: 1, at: '2026-12-01T00:00:00.000Z', z: 'BBBB' });
+  expect(await put(COPY, undefined, held)).toEqual([200, 1]); // an app from before the check
+  expect(await put(COPY, '2026-12-01T00:00:00.000Z', held)).toEqual([200, 1]);
+  expect(await put(COPY, '', null)).toEqual([200, 1]); // the first upload
+  expect(await put(COPY, '2026-11-30T00:00:00.000Z', held)).toEqual([412, 0]);
+  expect(await put(COPY, '', held)).toEqual([412, 0]);
+  expect(await put(COPY, '2026-11-30T00:00:00.000Z', 'down')).toEqual([200, 1]); // can't tell: no upload is held up
+});

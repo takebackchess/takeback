@@ -1,10 +1,10 @@
 import { db } from '@/lib/db';
 import { movesOf } from '@/lib/games';
 import { IMPRECISE } from '@/lib/analysis/notes';
-import { NEW_PER_DAY, recordAttempt, reviewStored } from '@/lib/srs';
+import { askedFrom, checkClock, NEW_PER_DAY, recordAttempt, reviewStored } from '@/lib/srs';
 import { loadTournament, newPaused } from '@/lib/plan/tournament';
 import { savedSheets, type SavedSheet } from '@/lib/prep';
-import { Chess } from 'chess.js';
+import { Chess, DEFAULT_POSITION } from 'chess.js';
 import { splitPgns } from '@/lib/pgn/parse';
 import { gameSpeed } from '@/lib/stats';
 import { againstBot } from '@/lib/names';
@@ -12,6 +12,7 @@ import { parsePgnTree, type PgnMove } from '@/lib/pgn/tree';
 import type { GameRow, MoveRow, StoredCard } from '@/lib/types';
 import { heldBack } from '@/lib/review/self';
 import { REP_PLIES } from '@/lib/openings';
+import { saveResult } from '@/lib/saving';
 
 // Your repertoire, read from your own games: in each opening position you reach with the move, the move you play
 // most often. The engine checks it: a move that loses HOLE_DROP win % or more on average is a hole, and its card asks
@@ -33,6 +34,7 @@ export type RepLine = {
   // an imported repertoire's line (bookLines): its id, the PGN comment on your move, the opponent's move before it
   // (played on the board first: `before` is the position before it, `reply` the move) and other moves the PGN gives here
   book?: string; bookName?: string; comment?: string; before?: string; reply?: string; alts?: string[];
+  notes?: Record<string, string> /* the PGN's comments on those other moves, by UCI */;
   from?: string /* a [FEN]-start game's start: `path` runs from there */;
   prep?: boolean /* the next event's prep sheet reaches this position: drilled first */;
   tries?: Record<string, Try> /* W20: by UCI, your moves the file marks ?, ?! or ?? here: never accepted */;
@@ -127,7 +129,7 @@ export function currentCards(lines: Asked[], stored: Cards): Cards {
 /** `introduce`: a first review counts as the line's introduction (the daily cap on new lines); line mode passes false,
  *  since a line played through is not a new line let in from the queue. */
 export const reviewLine = (l: Asked, solved: boolean, timeMs = 0, now = Date.now(), introduce = true) =>
-  db.transaction('rw', db.settings, db.puzzleAttempts, async () => {
+  saveResult(db.transaction('rw', db.settings, db.puzzleAttempts, async () => {
     const key = `${KEY}:${l.id}`, value = (await db.settings.get(key))?.value;
     const row = isCard(value) ? value : undefined, prev = cardFor(l, row);
     let past = row?.past;
@@ -139,7 +141,7 @@ export const reviewLine = (l: Asked, solved: boolean, timeMs = 0, now = Date.now
     const introducedAt = prev ? prev.introducedAt : introduce ? now : undefined;
     await db.settings.put({ key, value: { ...reviewStored(prev, solved, now), answer: l.answer, ...(introducedAt !== undefined && { introducedAt }), ...(past && { past }) } });
     await recordAttempt({ puzzleId: l.id, mode: 'repertoire', solved, timeMs, at: now }); // counts toward the streak
-  });
+  }));
 
 /** Lines due now, in repertoire order: every review that has come due, plus up to `newPerDay` new lines a (local) day
  *  (0 just before and during a tournament: lib/plan/tournament.ts newPaused). `learn`: new lines let in today past
@@ -147,7 +149,7 @@ export const reviewLine = (l: Asked, solved: boolean, timeMs = 0, now = Date.now
 export function dueLines(lines: RepLine[], cards: Cards, now: number, newPerDay = NEW_PER_DAY, learn: ReadonlySet<string> = new Set()): RepLine[] {
   const midnight = new Date(now).setHours(0, 0, 0, 0);
   let room = newPerDay - Object.entries(cards).filter(([id, c]) => !learn.has(id) && (c.introducedAt ?? -Infinity) >= midnight).length;
-  return lines.filter((l) => (cards[l.id] ? cards[l.id].due <= now : learn.has(l.id) || room-- > 0));
+  return lines.filter((l) => (cards[l.id] ? askedFrom(cards[l.id], now) <= now : learn.has(l.id) || room-- > 0));
 }
 
 // U15 pace, as settings rows (so they sync): new lines a day, and the chapters to learn today past that cap
@@ -197,16 +199,48 @@ async function eventSheets(now: number): Promise<SavedSheet[]> {
 }
 
 const sanOf = (fen: string, uci: string) => new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san;
-type Node = { kids: Map<string, Node>; note?: string };
+type Node = { kids: Map<string, Node>; note?: string; tries?: string[] };
 
-/** The repertoire of one colour as one PGN game, with sidelines and a comment on each hole. Lines from an imported
- *  [FEN]-start game stay out: their moves don't follow from the standard start (that game's own PGN has them). */
-export function repertoirePgn(lines: (Pick<RepLine, 'color' | 'path' | 'fen' | 'answer' | 'weak' | 'san'> & { from?: string })[], color: 'white' | 'black', title: string, hole: (played: string) => string): string {
+type PgnLine = Pick<RepLine, 'color' | 'path' | 'fen' | 'answer' | 'weak' | 'san' | 'from' | 'alts' | 'comment' | 'notes' | 'tries'>;
+/** The repertoire of one colour as PGN: one game with sidelines, your other answers, your notes and a comment on each
+ *  hole; then a game per set-up position the lines from a [FEN] start begin at (the ones added in the app: addLine).
+ *  Each game says whose it is ([Orientation]), so the file read back (bookLines) gives the same lines. */
+export function repertoirePgn(lines: PgnLine[], color: 'white' | 'black', title: string, hole: (played: string) => string, oneTree = false): string {
+  const starts = new Map<string | undefined, PgnLine[]>([[undefined, []]]);
+  const mine = lines.filter((l) => l.color === color), asked = new Map(mine.map((l) => [posKey(l.fen), l]));
+  // A move of yours on a line's way that is no answer there (a slip in a game, one the file refutes) would come back from
+  // an import as an answer (247): such a line starts from the position after it. `oneTree` (a prep sheet, which holds only
+  // some of the lines, for any PGN reader): every line keeps its whole way.
+  type Way = { fen: string; from?: string; path: string[] };
+  const ways = new Map<string, Way>();
+  const wayOf = (path: string[], from?: string): Way => {
+    if (!path.length) return { fen: from ?? DEFAULT_POSITION, from, path };
+    const k = `${from}|${path.join(' ')}`, had = ways.get(k);
+    if (had) return had;
+    const w = wayOf(path.slice(0, -1), from), c = new Chess(w.fen), l = asked.get(posKey(w.fen));
+    const m = c.move(path[path.length - 1]), uci = m.from + m.to + (m.promotion ?? '');
+    const stray = !oneTree && m.color === color[0] && uci !== l?.answer && !l?.alts?.includes(uci);
+    const way = stray ? { fen: c.fen(), from: c.fen(), path: [] } : { fen: c.fen(), from: w.from, path: [...w.path, m.san] };
+    ways.set(k, way);
+    return way;
+  };
+  for (const l of mine) {
+    const { from, path } = wayOf(l.path, l.from);
+    (starts.get(from) ?? starts.set(from, []).get(from)!).push({ ...l, path });
+  }
+  return [...starts].filter(([from, ls]) => ls.length || (!from && starts.size === 1)).map(([from, ls]) => gamePgn(ls, color, title, hole, from)).join('\n');
+}
+
+function gamePgn(lines: PgnLine[], color: 'white' | 'black', title: string, hole: (played: string) => string, from?: string): string {
   const root: Node = { kids: new Map() };
-  for (const l of lines.filter((x) => x.color === color && !x.from)) {
-    let n = root;
-    for (const s of [...l.path, sanOf(l.fen, l.answer)]) n = n.kids.get(s) ?? n.kids.set(s, { kids: new Map() }).get(s)!;
-    if (l.weak) n.note = hole(l.san);
+  const step = (n: Node, s: string) => n.kids.get(s) ?? n.kids.set(s, { kids: new Map() }).get(s)!;
+  // shallowest first: a position's own answer is its main move, whatever deeper line passes it by another
+  for (const l of [...lines].sort((a, b) => a.path.length - b.path.length)) {
+    const at = l.path.reduce(step, root), n = step(at, sanOf(l.fen, l.answer));
+    if (l.weak || l.comment) n.note = l.weak ? hole(l.san) : l.comment;
+    for (const u of l.alts ?? []) { const alt = step(at, sanOf(l.fen, u)); if (l.notes?.[u]) alt.note = l.notes[u]; }
+    // the moves the file refutes, with their signs, so an import refuses them again (248)
+    at.tries = Object.values(l.tries ?? {}).map((x) => (x.comment ? x.line.replace(/^\S+ \S+/, (first) => `${first} {${x.comment}}`) : x.line));
   }
   const num = (ply: number, force: boolean) => (ply % 2 === 0 ? `${ply / 2 + 1}. ` : force ? `${(ply + 1) / 2}... ` : '');
   const say = (san: string, n: Node, ply: number, force: boolean) => `${num(ply, force)}${san}${n.note ? ` {${n.note}}` : ''}`;
@@ -215,15 +249,17 @@ export function repertoirePgn(lines: (Pick<RepLine, 'color' | 'path' | 'fen' | '
     if (!kids.length) return [];
     const [[san, main], ...alts] = kids;
     const out = [say(san, main, ply, force)];
+    for (const x of n.tries ?? []) out.push(`(${x})`);
     for (const [s, k] of alts) out.push(`(${[say(s, k, ply, true), ...walk(k, ply + 1, false)].join(' ')})`);
-    return [...out, ...walk(main, ply + 1, alts.length > 0 || !!main.note)];
+    return [...out, ...walk(main, ply + 1, alts.length > 0 || !!n.tries?.length || !!main.note)];
   }
   return `[Event "${title}"]
 [White "${color === 'white' ? 'Me' : '?'}"]
 [Black "${color === 'black' ? 'Me' : '?'}"]
 [Result "*"]
-
-${[...walk(root, 0, false), '*'].join(' ')}
+[Orientation "${color}"]
+${from ? `[SetUp "1"]\n[FEN "${from}"]\n` : ''}
+${[...walk(root, from ? plyOf(from) : 0, true), '*'].join(' ')}
 `;
 }
 
@@ -401,7 +437,7 @@ export async function setBookDepth(id: string, depth: number | undefined): Promi
 // no parse either. Maps are stored as entry lists, so a backup's JSON copy of the row reads back too. A failed parse is
 // kept in memory (undefined), so it isn't retried on each load.
 const PARSED = 'repbook-parsed';
-const PARSER = 2; // bump when bookLines' output changes: rows cached by an older version are parsed again
+const PARSER = 3; // bump when bookLines' output changes: rows cached by an older version are parsed again
 type Read = ReturnType<typeof bookLines>;
 type Cached = { v: string; lines: RepLine[]; branches: number; chapters: Chapter[]; moves: [string, [string, string][]][] };
 /** cyrb53: a 53-bit hash of the PGN, so an edited or replaced book is parsed again. */
@@ -484,7 +520,10 @@ export function bookLines(b: Pick<Book, 'id' | 'color' | 'pgn'>): { lines: RepLi
           const id = here;
           if (!ch.ids.includes(id)) ch.ids.push(id);
           const had = byId.get(id);
-          if (had) { if (had.answer !== n.uci && !had.alts?.includes(n.uci)) had.alts = [...(had.alts ?? []), n.uci]; }
+          if (had) {
+            if (had.answer !== n.uci && !had.alts?.includes(n.uci)) had.alts = [...(had.alts ?? []), n.uci];
+            if (had.answer !== n.uci && n.comment) (had.notes ??= {})[n.uci] ??= n.comment;
+          }
           else byId.set(id, {
             id, color, fen: n.fen, path, uci: n.uci, san: n.san, count: 0, reached: 0, drop: 0, weak: false, prefers: false, answer: n.uci, book: b.id,
             ...(n.comment && { comment: n.comment }), ...(prev && { before: prev.fen, reply: prev.uci }), ...(from && { from }),
@@ -503,7 +542,7 @@ export function bookLines(b: Pick<Book, 'id' | 'color' | 'pgn'>): { lines: RepLi
     // a move the file also gives unmarked elsewhere stays refuted
     const ok = [l.answer, ...(l.alts ?? [])].filter((u) => !t[u]);
     if (!ok.length) { byId.delete(id); continue; }
-    if (ok[0] !== l.answer) { l.answer = l.uci = ok[0]; l.san = sanOf(l.fen, ok[0]); delete l.comment; }
+    if (ok[0] !== l.answer) { l.answer = l.uci = ok[0]; l.san = sanOf(l.fen, ok[0]); delete l.comment; if (l.notes?.[ok[0]]) l.comment = l.notes[ok[0]]; }
     if (l.alts) { l.alts = ok.slice(1); if (!l.alts.length) delete l.alts; }
   }
   return { lines: [...byId.values()].sort((a, b) => plyOf(a.fen) - plyOf(b.fen)), branches, chapters, moves };
@@ -540,13 +579,22 @@ export async function loadRepertoire(now = Date.now()) {
   const booked: RepLine[] = [];
   const fileLines: RepLine[] = []; // every imported line, past a book's depth too: line mode plays them
   const files: FileMoves = new Map(); // every imported file's moves, for checking your games against them
+  const given = new Map<string, RepLine[]>(); // per position, the lines above: a move of any of your files is an answer there
+  const accept = (l: RepLine, from: RepLine) => {
+    const more = [from.answer, ...(from.alts ?? [])].filter((u) => u !== l.answer && !l.alts?.includes(u));
+    if (more.length) l.alts = [...(l.alts ?? []), ...more];
+  };
   const reads = await Promise.all(stored.map(readBook));
   const books = stored.map((b, i) => {
     const read = reads[i];
     const depth = typeof b.depth === 'number' ? b.depth : undefined;
     for (const l of read?.lines ?? []) {
+      const had = given.get(l.id) ?? [];
+      for (const h of had) accept(h, l);
       if (taken.has(l.id)) continue;
-      const x = { ...l, bookName: b.name };
+      const x: RepLine = { ...l, bookName: b.name };
+      if (had[0]) accept(x, had[0]);
+      given.set(l.id, [...had, x]);
       if (!seen.has(l.id)) { seen.add(l.id); fileLines.push(x); }
       if (!depth || moveNo(l.fen) <= depth) { taken.add(l.id); booked.push(x); } // W21: deeper moves are no cards; a later book may still give one
     }
@@ -554,10 +602,12 @@ export async function loadRepertoire(now = Date.now()) {
     return { id: b.id, name: b.name, color: b.color, depth, moves: read?.lines.length ?? 0, branches: read?.branches ?? 0, chapters: read?.chapters ?? [] };
   });
   const reach = sheets.map(sheetReach);
-  // U15: the positions the next opponent reaches come first (a stable sort: the order stays otherwise)
-  const lines = [...booked, ...buildRepertoire(games, moves).filter((l) => !seen.has(l.id))]
+  // U15: the positions the next opponent reaches come first (a stable sort: the order stays otherwise); the files' lines
+  // shallowest first across all of them, so the day's new ones come from each file, not from the first until it is done
+  const lines = [...booked.sort((a, b) => plyOf(a.fen) - plyOf(b.fen)), ...buildRepertoire(games, moves).filter((l) => !seen.has(l.id))]
     .map((l) => (reach.some((r) => r.has(l.id)) ? { ...l, prep: true } : l)).sort((a, b) => Number(!!b.prep) - Number(!!a.prep));
   const cards = currentCards(lines, saved);
+  await checkClock(Object.values(cards), now);
   return { lines, cards, due: dueLines(lines, cards, now, paused ? 0 : perDay, learn), games, moves, books, files, fileLines, perDay };
 }
 

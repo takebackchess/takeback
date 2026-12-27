@@ -15,6 +15,15 @@ test("profile page shows tactic rates with sample sizes and a chart over time", 
   // the games with an error no tactical or positional pattern explains, the sheet's last row: each game a square of a board, one step in
   const plain = page.getByTestId("ledger-plain");
   await expect(plain).toContainText(/\d+ of 2/);
+  // with hundreds of games the figure still ends inside the sheet, in line with the button under it
+  const over = await plain.evaluate((li) => {
+    const nums = [...li.querySelectorAll("span.font-num")], were = nums.map((n) => n.textContent);
+    nums.forEach((n) => { n.textContent = "1283"; });
+    const past = Math.max(...nums.map((n) => n.getBoundingClientRect().right)) - li.getBoundingClientRect().right;
+    nums.forEach((n, i) => { n.textContent = were[i]; });
+    return past;
+  });
+  expect(over).toBeLessThanOrEqual(1);
   await expect(plain.getByRole("link", { name: "Judge the position" })).toHaveAttribute("href", /\/puzzles\/judge$/);
   await plain.getByRole("button", { name: /^Show every game/ }).click();
   const squares = plain.getByRole("link", { name: /: (went wrong|handled)$/ });

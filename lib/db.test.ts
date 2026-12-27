@@ -110,3 +110,17 @@ it('version 6 databases open as version 9 with puzzleRuns intact', async () => {
   expect(await db.masterGuesses.count()).toBe(0);
   expect(await db.lines.count()).toBe(0);
 });
+
+it('a mistake stored without labels is read as one with none; a whole one is read as it is', async () => {
+  const { db } = await import('@/lib/db');
+  await db.mistakes.clear();
+  await db.mistakes.bulkPut([{ id: 'g:1', gameId: 'g', ply: 1 }, { id: 'g:3', gameId: 'g', ply: 3, tags: ['missed_fork'] }] as never);
+  expect((await db.mistakes.toArray()).map((m) => m.tags)).toEqual([[], ['missed_fork']]);
+  expect((await db.mistakes.where('gameId').equals('g').sortBy('ply')).map((m) => m.tags)).toEqual([[], ['missed_fork']]);
+  expect((await db.mistakes.get('g:1'))?.tags).toEqual([]);
+  expect(await db.mistakes.get('gone')).toBeUndefined();
+  expect((await db.mistakes.bulkGet(['g:1', 'gone'])).map((m) => m?.tags)).toEqual([[], undefined]);
+  await db.mistakes.bulkPut(await db.mistakes.toArray()); // read, then written back
+  expect(await db.mistakes.count()).toBe(2);
+  await db.mistakes.clear();
+});

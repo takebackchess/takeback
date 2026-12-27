@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { Chess } from 'chess.js';
 import { db } from '@/lib/db';
-import { addLine, bookLines, bookSize, BookTooBig, compactPgn, deleteBook, learnNow, loadBooks, loadRepertoire, MAX_BOOK_CHARS, MAX_BOOKS_CHARS, MAX_RAW_CHARS, movesText, numberedPath, posKey, repertoirePgn, replaceBook, saveBook, setBookDepth } from './repertoire';
+import { addLine, bookLines, bookSize, BookTooBig, compactPgn, deleteBook, learnNow, loadBooks, loadRepertoire, MAX_BOOK_CHARS, MAX_BOOKS_CHARS, MAX_RAW_CHARS, movesText, numberedPath, posKey, repertoirePgn, replaceBook, saveBook, setBookDepth, type RepLine } from './repertoire';
 import { prepEnds } from './gaps';
 import { parsePgnTree, PgnMoveError } from '@/lib/pgn/tree';
 
@@ -51,6 +51,15 @@ it('saves, lists and deletes a repertoire; a bad PGN or one with none of your mo
   expect(await loadBooks()).toMatchObject([{ id, name: 'Black vs 1.d4', color: 'black', at: 1000 }]);
   await deleteBook(id);
   expect(await loadBooks()).toEqual([]);
+});
+
+it('a move of any of your files is an answer, whichever file was added first', async () => {
+  const ids = [await saveBook({ name: 'Knight', color: 'white', pgn: '1. e4 e5 2. Nf3 *' }, 1000), await saveBook({ name: 'Gambit', color: 'white', pgn: '1. e4 e5 2. f4 (2. Bc4) *' }, 1001)];
+  const { lines } = await loadRepertoire(2000);
+  const at = lines.filter((l) => posKey(l.fen) === posKey(fenAfter(['e4', 'e5'])));
+  expect(at).toMatchObject([{ answer: 'g1f3', alts: ['f2f4', 'f1c4'] }]);
+  expect(lines.find((l) => l.san === 'e4')?.alts).toBeUndefined();
+  for (const id of ids) await deleteBook(id);
 });
 
 it('an imported move is the answer where it covers a position; inferred lines stay elsewhere', async () => {
@@ -175,7 +184,7 @@ it('a dense file near the cap is kept as given where compacting would make it lo
   expect((await loadBooks()).find((b) => b.id === id)?.pgn).toBe(raw);
 }, 60_000);
 
-it('a [FEN]-start game: numbered from its FEN, and left out of the merged PGN export', () => {
+it('a [FEN]-start game: numbered from its FEN, and a game of its own in the PGN export', () => {
   const fen = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
   const { lines } = bookLines({ id: 'f', color: 'white', pgn: `[FEN "${fen}"]
 [SetUp "1"]
@@ -189,7 +198,52 @@ it('a [FEN]-start game: numbered from its FEN, and left out of the merged PGN ex
   expect(std.every((l) => l.from === undefined)).toBe(true);
   const pgn = repertoirePgn([...std, ...lines], 'white', 'Mine', () => '');
   expect(pgn).toContain('1. e4 e5 2. Nf3 *');
-  expect(pgn).not.toContain('Bb5');
+  expect(pgn).toContain(`[FEN "${fen}"]\n\n3. Bb5 a6 4. Ba4 *`);
+});
+
+it('150: the download gives back every line when it is imported again: files, answers added in the app, second answers, notes', async () => {
+  await saveBook({ name: 'White', color: 'white', pgn: '1. e4 {Mine} e5 (1... c5 2. Nf3 (2. c3 d5)) 2. Nf3 Nc6 3. Bb5 (3. Bc4 Bc5) *' }, 1000);
+  await saveBook({ name: 'Black', color: 'black', pgn: '1. e4 c5 2. Nf3 d6 *' }, 2000);
+  await addLine('white', fenAfter(['e4']), 'e7e6', 'd2d4', 'Prepared', 3000); // a reply the file has no answer to
+  await addLine('white', fenAfter(['e4']), 'c7c5', 'b1c3', 'Prepared', 3001); // a second answer
+  await addLine('black', fenAfter([]), 'd2d4', 'g8f6', 'Prepared', 3002);
+  await addLine('black', fenAfter(['e4', 'c5', 'Nf3', 'd6']), 'd2d4', 'c5d4', 'Prepared', 3003);
+  const all = async () => { const { fileLines } = await loadRepertoire(4000); return fileLines.map((l) => [l.id, [l.answer, ...(l.alts ?? [])].sort(), l.comment]).sort(); };
+  const { fileLines } = await loadRepertoire(4000), before = await all();
+  expect(before).toHaveLength(9);
+  const pgn = (['white', 'black'] as const).map((c) => repertoirePgn(fileLines, c, 'Mine', () => '')).join('\n');
+  await db.settings.clear();
+  await saveBook({ name: 'Back', color: 'white', pgn }, 5000); // one file with both colours: each game says whose it is
+  expect(await all()).toEqual(before);
+});
+
+it('247, 248: a download teaches no move that was no answer, and keeps the refuted ones and the notes', async () => {
+  await saveBook({ name: 'White', color: 'white', pgn: '1. e4 (1. d4? {Too slow} Nf6 2. c4 e5) (1. c4 {English}) 1... e5 2. Nf3 (2. Qh5?! {Early queen}) 2... Nc6 3. Bb5 *' }, 1000);
+  await saveBook({ name: 'Black', color: 'black', pgn: '1. e4 c5 (1... f6?) 2. Nf3 d6 *' }, 1001);
+  const { fileLines } = await loadRepertoire(4000);
+  // lines from games: 1. d4, a slip the file refutes, on the way to one; a move no line asks for on the way to the other
+  const game = (path: string[], answer: string): RepLine => {
+    const c = new Chess(); path.forEach((s) => c.move(s));
+    const fen = c.fen(), m = c.move(answer), uci = m.from + m.to;
+    return { id: `white:${posKey(fen)}`, color: 'white', fen, path, uci, san: m.san, count: 2, reached: 2, drop: 0, weak: false, prefers: false, answer: uci };
+  };
+  const all = [...fileLines, game(['d4', 'd5'], 'c4'), game(['e4', 'd5', 'a3', 'dxe4'], 'Nc3'), game(['e4', 'd5', 'a3', 'dxe4', 'Nc3', 'Nf6'], 'Nxe4')];
+  const asked = (lines: RepLine[]) => lines.map((l) => [l.id, [l.answer, ...(l.alts ?? [])].sort(), l.comment, l.notes, Object.entries(l.tries ?? {}).sort()]).sort();
+  const pgn = (['white', 'black'] as const).map((c) => repertoirePgn(all, c, 'Mine', () => '')).join('\n');
+  const back = bookLines({ id: 'b', color: 'white', pgn }).lines;
+  expect(asked(back)).toEqual(asked(all));
+  const start = back.find((l) => l.color === 'white' && !l.path.length && !l.from)!;
+  expect([start.answer, start.alts, start.notes, Object.keys(start.tries!)]).toEqual(['e2e4', ['c2c4'], { c2c4: 'English' }, ['d2d4']]);
+  expect(start.tries!.d2d4).toEqual({ line: '1. d4? Nf6 2. c4 e5', comment: 'Too slow' });
+  // and once more: a second round trip changes nothing
+  expect(asked(bookLines({ id: 'c', color: 'white', pgn: (['white', 'black'] as const).map((c) => repertoirePgn(back, c, 'Mine', () => '')).join('\n') }).lines)).toEqual(asked(all));
+});
+
+it('157: with a file for each colour, the first new lines come from both', async () => {
+  await saveBook({ name: 'White', color: 'white', pgn: '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7 11. Nbd2 *' }, 1000);
+  await saveBook({ name: 'Black', color: 'black', pgn: '1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 *' }, 2000);
+  const { due } = await loadRepertoire(3000);
+  expect(due.slice(0, 6).map((l) => l.san)).toEqual(['e4', 'Nf6', 'Nf3', 'g6', 'Bb5', 'Bg7']);
 });
 
 it('no new lines in the last 2 days before a tournament or during it; started lines keep coming due', async () => {

@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { TAGS, type Tag } from '@/lib/analysis/tags';
 import { getT } from '@/lib/i18n/server';
 import type { MsgKey } from '@/lib/i18n/t';
@@ -39,18 +39,18 @@ export default async function LearnPage() {
       {/* the words come after every lesson: on a phone that is 10,000px down */}
       <PageHeader art="learn" title={t('learn.title')} lead={t('learn.intro')} actions={<a href="#glossary" className={buttonClass('quiet')}>{t('learn.jump')}</a>} />
       <div className="space-y-16">
-        {/* the lessons (components/learn/Lesson.tsx): a ruled list a group, one row each; the row reads the device's progress */}
+        {/* the lessons (components/learn/Lesson.tsx): a drawn cover each, in groups; the cover reads the device's progress */}
         <section aria-labelledby="lessons-h">
           <SectionHead id="lessons-h">{t('learn.lessons.title')}</SectionHead>
           <p className="mt-2 max-w-[40rem] text-ink-soft">{t('learn.lessons.lead')}</p>
-          <div data-testid="lessons">
+          <div data-testid="lessons" className="c-cover-groups">
             {(Object.keys(GROUPS) as (keyof typeof GROUPS)[]).map((group) => (
-              <Fragment key={group}>
-                <h3 id={`lessons-${group}`} className="mt-6 font-bold">{t(`learn.lessons.group.${group}`)}</h3>
-                <ul aria-labelledby={`lessons-${group}`} className="mt-2 border-t-[1.5px] border-ink">
+              <div key={group} data-n={GROUPS[group].length}>
+                <h3 id={`lessons-${group}`} className="font-display">{t(`learn.lessons.group.${group}`)}</h3>
+                <ul aria-labelledby={`lessons-${group}`} className="c-covers">
                   {GROUPS[group].map((id) => <LessonRow key={id} id={id} title={t(`learn.lesson.${id}.title`)} lead={t(`learn.lesson.${id}.lead`)} />)}
                 </ul>
-              </Fragment>
+              </div>
             ))}
           </div>
         </section>

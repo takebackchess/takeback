@@ -5,7 +5,7 @@ import { dueMissed, type Missed } from '@/lib/puzzles/missed';
 import { toSessionStart } from '@/lib/puzzles/session';
 import { loadTargets } from '@/lib/skillRecord';
 import { tagsOf } from '@/lib/skills';
-import { dueCards, positionOf } from '@/lib/srs';
+import { dueCards, isDue, positionOf } from '@/lib/srs';
 import { loadRepertoire, type RepLine } from '@/lib/openings/repertoire';
 import { listPlayouts, type Listed } from '@/lib/puzzles/playout';
 import { loadCritical, type Critical } from '@/lib/puzzles/critical';
@@ -14,7 +14,7 @@ import { SYLLABUS, type Position } from '@/lib/endgames/syllabus';
 import type { AttemptRow, MistakeRow } from '@/lib/types';
 import { DRILLS, LOAD, type Thinking } from './drills';
 import { REVIEW_MAX } from './plan';
-import { linesApart, loadTournament } from './tournament';
+import { linesApart, loadTournament, newPaused } from './tournament';
 
 export const DUE_KINDS = ['cards', 'lines', 'playouts', 'critical', 'missed', 'drills', 'endgames', 'pending'] as const;
 export type DueCounts = Record<(typeof DUE_KINDS)[number], number>;
@@ -57,7 +57,7 @@ export type DueItem = { id: string; at: number; sure?: true; tried?: true /* pla
   | { kind: 'endgames'; position: Position });
 
 /** T20: every kind's due list as one queue, by due time, the wrong answers you were sure of ahead of the rest. Items
- *  with no due time of their own (new ones, critical moments) are due now; ties take each list's first item, then each
+ *  with no due time of their own (new ones) are due now; ties take each list's first item, then each
  *  one's second, and so on, so the kinds alternate. */
 export function mixQueue(lists: DueItem[][]): DueItem[] {
   return lists.flatMap((l) => l.map((item, i) => ({ item, i })))
@@ -111,17 +111,23 @@ async function missedDrills(now: number, asked: Set<string>): Promise<DueItem[]>
 
 async function gather(now: number, have: Have = {}): Promise<DueItem[][]> {
   const midnight = new Date(now).setHours(0, 0, 0, 0);
-  const moments = Promise.resolve(have.critical ?? loadCritical());
-  const [cards, rep, playouts, critical, missed, drills, ends, done] = await Promise.all([dueCards(now), have.rep ?? loadRepertoire(now), listPlayouts(now),
+  const moments = Promise.resolve(have.critical ?? loadCritical(now));
+  const [paused, cards, rep, playouts, critical, missed, drills, ends, done] = await Promise.all([newPaused(now), dueCards(now), have.rep ?? loadRepertoire(now), listPlayouts(now),
     moments, dueMissed(now), moments.then((c) => missedDrills(now, new Set(c.list.map((x) => x.id)))), loadCards(), db.cards.filter((c) => (c.fsrs.last_review ?? 0) >= midnight).toArray()]);
   const answered = new Set((await db.mistakes.bulkGet(done.map((c) => c.mistakeId))).flatMap((m) => (m ? [positionOf(m.fen)] : [])));
   const firm = sureWrong(await db.puzzleAttempts.where('puzzleId').anyOf([...cards.map((c) => c.card.id), ...missed.map((m) => m.puzzle.id)]).toArray());
+  // when each missed critical moment was last answered: it waits from the day after, in turn with the rest due again
+  // shortcut: one solved since its miss waited longer than a day; give lib/puzzles/again.ts's `due` its times if the order matters
+  const last = new Map<string, number>();
+  for (const a of await db.puzzleAttempts.where('puzzleId').anyOf([...critical.due]).toArray()) last.set(a.puzzleId, Math.max(a.at, last.get(a.puzzleId) ?? 0));
+  const again = (id: string) => ({ at: Math.min(now, new Date(last.get(id) ?? now).setHours(24, 0, 0, 0)), tried: true as const });
   const sure = (id: string) => (firm.has(id) ? { sure: true as const } : {});
   return oncePerPosition([
     cards.map(({ card, mistake }): DueItem => ({ kind: 'cards', id: card.id, at: card.due, mistake, ...(card.fsrs.reps > 0 && { tried: true as const }), ...sure(card.id) })),
     rep.due.map((line): DueItem => ({ kind: 'lines', id: line.id, at: rep.cards[line.id]?.due ?? now, line, ...(rep.cards[line.id] && { tried: true as const }) })),
-    playouts.filter((p) => !p.card || p.card.due <= now).map((p): DueItem => ({ kind: 'playouts', id: p.id, at: p.card?.due ?? now, playout: p, ...(p.card && { tried: true as const }) })),
-    critical.list.map((c): DueItem => ({ kind: 'critical', id: c.id, at: now, critical: c })),
+    // just before a tournament and on its days nothing new (newPaused): only what was played before
+    playouts.filter((p) => (p.card ? isDue(p.card, now) : !paused)).map((p): DueItem => ({ kind: 'playouts', id: p.id, at: p.card?.due ?? now, playout: p, ...(p.card && { tried: true as const }) })),
+    critical.list.filter((c) => !paused || critical.due.has(c.id)).map((c): DueItem => ({ kind: 'critical', id: c.id, at: now, critical: c, ...(critical.due.has(c.id) && again(c.id)) })),
     missed.map((m): DueItem => ({ kind: 'missed', id: m.id, at: m.due, missed: m, tried: true, ...sure(m.puzzle.id) })),
     drills,
     SYLLABUS.filter((p) => stateOf(ends[p.id], now) === 'due').map((p): DueItem => ({ kind: 'endgames', id: p.id, at: ends[p.id].due, position: p, tried: true })),

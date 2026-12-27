@@ -15,7 +15,7 @@ import { ROW_FIGURE } from '@/components/ui/Sheet';
 import PatternSheet, { PatternFoot, type PatternRow } from '@/components/profile/PatternSheet';
 import SeasonPanel from '@/components/plan/SeasonPanel';
 import ShareProfile from '@/components/share/ShareProfile';
-import ProfileFrame, { loadBase, loadOpps, verdictOpps } from '@/components/profile/ProfileFrame';
+import ProfileFrame, { loadBase, loadOpps, newestMistake, verdictOpps } from '@/components/profile/ProfileFrame';
 
 const TOP = 5; // the leaks shown at once; the rest wait behind a fold
 
@@ -26,7 +26,7 @@ async function load() {
     db.puzzleAttempts.toArray(), loadStarts(), drillWork(), db.settings.get('season'), db.settings.get('seasonHistory')]);
   // read only: lib/plan/season.ts loadSeasons, which closes seasons, is the season panel's to call
   const seasons = isSeason(season?.value) || (Array.isArray(history?.value) && history.value.length > 0);
-  return { base, opps, all: all ?? opps, attempts, planned, cards, seasons, form: await loadTrainingForm(attempts), now: Date.now() /* for the ledger's pace, read here, not in render */ };
+  return { base, own: await newestMistake(base, all ?? opps, rankedLeaks(all ?? opps)[0]), opps, all: all ?? opps, attempts, planned, cards, seasons, form: await loadTrainingForm(attempts), now: Date.now() /* for the ledger's pace, read here, not in render */ };
 }
 
 const title = ({ base, all }: Awaited<ReturnType<typeof load>>, t: ReturnType<typeof useT>) => {
@@ -41,7 +41,7 @@ export default function ProfileOverview() {
   const t = useT();
   const fmt = useFormat();
   return (
-    <ProfileFrame section="overview" load={load} title={(d) => title(d, t)}>{({ base, opps, all, attempts, planned, cards, seasons, form, now }) => {
+    <ProfileFrame section="overview" load={load} title={(d) => title(d, t)} art={(d) => d.own}>{({ base, opps, all, attempts, planned, cards, seasons, form, now }) => {
       // ruling 8: a miss rate needs a chance in MIN_CHANCES games; a pattern you never missed is no leak. W10: one
       // ranking for the sheet's leaks, the top leak, what to train and the plan's targets (lib/puzzles/targets.ts): misses
       // per 10 of the last games of the selection half (lib/skills.ts rankedLeaks), so the baseline that judges it stays clean

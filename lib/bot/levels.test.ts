@@ -36,6 +36,18 @@ describe("levels", () => {
     }
   });
 
+  it("every level mates a bare king with a queen or a rook, instead of repeating", () => {
+    const starts = ["8/8/8/3k4/8/8/8/KQ6 w - - 0 1", "8/8/3k4/8/8/8/8/KR6 w - - 0 1", "kr6/8/8/8/3K4/8/8/8 b - - 0 1"];
+    for (const lv of [1, 3, 8]) for (const [i, fen] of starts.entries()) {
+      const c = new Chess(fen), bot = c.turn(), rand = mulberry32(lv * 10 + i);
+      while (!c.isGameOver()) {
+        const ms = c.moves();
+        c.move(c.turn() === bot ? chooseMove(c.fen(), lv, rand)! : ms[Math.floor(rand() * ms.length)]);
+      }
+      expect(c.isCheckmate(), `level ${lv}, ${fen}: ${c.fen()}`).toBe(true);
+    }
+  }, 60000);
+
   it("returns null with no legal moves and throws on a bad FEN", () => {
     expect(chooseMove("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1", 3, () => 0)).toBeNull();
     expect(() => chooseMove("nonsense", 3, () => 0)).toThrow();

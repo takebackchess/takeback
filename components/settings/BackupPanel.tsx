@@ -10,14 +10,13 @@ import type { MsgKey } from '@/lib/i18n/t';
 import { queue } from '@/lib/analysis/queue';
 import { applyBoard, applyCoords, applyTheme, getBoard, getCoords, getTheme } from '@/lib/settings';
 import { PREFS_EVENT } from '@/components/prefs/PrefsProvider';
-import { backupCounts, backupTables, backupFileName, BackupError, exportBackup, gamesAtRisk, keepStorage, LAST_BACKUP_KEY, MAX_BACKUP_BYTES, parseBackup, restoreBackup, type Backup } from '@/lib/backup';
-import { LAST_SYNC_KEY, readSyncResult } from '@/lib/sync';
+import { backupCounts, backupTables, backupFileName, BackupError, exportBackup, gamesAtRisk, keepStorage, LAST_BACKUP_KEY, MAX_BACKUP_BYTES, parseBackup, restoreBackup, storedDate, type Backup } from '@/lib/backup';
+import { getSession } from '@/components/settings/AccountPanel';
+import { everSynced, LAST_SYNC_KEY, readSyncResult, syncHold } from '@/lib/sync';
 import { db } from '@/lib/db';
 
 type Pending = { backup: Backup; rows: { name: string; now: number; file: number }[] };
 type Safety = { kept: boolean | null; backup: string | null; sync: string | null; games: number; nudge: boolean };
-
-const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 
 export default function BackupPanel() {
   const t = useT();
@@ -25,6 +24,7 @@ export default function BackupPanel() {
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
+  const [account, setAccount] = useState(false); // an account's copy will be merged into what a restore brings
   const input = useRef<HTMLInputElement>(null);
   const [safe, setSafe] = useState<Safety | null>(null);
   const hintId = useId();
@@ -32,7 +32,7 @@ export default function BackupPanel() {
   useEffect(() => {
     void (async () => {
       const kept = await keepStorage().catch(() => null); // opening settings asks again if not yet kept
-      const backup = read(LAST_BACKUP_KEY), sync = read(LAST_SYNC_KEY);
+      const backup = storedDate(LAST_BACKUP_KEY), sync = storedDate(LAST_SYNC_KEY);
       const latest = Math.max(Date.parse(backup ?? '') || 0, readSyncResult()?.left ? 0 : Date.parse(sync ?? '') || 0); // a full sync leaves the oldest games out
       const [games, risk] = await Promise.all([db.games.count().catch(() => 0), gamesAtRisk(latest, Date.now()).catch(() => 0)]);
       setSafe({ kept, backup, sync, games, nudge: risk > 0 });
@@ -62,6 +62,9 @@ export default function BackupPanel() {
     setPending(null);
     setMessage('');
     if (!file) return;
+    // no answer, on a device that has synced: said all the same, before one comes
+    setAccount(everSynced());
+    void getSession().then((s) => setAccount(s.user ? !['other', 'off'].includes(syncHold(s.user.id) ?? '') : !!s.unknown && everSynced()));
     try {
       if (file.size > MAX_BACKUP_BYTES) throw new BackupError('size');
       const backup = parseBackup(await file.text());
@@ -144,6 +147,7 @@ export default function BackupPanel() {
                 ))}
               </tbody>
             </Sheet>
+            {account && <p data-testid="restore-synced" className="font-bold">{t('settings.backup.synced', { button: t('account.delete') })}</p>}
             <div className="flex flex-wrap gap-3">
               <Button variant="primary" disabled={busy} onClick={() => void restore()}>{t('settings.backup.confirm')}</Button>
               <Button disabled={busy} onClick={cancel}>{t('settings.backup.cancel')}</Button>

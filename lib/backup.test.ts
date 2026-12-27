@@ -4,7 +4,7 @@ import { Chess } from 'chess.js';
 import { createQueue } from '@/lib/analysis/queue';
 import { db, loadTombs } from '@/lib/db';
 import { MESSAGES } from '@/lib/i18n/messages';
-import { backupCounts, backupFileName, backupTables, exportBackup, gamesAtRisk, MAX_BACKUP_BYTES, parseBackup, restoreBackup, type Backup } from './backup';
+import { backupCounts, backupFileName, backupTables, exportBackup, gamesAtRisk, MAX_BACKUP_BYTES, parseBackup, restoreBackup, storedDate, type Backup } from './backup';
 
 const game = { id: 'lichess:a', source: 'lichess', white: 'w', black: 'b', userColor: 'white', result: '1-0', date: 1, pgn: '1. e4', importedAt: 0, analysis: 'done' };
 
@@ -54,13 +54,29 @@ describe('backup', () => {
 
   it('carries the day\'s session and the week, and leaves them alone when a file has none', async () => {
     const store = new Map<string, string>([['blindspot:week', '[1]'], ['blindspot:session', '{"day":"x"}'], ['other', 'stays home']]);
-    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
+    // Object.keys lists the stored keys, as a browser's does
+    vi.stubGlobal('localStorage', new Proxy({ getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) },
+      { ownKeys: () => [...store.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }));
     try {
       const text = JSON.stringify(await exportBackup());
       expect(JSON.parse(text).kept).toEqual({ 'blindspot:week': '[1]', 'blindspot:session': '{"day":"x"}' });
       store.set('blindspot:week', '[2]').set('blindspot:rule', 'loose');
       await restoreBackup(parseBackup(text));
       expect([store.get('blindspot:week'), store.has('blindspot:rule'), store.get('other')]).toEqual(['[1]', false, 'stays home']);
+      // where you are in a lesson goes along; a file from before that leaves the lessons here alone
+      const at5 = JSON.stringify({ lesson: { id: 'missed_fork', guided: [{ m: 1, solution: ['e4'] }], mixed: [] }, step: 'guided', n: 0, found: {} });
+      const lesson = 'blindspot:lesson:missed_fork';
+      store.set(lesson, at5);
+      const withLesson = parseBackup(JSON.stringify(await exportBackup()));
+      await restoreBackup(parseBackup(text));
+      expect(store.get(lesson)).toBe(at5);
+      store.delete(lesson);
+      await restoreBackup(withLesson);
+      expect(store.get(lesson)).toBe(at5);
+      // one the Learn page could not go on with never replaces the one here, and stops nothing after it
+      const broken = { [lesson]: at5.replace('"n":0', '"n":7'), 'blindspot:lesson:missed_pin': '{', 'blindspot:lesson:back_rank': at5.replace('[{"m":1,"solution":["e4"]}]', '[5]').replace('missed_fork', 'back_rank') };
+      await restoreBackup({ ...withLesson, kept: { ...broken, 'blindspot:lesson:missed_skewer': at5.replace('missed_fork', 'missed_skewer') } });
+      expect([store.get(lesson), store.has('blindspot:lesson:missed_pin'), store.has('blindspot:lesson:back_rank'), store.has('blindspot:lesson:missed_skewer')]).toEqual([at5, false, false, true]);
       const old = JSON.parse(text);
       delete old.kept;
       store.set('blindspot:week', '[3]');
@@ -70,6 +86,15 @@ describe('backup', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('a stored date that cannot be read counts as none, and a file with one is refused', async () => {
+    const store: Record<string, string> = { ok: '2026-12-25T10:00:00.000Z', bad: 'garbage' };
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store[k] ?? null });
+    expect([storedDate('ok'), storedDate('bad'), storedDate('none')]).toEqual([store.ok, null, null]);
+    vi.unstubAllGlobals();
+    const b = await exportBackup();
+    expect(() => parseBackup(JSON.stringify({ ...b, exportedAt: 'garbage' }))).toThrow('shape');
   });
 
   it('never writes the token', async () => {

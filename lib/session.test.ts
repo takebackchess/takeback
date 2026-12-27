@@ -93,6 +93,8 @@ describe('missedMost', () => {
     const week = withDay(withDay([{ day: '2026-12-10', rounds: [] }], { day: '2026-12-12', rounds }), { day: '2026-12-11', rounds: [] }, 2);
     expect(week.map((r) => r.day)).toEqual(['2026-12-11', '2026-12-12']);
     expect(withDay(week, { day: '2026-12-12', rounds: [] })).toHaveLength(2);
+    const later = withDay(week, { day: '2026-12-18', rounds: [] }); // the week ends with that day (266)
+    expect(later.map((r) => r.day)).toEqual(['2026-12-12', '2026-12-18']);
     expect(parseWeek('nonsense')).toEqual([]);
     expect(parseWeek('[{"day":"2026-12-11","rounds":[null]}]')).toEqual([]); // from a damaged backup
     expect(parseWeek(JSON.stringify(week))).toEqual(week);

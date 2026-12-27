@@ -9,6 +9,8 @@ export type Analysis = { bestUci: string | null; score: Score; pv: string[]; sec
 /** A live search's progress: one entry per MultiPV line, scores from White's side. */
 export type Live = { depth: number; lines: { score: Score; pv: string[] }[] };
 
+const SLOW_LINE_MS = 120_000; // how long the engine's file may take to arrive
+
 export const pickEngineFile = (isolated: boolean): string =>
   isolated
     ? "/engine/stockfish-19-lite.js"
@@ -56,6 +58,8 @@ export class Engine {
     live?: { depth: number; lines: { score: Score; pv: string[] }[]; on: (l: Live) => void };
   } | null = null;
   private failed: Error | null = null;
+  private up = false; // it has answered the handshake
+  private late = new AbortController(); // stops our own fetch of its file
   private stale = 0; // bestmove lines still owed by searches we stopped
 
   private timer: ReturnType<typeof setTimeout>;
@@ -72,14 +76,28 @@ export class Engine {
       this.pending = null;
     };
     // a failed wasm load may never reach onerror, so don't wait forever
-    this.timer = setTimeout(() => {
+    this.timer = this.giveUpAfter(handshakeTimeoutMs);
+    this.ready = this.expect("uci", /^uciok/)
+      .then(() => this.expect("isready", /^readyok/))
+      .then(() => { this.up = true; clearTimeout(this.timer); this.late.abort(); });
+  }
+
+  /** The wait counts from when the engine's file is here: on a slow line the download alone can take longer (261). */
+  private giveUpAfter(ms: number, arrived = false): ReturnType<typeof setTimeout> {
+    return setTimeout(async () => {
+      let here = false;
+      if (!arrived) {
+        this.timer = setTimeout(() => this.late.abort(), SLOW_LINE_MS);
+        const file = pickEngineFile(!!globalThis.crossOriginIsolated).replace(".js", ".wasm");
+        here = await fetch(file, { signal: this.late.signal }).then(async (r) => r.ok && !!(await r.arrayBuffer())).catch(() => false);
+        if (this.up || this.failed) return;
+        clearTimeout(this.timer);
+      }
+      if (here) { this.timer = this.giveUpAfter(ms, true); return; }
       this.failed = new Error("engine did not start");
       this.pending?.reject(this.failed);
       this.pending = null;
-    }, handshakeTimeoutMs);
-    this.ready = this.expect("uci", /^uciok/)
-      .then(() => this.expect("isready", /^readyok/))
-      .then(() => clearTimeout(this.timer));
+    }, ms);
   }
 
   private expect(cmd: string, re: RegExp): Promise<void> {
@@ -215,6 +233,7 @@ export class Engine {
 
   terminate() {
     clearTimeout(this.timer);
+    this.late.abort();
     this.failed = new Error("terminated");
     this.pending?.reject(this.failed);
     this.pending = null;

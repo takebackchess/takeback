@@ -17,7 +17,7 @@ const eventTags = (event: unknown, round: unknown) => {
 };
 
 // chess the engine and the statistics understand: the usual start, or a set-up position
-const STANDARD = /^(?:|standard|from\s?position|chess)$/i;
+export const STANDARD = /^(?:|standard|normal|from\s?position|chess)$/i;
 
 /** Throws for a variant. */
 export function lichessToGame(g: unknown, username: string, now: number): GameRow {
@@ -61,27 +61,34 @@ export function chesscomToGame(g: unknown, username: string, now: number): GameR
 /** A name as a set of words, so "Surname, First" matches "First Surname" and "Ann-Lee" matches "Ann Lee"; case and
  *  accents don't count. */
 const nameKey = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().split(/[\s,.\-\u2010\u2011]+/).filter(Boolean).sort().join(' ');
-/** Comma-separated names ("me, First Surname") as match keys. */
-export const nameKeys = (names: string) => names.split(',').map(nameKey).filter(Boolean);
-/** The side these names (nameKeys) played in a game, from its White and Black tags; undefined when neither matches. */
-export const sideOf = (headers: Record<string, string>, keys: string[]): 'white' | 'black' | undefined =>
-  keys.includes(nameKey(headers.White ?? '')) ? 'white' : keys.includes(nameKey(headers.Black ?? '')) ? 'black' : undefined;
+/** Comma-separated names ("me, First Surname") as match keys. A comma also stands inside a name written as in a PGN
+ *  ("Surname, First"), so each two parts side by side count as one name too. */
+export const nameKeys = (names: string) => {
+  const parts = names.split(',').filter((p) => nameKey(p));
+  return [...parts, ...parts.slice(1).map((p, i) => `${parts[i]} ${p}`)].map(nameKey);
+};
+/** The side these names (nameKeys) played in a game, from its White and Black tags; undefined when neither matches. When both
+ *  do, the fuller name is you: "Smith, John" also reads as "John" alone (307). */
+export const sideOf = (headers: Record<string, string>, keys: string[]): 'white' | 'black' | undefined => {
+  const [white, black] = [headers.White, headers.Black].map((h) => { const k = nameKey(h ?? ''); return keys.includes(k) ? k.split(' ').length : 0; });
+  return black > white ? 'black' : white ? 'white' : undefined;
+};
 
 /** A PGN game as a row. `side` is your colour, or your names' keys (nameKeys): then null when neither player is you.
  *  `fallback`: the speed you said these games are, for a game whose TimeControl gives none. */
 export async function pgnToGame(pgn: string, side: 'white' | 'black' | string[], now: number, fallback?: Speed): Promise<GameRow | null> {
   const { headers } = parsePgn(pgn);
-  if (!STANDARD.test(headers.Variant?.trim() ?? '')) throw new Error('variant');
+  if (!STANDARD.test(tagValue(headers.Variant) ?? '')) throw new Error('variant');
   const userColor = typeof side === 'string' ? side : sideOf(headers, side);
   if (!userColor) return null;
   const speed = gameSpeed({ source: 'pgn', timeControl: headers.TimeControl }) ?? fallback; // so the games list's speed filter finds it
   // the day at 10:00 UTC, which is that same calendar day from Hawaii to New Zealand
   const buf = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(pgn.trim()));
   const hex = Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
-  const d = /^(\d{4})\.(\d\d)\.(\d\d)$/.exec(headers.Date ?? '');
+  const d = /^([12]\d{3})(?:\.(0[1-9]|1[0-2])(?:\.(0[1-9]|[12]\d|3[01]))?)?/.exec(headers.Date ?? ''); // "1998.??.??": sorted by its year, but no day to show
   return {
     id: `pgn:${hex}`, source: 'pgn', white: headers.White ?? '?', black: headers.Black ?? '?',
     userColor, ...rated(headers[userColor === 'white' ? 'WhiteElo' : 'BlackElo']), result: pgnResult(headers.Result), timeControl: headers.TimeControl,
-    ...(speed && { speed }), ...eventTags(headers.Event, headers.Round), date: d ? Date.UTC(+d[1], +d[2] - 1, +d[3], 10) : now, ...(!d && { undated: true as const }), pgn, importedAt: now, analysis: 'pending',
+    ...(speed && { speed }), ...eventTags(headers.Event, headers.Round), date: d ? Date.UTC(+d[1], +(d[2] ?? 1) - 1, +(d[3] ?? 1), 10) : now, ...(!d?.[3] && { undated: true as const }), pgn, importedAt: now, analysis: 'pending',
   };
 }

@@ -18,7 +18,7 @@ function HomeworkLink() {
   const id = String(useParams<{ id: string }>().id);
   if (!LINK_ID.test(id)) notFound(); // not an address a link could have: no "expired" for a typo
   const [hw, setHw] = useState<Homework | 'expired' | 'error' | null>(null);
-  const [added, setAdded] = useState(false);
+  const [added, setAdded] = useState(''); // the title of the set, once it is on this device
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -28,13 +28,19 @@ function HomeworkLink() {
       if ('error' in r) return setHw(r.error === 'expired' ? 'expired' : 'error');
       setHw((r.kind === 'homework' && cleanHomework(r.data)) || 'expired');
     });
-    getHomework(id).then((s) => alive && setAdded(!!s), () => {});
+    getHomework(id).then((s) => alive && setAdded(s?.title ?? ''), () => {});
     return () => { alive = false; };
   }, [id]);
 
+  const start = <ButtonLink variant="primary" href={`/puzzles/homework?set=${encodeURIComponent(id)}`}>{t('homework.start')}</ButtonLink>;
   if (!hw) return <main className={MAIN}>{t('home.loading')}</main>;
   if (hw === 'expired' || hw === 'error') return (
-    <main className={MAIN}>
+    added ? ( // the link is gone or can't be read, the homework is not
+      <main className={MAIN}>
+        <PageHeader title={<bdi>{added}</bdi>} lead={t('homework.here')} />
+        {start}
+      </main>
+    ) : <main className={MAIN}>
       <PageHeader title={t(hw === 'expired' ? 'shared.expired' : 'shared.error')} lead={t(hw === 'expired' ? 'shared.expiredLead' : 'shared.errorLead')} />
     </main>
   );
@@ -42,7 +48,7 @@ function HomeworkLink() {
   async function add(h: Homework) {
     try {
       await addHomework(id, h, Date.now());
-      setAdded(true);
+      setAdded(h.title);
       setMessage(t('homework.added'));
     } catch {
       setMessage(t('homework.addFailed'));
@@ -58,7 +64,7 @@ function HomeworkLink() {
         <p className="max-w-prose">{t('homework.howTo')}</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           {added
-            ? <ButtonLink variant="primary" href={`/puzzles/homework?set=${encodeURIComponent(id)}`}>{t('homework.start')}</ButtonLink>
+            ? start
             : <Button variant="primary" onClick={() => void add(hw)}>{t('homework.add')}</Button>}
         </div>
       </div>

@@ -16,13 +16,14 @@ import { CHAPTERS, GAME_LESSONS, LEVEL, NEW, frames, loadProgress, loadSteps, lo
 import { sendMove } from '@/lib/moveEvent';
 import { toSan } from '@/lib/play/game';
 import { alsoGood, disposeRefuteEngine, refute } from '@/lib/puzzles/refute';
+import { saveResult } from '@/lib/saving';
 
 // A game lesson (lib/masters/lessons.ts): an opening page, the game a step at a time with moves to find on the way, and
 // what to take from it. The board and the words stand side by side, on a phone the words right under the board.
 
 const PLAY_MS = 750; // between the moves of a step as they play themselves
 // the board as tall as the window leaves it under the bar and the lesson's own line, so it and the words share a screen
-const COLUMNS = 'grid gap-x-10 gap-y-4 lg:[--board-max:clamp(18rem,calc(100svh-10rem),46rem)] lg:grid-cols-[minmax(0,var(--board-max))_minmax(22rem,1fr)]';
+const COLUMNS = 'board-roomy board-side grid gap-x-10 gap-y-4 [--board-above:10rem] lg:grid-cols-[minmax(0,var(--board-max))_minmax(22rem,1fr)]';
 
 export default function GameLesson({ id }: { id: GameLessonId }) {
   const t = useT();
@@ -50,7 +51,7 @@ export default function GameLesson({ id }: { id: GameLessonId }) {
 
   function save(next: Progress) {
     setP(next);
-    void saveProgress(id, next).catch(() => {}); // storage blocked: the lesson still goes on
+    void saveResult(saveProgress(id, next)).catch(() => {}); // not stored: the lesson goes on, <SaveFailed> says it
   }
   function go(at: number) {
     if (!lesson) return;
@@ -74,7 +75,7 @@ export default function GameLesson({ id }: { id: GameLessonId }) {
   else body = <End id={id} lesson={lesson} found={p.found} restart={restart} />;
 
   return (
-    <section aria-labelledby="lesson-h" className="mx-auto max-w-[84rem]">
+    <section aria-labelledby="lesson-h">
       <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-x-8 gap-y-1">
         <div className="flex flex-wrap items-baseline gap-x-3">
           <h1 id="lesson-h" className="text-title font-bold">{title}</h1>
@@ -202,20 +203,20 @@ function Step({ lesson: { game, steps, words }, at, found, back, onFound, go, no
     const line = (moves: string[]): Track => ({ at: turn, list: frames(game.moves, turn, [san, ...moves]) });
     const tell = (good: boolean | undefined, words: ReactNode) => {
       setPhase(good ? 'good' : 'wrong');
-      if (!good) setErred(true);
-      setSay({ tone: good ? undefined : 'text-danger', head: <T k={good ? 'masters.lesson.alsoGood' : 'masters.lesson.wrong'} vars={{ move: san }} components={{ m: sanTag }} />, text: words });
+      if (good === false) setErred(true);
+      setSay({ tone: good === false ? 'text-danger' : undefined, head: <T k={good ? 'masters.lesson.alsoGood' : good === false ? 'masters.lesson.wrong' : 'masters.lesson.cantCheck'} vars={{ move: san }} components={{ m: sanTag }} />, text: words });
     };
     show(line(known?.line ?? []), 1);
-    if (known) return tell(known.good, <Prose>{text.tries[i]}</Prose>);
+    if (known) return tell(!!known.good, <Prose>{text.tries[i]}</Prose>);
     setPhase('thinking');
     setSay(undefined);
     const fen = start.fen, uci = (x: string) => { const m = new Chess(fen).move(x); return m.from + m.to + (m.promotion ?? ''); };
     const good = await alsoGood(fen, uci(san), uci(answer));
-    const reply = good ? undefined : await refute(fen, uci(san));
+    const reply = good === false ? await refute(fen, uci(san)) : undefined;
     if (mine !== gen.current) return;
     const replySan = reply && toSan(line([]).list[1].fen, reply);
     if (replySan) show(line([replySan]), 1);
-    tell(good, good ? t('masters.lesson.engineGood') : replySan ? <T k="masters.lesson.engineReply" vars={{ move: replySan }} components={{ m: sanTag }} /> : t('masters.lesson.engineNone'));
+    tell(good, good === undefined ? t('masters.lesson.noCount') : good ? t('masters.lesson.engineGood') : replySan ? <T k="masters.lesson.engineReply" vars={{ move: replySan }} components={{ m: sanTag }} /> : t('masters.lesson.engineNone'));
   }
 
   const frame = track.list[pos];

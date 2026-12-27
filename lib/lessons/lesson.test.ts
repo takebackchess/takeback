@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { TAGS, TAG_DRILL, TAG_THEMES } from '@/lib/analysis/tags';
 import type { Puzzle } from '@/lib/puzzles/data';
 import type { MistakeRow } from '@/lib/types';
-import { GROUPS, GUIDED, LESSONS, MIXED, MIXED_ON, SOURCE, STEPS, advance, begin, layOut, lessonFor, moveOn, onPattern, parseSaved, statusOf, stepName, stepsOf, type At, type Lesson, type Pos } from './lesson';
+import { GROUPS, GUIDED, LESSONS, MIXED, MIXED_ON, SOURCE, STEPS, advance, begin, layOut, lessonFor, moveOn, onPattern, otherPattern, parseSaved, statusOf, stepName, stepsOf, type At, type Lesson, type Pos } from './lesson';
+
+it('names the other pattern of a mixed position: a mate first, never the situation when a pattern explains it', () => {
+  expect(otherPattern(['conversion', 'quiet_move_missed'])).toBe('quiet_move_missed'); // in the lesson on won positions
+  expect(otherPattern(['hung_piece', 'missed_mate', 'allowed_tactic'])).toBe('missed_mate');
+  expect(otherPattern(['endgame_technique', 'defence'])).toBe('endgame_technique');
+  expect(otherPattern([])).toBeUndefined();
+});
 
 const at = (d: number) => new Date(2026, 10, d, 12).getTime();
 const puzzle = (id: string): Puzzle => ({ id, fen: '6k1/5ppp/8/8/8/8/5PPP/4R1K1 b - - 0 1', moves: ['h7h6', 'e1e8'], rating: 1500, themes: ['fork'] });

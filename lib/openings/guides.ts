@@ -1,7 +1,8 @@
 // The opening guides: their lines (content/openings/lines.json, one for all languages) and their words
 // (content/openings/<locale>/<id>.json, loaded on demand). scripts/check-openings.mjs checks the lines with Stockfish.
-import { Chess } from 'chess.js';
+import { Chess, DEFAULT_POSITION } from 'chess.js';
 import type { Locale } from '@/lib/i18n/config';
+import { VALUE } from '@/lib/analysis/motifs';
 import { ecoFamily } from '@/lib/openings';
 import lines from '../../content/openings/lines.json';
 import basics from '../../content/openings/basics.json';
@@ -31,7 +32,21 @@ export const GUIDES: Guide[] = Object.entries(lines).map(([id, g]) => {
     traps: Object.entries(g.traps).map(([k, t]) => ({ ...t, id: k, line: sans(t.line) })),
   };
 });
-export const BASICS = Object.entries(basics).map(([id, b]) => ({ id, line: sans(b.line), accept: b.accept, marks: marksOf(b.marks) }));
+export const BASICS = Object.entries(basics).map(([id, b]) => ({ id, line: sans(b.line), accept: b.accept, minor: 'minor' in b, marks: marksOf(b.marks) }));
+
+/** An answer to a basics step. A step that asks for a knight or a bishop (`minor`) takes every one that leaves its first
+ *  square, unless the piece is lost where it lands; the other steps take the moves they list. */
+export function judgeBasics(b: Pick<(typeof BASICS)[number], 'line' | 'accept' | 'minor'>, san: string): 'right' | 'loses' | 'other' {
+  if (b.accept.includes(san)) return 'right';
+  if (!b.minor) return 'other';
+  const c = new Chess(after(b.line).fen), m = c.move(san), first = new Chess(DEFAULT_POSITION).get(m.from);
+  if (!'nb'.includes(m.piece) || first?.type !== m.piece || first.color !== m.color) return 'other';
+  const loses = c.moves({ verbose: true }).filter((x) => x.to === m.to).some((x) => {
+    const back = new Chess(x.after).moves({ verbose: true }).some((y) => y.to === m.to);
+    return VALUE[m.piece] > (back ? VALUE[x.piece] : 0);
+  });
+  return loses ? 'loses' : 'right';
+}
 
 export const guide = (id: string | null | undefined): Guide | undefined => GUIDES.find((g) => g.id === id);
 

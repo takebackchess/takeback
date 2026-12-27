@@ -1,7 +1,8 @@
 // A lesson's positions: your own mistakes on its pattern first, theme puzzles filling up (lib/lessons/lesson.ts).
 import { Chess, type Square } from 'chess.js';
-import { VALUE, afterMove, discovered, endsInMate } from '@/lib/analysis/motifs';
-import { TAG_THEMES, noPattern, type Tag } from '@/lib/analysis/tags';
+import { relabel } from '@/lib/analysis/retag';
+import { VALUE, afterMove, discovered, endsInMate, materialGain } from '@/lib/analysis/motifs';
+import { TAG_THEMES, isPawnBreak, noPattern, type Tag } from '@/lib/analysis/tags';
 import { db } from '@/lib/db';
 import { pickPuzzle, PuzzleLoadError } from '@/lib/puzzles/data';
 import { metIds } from '@/lib/puzzles/missed';
@@ -9,7 +10,7 @@ import { mistakeLine } from '@/lib/puzzles/mistakeLine';
 import { getRating } from '@/lib/puzzles/rating';
 import { gameRates, share, type Rate } from '@/lib/rates';
 import { heldBack } from '@/lib/review/self';
-import { loadTrainingForm } from '@/lib/skillRecord';
+import { FORM_MIN, loadTrainingForm } from '@/lib/skillRecord';
 import { MIN_CHANCES, recentGames } from '@/lib/skills';
 import { positionOf, syncCards } from '@/lib/srs';
 import { countedOpportunities } from '@/lib/stats';
@@ -26,13 +27,30 @@ export class TooFewError extends Error {
  *  position conversion, so the two technique lessons take only those that no tactical or positional pattern explains:
  *  a piece hung in an ending belongs to the lesson on loose pieces. */
 export const onLesson = (id: LessonId, m: Pick<MistakeRow, 'tags'>) =>
-  m.tags.some((t) => SOURCE[id].tags.includes(t)) && (!(GROUPS.technique as readonly LessonId[]).includes(id) || noPattern(m.tags));
+  m.tags.some((t) => SOURCE[id].tags.includes(t)) && (!isTechnique(id) || noPattern(m.tags));
+
+const isTechnique = (id: LessonId) => (GROUPS.technique as readonly LessonId[]).includes(id);
+/** Whether the lesson can ask about a position on its pattern: "which pawn move?" only where the best move is a break (the
+ *  pattern also has the wrong breaks), and technique only where the best line does not simply win material or mate. A
+ *  pawn that queens is technique. The label looks at the first move alone; the line shows what comes of it. */
+export const teaches = (id: LessonId, m: Pick<MistakeRow, 'fen' | 'bestUci'>, line: string[]) =>
+  id === 'pawn_break' ? isPawnBreak(m.fen, m.bestUci)
+    : !isTechnique(id) || !(endsInMate(m.fen, line) || (materialGain(m.fen, line) >= 2 && !line.some((u) => u.length > 4)));
+
+/** These mistakes without those on the lesson's pattern that it can't teach. */
+async function teachable(id: LessonId, rows: MistakeRow[]): Promise<MistakeRow[]> {
+  const on = rows.filter((m) => m.bestUci && onLesson(id, m));
+  if (!on.length || !(isTechnique(id) || id === 'pawn_break')) return rows;
+  const [evals, moves] = await Promise.all([db.evals.bulkGet(on.map((m) => m.fen)), db.moves.bulkGet(on.map((m): [string, number] => [m.gameId, m.ply]))]);
+  const not = new Set(on.filter((m, i) => !teaches(id, m, evals[i]?.pv[0] === m.bestUci ? evals[i]!.pv : mistakeLine(m.fen, m.bestUci!, moves[i]?.bestLine))).map((m) => m.id));
+  return rows.filter((m) => !not.has(m.id));
+}
 
 /** Strong in a pattern already, by the skill record: a chance at it in MIN_CHANCES of your recent games with at most
- *  one in ten missed, and no more than one in five of your newest training tries on it missed. The lesson then skips
- *  to the mixed positions. */
+ *  one in ten missed, and FORM_MIN training tries on it at least, with no more than one in five of the newest missed.
+ *  The lesson then skips to the mixed positions. */
 export const isStrong = (games: Rate, form: Rate) =>
-  games.available >= MIN_CHANCES && share(games) <= 0.1 && (!form.available || share(form) <= 0.2);
+  games.available >= MIN_CHANCES && share(games) <= 0.1 && form.available >= FORM_MIN && share(form) <= 0.2;
 
 const SPARE = 4; // puzzles passed over for the mix's other patterns before one is taken as it comes
 const onNeed = (strong: boolean) => (strong ? 0 : 1 + GUIDED) + MIXED_ON;
@@ -48,13 +66,20 @@ export function pickOwn(id: LessonId, mistakes: MistakeRow[], strong: boolean, r
   return { on: usable.filter(mine).slice(0, onNeed(strong)), off: usable.filter((m) => !mine(m)).slice(0, MIXED - MIXED_ON) };
 }
 
+/** Whether a kept lesson still fits: it holds copies of your mistakes, whose labels may have been corrected since. */
+export async function stillFits(l: Lesson): Promise<boolean> {
+  const own = [l.try, ...l.guided, ...l.mixed].flatMap((p) => (p && 'm' in p ? [p.m] : []));
+  const now = new Map((await relabel((await db.mistakes.bulkGet(own.map((m) => m.id))).filter((m) => !!m))).map((m) => [m.id, m]));
+  return own.every((m) => String((now.get(m.id) ?? m).tags) === String(m.tags)) && (await teachable(l.id, own)).length === own.length;
+}
+
 /** The lesson on a pattern, when it can be put together now: one with puzzle themes always, one from your own games
  *  alone once it has OWN_MIN positions, counted as buildLesson counts them. */
 export async function readyLesson(tag: Tag | undefined): Promise<LessonId | undefined> {
   const id = tag && lessonFor(tag);
   if (!id || SOURCE[id].themes.length) return id;
   const [mistakes, held] = await Promise.all([db.mistakes.toArray(), heldBack()]);
-  return pickOwn(id, mistakes.filter((m) => !held.has(m.gameId)), false).on.length >= OWN_MIN ? id : undefined;
+  return pickOwn(id, await teachable(id, mistakes.filter((m) => !held.has(m.gameId))), false).on.length >= OWN_MIN ? id : undefined;
 }
 
 /** The square marked on the first guided position, from the position and its line, and what it is, so the prompt can
@@ -85,8 +110,17 @@ export async function buildLesson(id: LessonId, now = Date.now(), rand = Math.ra
   const strong = isStrong(sum(games), sum(form));
   const reps = new Map(cards.map((c) => [c.id, c.fsrs.reps]));
   // games waiting for your own review give no positions yet, as they give no cards (lib/srs.ts dueCards)
-  const own = pickOwn(id, mistakes.filter((m) => reps.has(m.id) && !held.has(m.gameId)), strong, reps);
-  if (!themes.length && own.on.length < OWN_MIN) throw new TooFewError(own.on.length, OWN_MIN, mistakes.filter((m) => held.has(m.gameId) && onLesson(id, m)).length);
+  let mine = await teachable(id, mistakes.filter((m) => reps.has(m.id) && !held.has(m.gameId))), own = pickOwn(id, mine, strong, reps);
+  // picked by labels an update may have corrected since: those picked are looked at again, until the pick holds
+  for (const seen = new Set<string>(); ;) {
+    const fresh = [...own.on, ...own.off].filter((m) => !seen.has(m.id));
+    if (!fresh.length) break;
+    const right = new Map((await relabel(fresh)).map((m) => [m.id, m]));
+    fresh.forEach((m) => seen.add(m.id));
+    mine = await teachable(id, mine.map((m) => right.get(m.id) ?? m));
+    own = pickOwn(id, mine, strong, reps);
+  }
+  if (!themes.length && own.on.length < OWN_MIN) throw new TooFewError(own.on.length, OWN_MIN, (await teachable(id, mistakes.filter((m) => held.has(m.gameId)))).filter((m) => onLesson(id, m)).length);
   const pos = async (m: MistakeRow, on: boolean): Promise<Pos> => {
     // the engine's line from the position, and the opponent's best line after the game move: why that move failed
     const [row, reply] = await Promise.all([db.moves.get([m.gameId, m.ply]), db.moves.get([m.gameId, m.ply + 1])]);

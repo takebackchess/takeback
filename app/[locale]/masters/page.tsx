@@ -15,10 +15,9 @@ export default async function MastersPage() {
   return (
     <main className="px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
       <PageHeader art="masters" title={t('masters.title')} lead={t('masters.intro')} />
-      <div className="space-y-12">
+      <div className="space-y-14">
         <LessonsCard />
-        {/* no stretch, so a long gaps list doesn't drag the other down */}
-        <div className="grid items-start gap-x-8 gap-y-12 md:grid-cols-2">
+        <div className="grid gap-x-8 gap-y-12 md:grid-cols-2">
           <GuessCard />
           <OpeningGaps />
         </div>

@@ -13,7 +13,7 @@ import { ButtonLink, SectionHead } from '@/components/ui';
 import DrillHeader from '@/components/puzzle/DrillHeader';
 import { COL_HEAD, ROW_CELLS, ROW_FIGURE, Sheet } from '@/components/ui/Sheet';
 import { useFormat, useT } from '@/components/i18n/I18nProvider';
-import { formatScore } from '@/lib/analysis/score';
+import { yourScore } from '@/lib/analysis/score';
 import { moverWinPct } from '@/lib/analysis/classify';
 import { disposeRefuteEngine, topMoves } from '@/lib/puzzles/refute';
 import { band, defenceProgress, gradeDefence, loadDefence, type DefenceCandidate, type DefenceGraded, type DefenceStats } from '@/lib/puzzles/defence';
@@ -47,7 +47,6 @@ function DefencePage() {
   const [attempts, setAttempts] = useState<AttemptRow[]>([]);
   const [now, setNow] = useState(0);
   const [error, setError] = useState('');
-  const [saveError, setSaveError] = useState('');
   const [i, setI] = useState(0);
   const [grading, setGrading] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -99,8 +98,7 @@ function DefencePage() {
     // a move the engine couldn't evaluate in time is shown, not counted
     if (g.grade !== 'unknown') {
       const a: AttemptRow = { puzzleId: p.id, mode: 'defence', solved: g.credit >= 0.5, credit: g.credit, lossCp: g.lossCp, timeMs: at - started.current, at };
-      setAttempts((xs) => [...xs, a]);
-      recordAttempt(a).catch((e) => setSaveError(t('puzzles.saveFailed', { error: (e as Error).message })));
+      void recordAttempt(a).then(() => setAttempts((xs) => [...xs, a]), () => {}); // not stored: not in the list, <SaveFailed> says it
     }
   }
 
@@ -179,7 +177,7 @@ function DefencePage() {
                   <ol className="mt-1 list-decimal ps-6 tabular-nums" data-testid="defence-top">
                     {result.top.slice(0, 3).map((l) => (
                       <li key={l.uci}>
-                        {figurines(san(l.uci))} {formatScore(l.score)}
+                        {figurines(san(l.uci))} {yourScore(l.score, mover, t)}
                         {band(best.score, l.score, mover).band === 'held' && ` · ${t('puzzles.defence.holds')}`}
                         {l.uci === result.uci && ` · ${t('puzzles.defence.yours')}`}
                       </li>
@@ -188,7 +186,7 @@ function DefencePage() {
                 </div>
               )}
               {/* your move said once: in the engine's list when it is there, else on its own line */}
-              {result.mine && !(best && result.top.slice(0, 3).some((l) => l.uci === result.uci)) && <p>{figurines(t('puzzles.defence.mine', { san: result.played, score: formatScore(result.mine) }))}</p>}
+              {result.mine && !(best && result.top.slice(0, 3).some((l) => l.uci === result.uci)) && <p>{figurines(t('puzzles.defence.mine', { san: result.played, score: yourScore(result.mine, mover, t) }))}</p>}
               {result.after && <p><ButtonLink variant="quiet" href={playOutHref(result.after, p.userColor)}>{t('puzzles.defence.keepDefending')}</ButtonLink></p>}
             </DrillResult>
           )}
@@ -203,7 +201,6 @@ function DefencePage() {
       <DrillHeader title={t('puzzles.defence.title')} lead={t('puzzles.defence.intro')} actions={<FromDue />} />
       <div ref={region} tabIndex={-1} className="outline-none">{body}</div>
       <p aria-live="polite" className="sr-only" data-testid="defence-say">{say || (prompt && `${prompt} ${t('puzzles.defence.status')}`)}</p>
-      {saveError && <p role="alert" className="mt-4 font-bold text-danger">{saveError}</p>}
       {score}
     </main>
   );

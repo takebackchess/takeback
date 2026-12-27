@@ -7,7 +7,7 @@ import Board from '@/components/Board';
 import MoveInput from '@/components/play/MoveInput';
 import ResetOnHide from '@/components/ResetOnHide';
 import ResultBlock from '@/components/puzzle/ResultBlock';
-import { Button, PageHeader } from '@/components/ui';
+import { Button, LoadFailed, PageHeader } from '@/components/ui';
 import { Engine, pickEngineFile } from '@/lib/engine/uci';
 import { toSan } from '@/lib/play/game';
 import { bestGuess, engineCp, guessSide, loadClassics, points, recordGuess, type Classic } from '@/lib/masters/guess';
@@ -18,6 +18,7 @@ import { T } from '@/components/i18n/T';
 import { figurines } from '@/components/chess/San';
 import { loadWords, type LessonWords } from '@/lib/masters/lessons';
 import type { T as Translate } from '@/lib/i18n/t';
+import { errorLine } from '@/lib/saving';
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 const FIRST_GUESS = 10; // plies before move 6 are played for you (ruling 6)
@@ -111,6 +112,7 @@ function Guess() {
   const [run, setRun] = useState<Run>();
   const [thinking, setThinking] = useState(false);
   const [failed, setFailed] = useState<string>(); // the guess to score again
+  const [saveError, setSaveError] = useState('');
   const [round, setRound] = useState(0);
   const [engine] = useState(scorer);
   const gen = useRef(0); // bumped on finish, new game and unmount: late scores are dropped
@@ -137,7 +139,12 @@ function Guess() {
     setThinking(false);
     setFailed(undefined);
     setRun({ ...r, over: true });
-    if (r.max > 0) void recordGuess(r.game.id, r.score, r.max).catch(() => {});
+    if (r.max > 0) save(r);
+  }
+  function save(r: Run) {
+    setSaveError('');
+    const mine = gen.current;
+    recordGuess(r.game.id, r.score, r.max).catch((e) => { if (mine === gen.current) setSaveError(t('masters.guess.saveFailed', { error: errorLine(e) })); });
   }
 
   async function guess(san: string) {
@@ -171,6 +178,7 @@ function Guess() {
   function start(g: Classic) {
     gen.current++;
     setFailed(undefined);
+    setSaveError('');
     setThinking(false);
     void loadWords(g.id, locale).then((w) => setNotes({ id: g.id, at: w.notes }), () => {}); // without them the game still goes on
     setRound((n) => n + 1);
@@ -202,7 +210,7 @@ function Guess() {
     <main className={MAIN}>
       {/* focus lands on the title when a game starts; PageHeader's h1 takes no ref, so its text does */}
       <PageHeader title={<span ref={heading} tabIndex={-1} className="outline-none">{title(game)}</span>} lead={<>{place(t, game)}, {game.year}. {youPlay(t, side, masterName)}</>} />
-      <section aria-label={t('masters.guess.game')} className="grid gap-6 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,600px)_minmax(0,1fr)] lg:gap-x-10">
+      <section aria-label={t('masters.guess.game')} className="board-side grid gap-6 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,600px)_minmax(0,1fr)] lg:gap-x-10">
         <div>
           <Board
             key={round}
@@ -235,6 +243,7 @@ function Guess() {
               <Button onClick={() => void guess(failed)}>{t('masters.guess.tryAgain')}</Button>
             </div>
           )}
+          {run.over && saveError && <LoadFailed message={saveError} retryLabel={t('masters.guess.tryAgain')} retry={() => save(run)} />}
           {run.over ? (
             <ResultBlock verdict={scoreText} verdictTestid="guess-result" actions={<>
               <Button variant="primary" onClick={() => start(game)}>{t('masters.guess.playAgain')}</Button>

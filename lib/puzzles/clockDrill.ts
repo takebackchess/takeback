@@ -2,7 +2,7 @@ import { parseInitialMs, TAGGED, timeControlOf } from '@/lib/analysis/tags';
 import { beforeMs, fast, incrementMs, spentMs } from '@/lib/clock';
 import { db } from '@/lib/db';
 import { dueFirst, loadTimetable } from '@/lib/puzzles/again';
-import { OPEN_MIN, trivial } from '@/lib/puzzles/critical';
+import { OPEN_MAX, OPEN_MIN, trivial } from '@/lib/puzzles/critical';
 import { heldBack } from '@/lib/review/self';
 import { countsInStats } from '@/lib/stats';
 import type { AttemptRow, GameRow, MoveRow } from '@/lib/types';
@@ -28,7 +28,7 @@ export type ClockPosition = { id: string; gameId: string; ply: number; fen: stri
   spentMs: number; lowClock: boolean; wrong: boolean; date: number };
 
 /** Your moves (after the book) where the think was in the game's longest 10% or your clock was under 10% of the start,
- *  a move that held existed (best move known, not already lost) and the move wasn't forced. Errors first, then the
+ *  a move that held existed (best move known, the game still open: in a won position almost any move holds) and the move wasn't forced. Errors first, then the
  *  longest thinks for the budget, then newest. `moves` may mix games, in any order. */
 export function clockPositions(games: GameRow[], moves: MoveRow[], skip: Set<string> = new Set()): ClockPosition[] {
   const byGame = new Map<string, MoveRow[]>();
@@ -50,7 +50,7 @@ export function clockPositions(games: GameRow[], moves: MoveRow[], skip: Set<str
       const long = ms >= cut && !fast(ms, before); // a game of quick moves has no long think
       const lowClock = before < LOW_CLOCK * initialMs;
       const id = `${g.id}:${m.ply}`;
-      if (!(long || lowClock) || !m.bestUci || !m.cls || m.winBefore === undefined || m.winBefore < OPEN_MIN || skip.has(id)) continue;
+      if (!(long || lowClock) || !m.bestUci || !m.cls || m.winBefore === undefined || m.winBefore < OPEN_MIN || m.winBefore > OPEN_MAX || skip.has(id)) continue;
       if (trivial(m, list[i - 1])) continue;
       out.push({ id, gameId: g.id, ply: m.ply, fen: m.fen, bestUci: m.bestUci, budgetMs: budget, spentMs: ms, lowClock,
         wrong: m.uci !== m.bestUci && TAGGED.has(m.cls), date: g.date });

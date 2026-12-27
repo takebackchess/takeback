@@ -25,6 +25,6 @@
   },
   "traps": {
     "b5": { "title": "Der Bauer, den du nicht halten kannst", "text": "Schwarz will c4 mit dem b-Bauern decken. Weiß tauscht auf b5 und nimmt mit dem Springer, denn der Bauer, der zurückschlagen sollte, ist weg.", "fix": "Klammere dich nicht an c4. Bring den Läufer nach f5, während Weiß Zeit braucht, um den Bauern zurückzuholen." },
-    "early": { "title": "Der Läufer kommt einen Zug zu früh", "text": "Der Läufer hat c8 verlassen, also bewacht nichts mehr b7. Weiß tauscht auf d5 und stellt die Dame nach b3, wo sie b7 und d5 zugleich angreift. Schwarz kann nur einen der beiden Bauern decken.", "fix": "Zieh zuerst den Springer nach f6 und nimm auf c4. Danach kann der Läufer ohne Sorge nach f5." }
+    "early": { "title": "Der Läufer kommt einen Zug zu früh", "text": "Der Läufer hat c8 verlassen, also bewacht nichts mehr b7. Weiß tauscht auf d5 und stellt die Dame nach b3, wo sie b7 und d5 zugleich angreift. Schwarz verliert einen der beiden Bauern: Eine Dame auf d7 würde beide decken, aber der Springer geht nach e5 und vertreibt sie.", "fix": "Zieh zuerst den Springer nach f6 und nimm auf c4. Danach kann der Läufer ohne Sorge nach f5." }
   }
 }

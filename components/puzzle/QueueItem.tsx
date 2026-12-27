@@ -8,9 +8,8 @@ import CriticalBoard from '@/components/puzzle/CriticalBoard';
 import type { DueItem } from '@/lib/plan/due';
 import { repertoireCard } from '@/components/puzzle/repertoireCard';
 import { toSessionStart } from '@/lib/puzzles/session';
-import { alsoGood } from '@/lib/puzzles/refute';
-import { mistakeLine } from '@/lib/puzzles/mistakeLine';
-import { db } from '@/lib/db';
+import { weighOwn } from '@/lib/puzzles/refute';
+import { mistakeStart } from '@/lib/puzzles/mistakeLine';
 import { LiveBoard } from '@/lib/solo';
 import type { MistakeRow } from '@/lib/types';
 import { ButtonLink } from '@/components/ui';
@@ -19,11 +18,13 @@ import { useFormat, useT } from '@/components/i18n/I18nProvider';
 // One item of the review queue (lib/plan/due.ts), as the Due today page and the home session play it.
 export type Result = Parameters<Parameters<typeof PuzzleBoard>[0]['onDone']>[0];
 
-export default function QueueItem({ item, onDone, onJudged, onNext, onHandOff, lead, under, retryText }: { item: DueItem; onDone: (r: Result) => void; onJudged: (id: string, j: { bestListed: boolean; missedKinds: string[] }) => void; onNext: () => void; onHandOff: () => void; lead?: ReactNode; under?: ReactNode; retryText?: string }) {
+export default function QueueItem({ item, onDone, onJudged, onNext, onHandOff, lead, under, retryText, onShown }: { item: DueItem; onDone: (r: Result) => void; onJudged: (id: string, j: { bestListed: boolean; missedKinds: string[] }) => void; onNext: () => void; onHandOff: () => void; lead?: ReactNode; under?: ReactNode; retryText?: string;
+  /** called once, when the answer is shown or the tries have run out (never for one solved without it) */
+  onShown?: () => void }) {
   const t = useT();
   const fmt = useFormat();
   // D12, the home session: its sentence stands beside the board and its strip under it, the options folded away
-  const board = { themes: [], onDone, onJudged, onNext, ...(lead !== undefined && { lead, under, plain: true, retryText }) };
+  const board = { themes: [], onDone, onJudged, onNext, onShown: onShown && (() => onShown()), ...(lead !== undefined && { lead, under, plain: true, retryText }) };
   if (item.kind === 'cards') return <MistakeCard m={item.mistake} board={board} />;
   if (item.kind === 'lines') {
     const l = item.line;
@@ -50,7 +51,7 @@ export default function QueueItem({ item, onDone, onJudged, onNext, onHandOff, l
     return (
       <>
         {!lead && <p className="text-ink-soft">{t(item.missed.fresh ? 'home.session.fresh' : 'home.session.missed')}</p>}
-        <PuzzleBoard id={p.id} start={toSessionStart(p)} game={p.game} {...board} themes={p.themes} />
+        <PuzzleBoard id={p.id} start={toSessionStart(p)} game={p.game} comesBack {...board} themes={p.themes} />
       </>
     );
   }
@@ -73,15 +74,14 @@ export default function QueueItem({ item, onDone, onJudged, onNext, onHandOff, l
   );
 }
 
-// A mistake card as on its own page: the engine's line is read from the stored move first.
+// A mistake card as on its own page: the engine's line and the move before it are read from the stored game first.
 export function MistakeCard({ m, board }: { m: MistakeRow; board: Omit<Parameters<typeof PuzzleBoard>[0], 'id' | 'start'> }) {
-  const [solution, setSolution] = useState<string[]>();
+  const [start, setStart] = useState<Awaited<ReturnType<typeof mistakeStart>>>();
   useEffect(() => {
     let alive = true;
-    const set = (line?: string[]) => alive && setSolution(mistakeLine(m.fen, m.bestUci!, line));
-    db.moves.get([m.gameId, m.ply]).then((row) => set(row?.bestLine), () => set()); // no stored line: the best move alone
+    void mistakeStart(m).then((s) => alive && setStart(s));
     return () => { alive = false; };
   }, [m]);
-  if (!solution) return <div className={BOARD_COLS}><LiveBoard /><div aria-hidden="true" className="board-diagram w-full max-w-[var(--board-max,480px)] xl:max-w-[var(--board-max,600px)]"><div className="board-frame board-swatch aspect-square" /></div></div>;
-  return <PuzzleBoard id={m.id} start={{ fen: m.fen, solution }} alternative={(uci, fen, best) => alsoGood(fen, uci, best)} review={<MistakeNote m={m} solution={solution} />} {...board} />;
+  if (!start) return <div className={BOARD_COLS}><LiveBoard /><div aria-hidden="true" className="board-diagram w-full max-w-[var(--board-max,480px)] xl:max-w-[var(--board-max,600px)]"><div className="board-frame board-swatch aspect-square" /></div></div>;
+  return <PuzzleBoard id={m.id} start={start} alternative={weighOwn(m)} review={<MistakeNote m={m} solution={start.solution} />} {...board} />;
 }

@@ -7,8 +7,9 @@ import { useFormat, useT } from '@/components/i18n/I18nProvider';
 import { addLine, type loadRepertoire } from '@/lib/openings/repertoire';
 import { fenMove, loadLeft, replyChoices, type LeftFile, type Reply } from '@/lib/openings/leftFile';
 import { getEngine } from '@/lib/settings';
-import { formatScore } from '@/lib/analysis/score';
+import { yourScore } from '@/lib/analysis/score';
 import { figurines, San } from '@/components/chess/San';
+import { errorLine } from '@/lib/saving';
 
 type Data = Awaited<ReturnType<typeof loadRepertoire>>;
 const SHOWN = 10;
@@ -31,7 +32,7 @@ function Prepare({ l, onAdded, onError }: { l: LeftFile; onAdded: (r: Reply) => 
   const add = () => {
     const r = choices[pick];
     setBusy(true);
-    addLine(l.color, l.before, l.uci, r.uci, t('puzzles.rep.added')).then(() => onAdded(r), (e) => { setBusy(false); onError((e as Error).message); });
+    addLine(l.color, l.before, l.uci, r.uci, t('puzzles.rep.added')).then(() => onAdded(r), (e) => { setBusy(false); onError(errorLine(e)); });
   };
   return (
     <fieldset data-testid="rep-choose" className="space-y-1 pb-4">
@@ -43,7 +44,7 @@ function Prepare({ l, onAdded, onError }: { l: LeftFile; onAdded: (r: Reply) => 
             <San className="font-medium">{fenMove(l.yours!.fen, r.san)}</San>
             <span className="text-sm text-ink-soft">
               {' '}{r.played ? t('puzzles.rep.choice.game') : t('puzzles.rep.choice.engine')}
-              {r.score && <>{' · '}<bdi dir="ltr" className="tabular-nums">{formatScore(r.score)}</bdi></>}
+              {r.score && <>{' · '}<bdi dir="ltr" className="tabular-nums">{yourScore(r.score, l.color, t)}</bdi></>}
               {r.depth !== undefined && <>{' · '}{t('puzzles.rep.choice.depth', { depth: r.depth })}</>}
             </span>
           </span>

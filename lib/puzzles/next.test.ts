@@ -5,7 +5,7 @@ const tried = new Set<string>();
 let made = 0;
 vi.mock('@/lib/srs', () => ({ attemptedIds: async () => new Set(tried) }));
 vi.mock('@/lib/settings', () => ({ getLineLength: async () => 'any' }));
-vi.mock('./rating', () => ({ getRating: async () => ({ rating: 1500, n: 0 }) }));
+vi.mock('./rating', () => ({ getRating: async () => ({ rating: 1500, n: 0 }), askAt: async () => 1500, EASIEST: 300 }));
 vi.mock('./data', () => ({ pickPuzzle: async () => ({ id: `p${++made}` }) as Puzzle }));
 const { nextPuzzle, peekPuzzle } = await import('./next');
 

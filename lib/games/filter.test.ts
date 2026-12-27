@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterGames, filterQuery, formatResult, newestFirst, outcome, parseFilter, tagValue } from './filter';
+import { filterGames, filterQuery, formatResult, groupRows, newestFirst, outcome, PAGE, parseFilter, tagValue } from './filter';
 import type { GameRow } from '@/lib/types';
 
 const game = (id: string, p: Partial<GameRow>): GameRow => ({ id, source: 'pgn', white: 'a', black: 'b', userColor: 'white',
@@ -12,6 +12,27 @@ const rows = [
   { g: game('unfinished-pgn', { result: '*' }) },
 ];
 const ids = (f: Parameters<typeof filterGames>[1]) => filterGames(rows, f).map((r) => r.g.id);
+
+describe('groupRows', () => {
+  // newest first: 90 blitz, then blitz and rapid in turns
+  const list = Array.from({ length: 250 }, (_, i) => ({ g: game(`${i}`, { source: 'lichess', speed: i > 90 && i % 2 ? 'rapid' : 'blitz' }) }));
+  it('draws the newest rows of the whole list, each group knowing all of its own', () => {
+    const [blitz, rapid, ...none] = groupRows(list);
+    expect(none).toEqual([]);
+    expect([blitz.group, rapid.group]).toEqual(['blitz', 'rapid']);
+    expect(blitz.drawn.length + rapid.drawn.length).toBe(PAGE);
+    expect(blitz.all.length + rapid.all.length).toBe(250);
+    expect(rapid.drawn).toEqual(rapid.all.slice(0, rapid.drawn.length));
+  });
+  it('adds what was asked for to that group only, and keeps a group whose games are all older', () => {
+    const [before] = groupRows(list), [blitz, rapid] = groupRows(list, { blitz: 20 });
+    expect(blitz.drawn.length).toBe(before.drawn.length + 20);
+    expect(rapid.drawn.length).toBe(groupRows(list)[1].drawn.length);
+    const old = groupRows([...list, { g: game('old', { source: 'lichess', speed: 'classical' }) }]);
+    expect(old.at(-1)).toMatchObject({ group: 'classical', drawn: [] });
+    expect(old.at(-1)!.all).toHaveLength(1);
+  });
+});
 
 describe('filterGames', () => {
   it('keeps everything with no filter', () => expect(ids({})).toHaveLength(5));

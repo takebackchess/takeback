@@ -32,7 +32,7 @@ export async function loadTargets(have?: OpportunityRow[], now = Date.now()) {
 }
 
 export const FORM = 10; // the newest tries that say how a drill or a pattern is going
-const FORM_MIN = 5; // fewer say nothing yet
+export const FORM_MIN = 5; // fewer say nothing yet
 
 const form = (tries: AttemptRow[]): Rate => {
   const last = [...tries].sort((a, b) => b.at - a.at).slice(0, FORM);

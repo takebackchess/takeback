@@ -6,13 +6,14 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { REASONS, scoreSelf, type SelfReview } from '@/lib/review/self';
 import { reasonSteer } from '@/lib/skillRecord';
 import { taggedFor } from '@/lib/analysis/tags';
+import { moveNo } from '@/lib/puzzles/line';
 import { usePrefs } from '@/components/prefs/PrefsProvider';
 import type { GameRow, MistakeRow, MoveRow } from '@/lib/types';
 import { San } from '@/components/chess/San';
 
 // what each reason's practice is called: its drill's own title, or the lesson's link as on the plan
 const STEER = { threat: 'puzzles.threat', judge: 'puzzles.judge', compare: 'puzzles.compare', deep: 'puzzles.deep', clock: 'puzzles.clock', lesson: 'learn.lesson.open' } as const;
-const san = (moves: MoveRow[], ply: number) => `${Math.ceil(ply / 2)}${ply % 2 ? '.' : '...'} ${moves[ply - 1].san}`;
+const san = (moves: MoveRow[], ply: number) => `${moveNo(moves[ply - 1].fen)} ${moves[ply - 1].san}`;
 
 /** Your self-review against the engine: what you found, what you missed, and moves you marked that were fine, by your
  *  level's error definition (W4: inaccuracies count at the strong level); and the game's critical moments. The reasons

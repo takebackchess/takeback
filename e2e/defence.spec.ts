@@ -45,7 +45,7 @@ test("defence puzzle: a worse position from your game, graded by the band around
   // your move is said once: marked in the engine's list when it is there, else on its own line
   await expect(result).toContainText(/· your move|Your move: .?h3.? [+−0#]/);
   await expect(result.getByText(/· your move$|^Your move:/)).toHaveCount(1);
-  await expect(result).toContainText(/In the game you played .?b4.? \(−4\.5\)\. It cost 13% of your winning chances\./);
+  await expect(result).toContainText(/In the game you played .?b4.? \(−4\.5 for you\)\. It cost 13% of your winning chances\./);
   await expect(result.getByRole("link", { name: "Open the game" })).toHaveAttribute("href", /\/games\/d1\?ply=17$/);
   await expect(result.getByRole("link", { name: "Keep defending against the engine" })).toHaveAttribute("href", /\/puzzles\/playout\?fen=.+&side=w$/);
   // focus is on the result, not on Next: the Enter that typed the move must not also skip the result

@@ -8,6 +8,7 @@ import { useFormat, useT } from '@/components/i18n/I18nProvider';
 import { NOT_OFFLINE, PuzzleLoadError } from '@/lib/puzzles/data';
 import { toSessionStart } from '@/lib/puzzles/session';
 import { away, boardMs, current, drawNewSet, loadSet, nextCycle, order, record, results, saveProgress, saveSet, SIZES, target, visibility, type CycleSet } from '@/lib/puzzles/cycle';
+import { saveResult } from '@/lib/saving';
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 type Size = `${(typeof SIZES)[number]}`;
@@ -46,15 +47,14 @@ export default function CyclePage() {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [slot]);
 
-  const saveFailed = (e: unknown) => setError(t('puzzles.saveFailed', { error: (e as Error).message }));
   // shown at once; if another tab is further on, the board goes on from there (after this puzzle, if it's the same cycle)
   const save = (s: CycleSet) => {
     setSet(s);
-    saveProgress(s).then((kept) => {
+    saveResult(saveProgress(s)).then((kept) => {
       if (kept === s) return;
       setSet(kept);
       if (kept.startedAt !== s.startedAt || kept.cycles.length !== s.cycles.length || current(s).done === 0) setAt(current(kept).done);
-    }, saveFailed);
+    }, () => {}); // <SaveFailed> says it
   };
 
   function onDone(r: { solved: boolean; timeMs: number }) {
@@ -67,10 +67,10 @@ export default function CyclePage() {
     setDrawing(true);
     setError('');
     try {
-      const s = await drawNewSet(Number(size), Date.now(), set?.puzzles.map((p) => p.id));
+      const s = await drawNewSet(Number(size), Date.now(), set ?? undefined);
       if (!s.puzzles.length) { setError(t('puzzles.cycle.none')); return; }
       setSet(s);
-      saveSet(s).catch(saveFailed);
+      saveResult(saveSet(s)).catch(() => {});
       setShort(s.puzzles.length < Number(size) ? s.puzzles.length : 0);
       setAt(0);
       setPicking(false);

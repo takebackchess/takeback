@@ -35,7 +35,6 @@ function ClockPage() {
   const [list, setList] = useState<ClockPosition[] | null>(null);
   const [attempts, setAttempts] = useState<AttemptRow[]>([]);
   const [error, setError] = useState('');
-  const [saveError, setSaveError] = useState('');
   const [i, setI] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const [now, setNow] = useState(0);
@@ -73,9 +72,8 @@ function ClockPage() {
     if (!p || result) return;
     const a: AttemptRow = { puzzleId: p.id, mode: 'clock', solved: r.solved, timeMs: Math.min(r.timeMs, p.budgetMs), budgetMs: p.budgetMs, at: Date.now() };
     setResult(r);
-    setAttempts((xs) => [...xs, a]);
     if (r.timeout) setSay(t('puzzles.clock.timeUp', { san: toSan(p.fen, p.bestUci) ?? p.bestUci }));
-    recordAttempt(a).catch((e) => setSaveError(t('puzzles.saveFailed', { error: (e as Error).message })));
+    void recordAttempt(a).then(() => setAttempts((xs) => [...xs, a]), () => {}); // not stored: not in the list, <SaveFailed> says it
   }
 
   function onDone(r: { solved: boolean }) {
@@ -180,7 +178,7 @@ function ClockPage() {
       <Button variant="primary" onClick={next}>{t('puzzles.clock.next')}</Button>
       <p className="note text-sm text-ink-soft pointer-coarse:hidden">{t('puzzles.clock.keys')}</p>
     </>;
-    // the clock's verdict is the only result: the board's own (its status, Try again, One move back) gives way to it
+    // the clock's verdict is the only result: the board's own (its status, Take it back) gives way to it
     const answered = result && !result.timeout && (
       <ResultBlock testid="clock-result" tone={result.solved ? '' : 'text-danger'} actions={onward}
         verdict={t(result.solved ? 'puzzles.clock.found' : 'puzzles.clock.missed', { time: secs(result.timeMs), budget: secs(p.budgetMs) })}>
@@ -224,7 +222,6 @@ function ClockPage() {
       <DrillHeader title={t('puzzles.clock.title')} lead={t('puzzles.clock.intro')} actions={<FromDue />} />
       <div ref={region} tabIndex={-1} className="scroll-mt-16 outline-none">{body}</div>
       <p aria-live="polite" className="sr-only" data-testid="clock-say">{say}</p>
-      {saveError && <p role="alert" className="mt-4 font-bold text-danger">{saveError}</p>}
       {score}
     </main>
   );

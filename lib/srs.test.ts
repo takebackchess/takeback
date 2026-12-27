@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/db';
-import { attemptedIds, dueCards, recordAttempt, reviewCard, reviewDaily, syncCards } from '@/lib/srs';
+import { answeredMeanwhile, askedFrom, attemptedIds, dueCards, recordAttempt, reviewCard, reviewDaily, syncCards } from '@/lib/srs';
+import { forgetServerTime, noteServerTime } from '@/lib/serverTime';
 import type { MistakeRow } from '@/lib/types';
 
 const m = (id: string, bestUci?: string): MistakeRow =>
@@ -10,6 +11,7 @@ const NOW = 1_800_000_000_000;
 const DAY = 86_400_000;
 
 beforeEach(async () => {
+  forgetServerTime();
   await Promise.all(db.tables.map((t) => t.clear()));
   await db.mistakes.bulkAdd([m('g:1', 'e2e4'), m('g:2', 'd2d4'), m('g:3')]);
 });
@@ -83,6 +85,63 @@ describe('srs', () => {
     expect((await dueCards(tomorrow)).filter((d) => d.card.fsrs.reps === 0)).toHaveLength(10);
   });
 
+  it('a device whose clock is days behind asks no card reviewed an hour ago, and shortens no date (241)', async () => {
+    await syncCards(NOW);
+    let c = await reviewCard('g:1', true, NOW);
+    for (let i = 0; i < 3; i++) c = await reviewCard('g:1', true, c.due);
+    const last = c.fsrs.last_review!;
+    for (const behind of [2, 5]) {
+      const now = last + 3_600_000 - behind * DAY;
+      noteServerTime(new Date(Date.now() + behind * DAY).toUTCString()); // the server knows the true time
+      expect((await dueCards(now)).some((d) => d.card.id === 'g:1')).toBe(false);
+      forgetServerTime(); // and offline nothing is said against the card either
+      expect((await dueCards(now)).some((d) => d.card.id === 'g:1')).toBe(false);
+    }
+    expect((await reviewCard('g:1', true, last - 2 * DAY)).due).toBeGreaterThanOrEqual(c.due);
+  });
+
+  it('a visit with the clock a year ahead: the cards it answered come back now, new ones still come, and no answer is lost', async () => {
+    noteServerTime(new Date().toUTCString());
+    await db.mistakes.bulkAdd(Array.from({ length: 15 }, (_, i) => m(`n:${String(i).padStart(2, '0')}`, 'e2e4')));
+    const ahead = NOW + 365 * DAY;
+    const answered = (await dueCards(ahead)).map((d) => d.card.id);
+    for (const id of answered) await reviewCard(id, true, ahead);
+    const before = await db.cards.toArray();
+    const due = await dueCards(NOW);
+    expect(due.filter((d) => d.card.fsrs.reps > 0).map((d) => d.card.id).sort()).toEqual([...answered].sort());
+    expect(due.filter((d) => d.card.fsrs.reps === 0)).toHaveLength(7); // all the others
+    expect(await db.cards.toArray()).toEqual(before); // looking changes nothing: today's clock may be the wrong one
+    const c = await reviewCard(answered[0], true, NOW);
+    expect([c.fsrs.reps, c.fsrs.last_review]).toEqual([2, NOW]);
+    expect(c.due - NOW).toBeLessThan(60 * DAY);
+    expect((await dueCards(NOW)).some((d) => d.card.id === answered[0])).toBe(false);
+  });
+
+  it('a last review a few hours ahead (another device\'s clock) is believed as before', async () => {
+    await syncCards(NOW);
+    const c = await reviewCard('g:1', true, NOW + 5 * 3_600_000);
+    expect((await dueCards(NOW)).map((d) => d.card.id)).toEqual(['g:2']);
+    expect((await reviewCard('g:1', true, NOW)).fsrs.last_review).toBe(c.fsrs.last_review);
+  });
+
+  it('a drill position answered in another tab while it was on the board here counts once (183)', async () => {
+    await syncCards(NOW);
+    const answer = (at: number, timeMs: number) => recordAttempt({ puzzleId: 'g:1', mode: 'critical', solved: false, timeMs, at });
+    await answer(NOW, 5000);
+    const card = await db.cards.get('g:1');
+    await answer(NOW + 60_000, 90_000); // on the board since before the first answer
+    expect([await db.puzzleAttempts.count(), await db.cards.get('g:1')]).toEqual([1, card]);
+    await answer(NOW + 90_000, 20_000); // shown after it: a new try, counted as ever
+    expect([await db.puzzleAttempts.count(), (await db.cards.get('g:1'))?.fsrs.reps]).toEqual([2, 2]);
+    await answer(NOW + DAY, DAY); // a board left open overnight is the new day's answer
+    expect(await db.puzzleAttempts.count()).toBe(3);
+    // a last review dated ahead by a wrong clock blocks nothing
+    noteServerTime(new Date().toUTCString());
+    await reviewCard('g:2', true, NOW + 365 * DAY);
+    expect(await answeredMeanwhile('g:2', 5000, NOW)).toBe(false);
+    expect(await answeredMeanwhile('no card', 5000, NOW)).toBe(false);
+  });
+
   it('records attempts and lists attempted puzzle ids', async () => {
     await recordAttempt({ puzzleId: 'p1', mode: 'rated', solved: true, timeMs: 5, at: NOW });
     await recordAttempt({ puzzleId: 'p1', mode: 'rated', solved: false, timeMs: 5, at: NOW });
@@ -100,4 +159,19 @@ it('a miss just after midnight on the day clocks go back is due the next day, no
   } finally {
     if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz;
   }
+});
+
+it('144: a card with a wait of days is asked from the start of its day, one with a wait of minutes from its minute', async () => {
+  const evening = new Date(2026, 11, 29, 19, 35).getTime();
+  const mine = async (now: number) => (await dueCards(now)).some((d) => d.card.id === 'g:1');
+  await syncCards(evening - 2 * DAY);
+  await reviewCard('g:1', true, evening - 2 * DAY);
+  const c = await reviewCard('g:1', true, evening);
+  expect(c.fsrs.scheduled_days).toBeGreaterThanOrEqual(1);
+  const day = new Date(c.due).setHours(0, 0, 0, 0);
+  expect(day).toBeLessThan(c.due);
+  expect(await mine(day - 60_000)).toBe(false);
+  expect(await mine(day)).toBe(true);
+  const missed = await reviewCard('g:1', false, c.due); // again within minutes
+  expect(askedFrom(missed.fsrs, NOW)).toBe(missed.due);
 });

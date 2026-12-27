@@ -1,17 +1,16 @@
 'use client';
 
 import { useMemo } from 'react';
-import Link from '@/components/LocaleLink';
 import { useT } from '@/components/i18n/I18nProvider';
-import { San } from '@/components/chess/San';
-import { Circled, Corrected, Twice } from '@/components/ui/Pen';
+import { PanelArt } from '@/components/comic/Panel';
+import { Twice } from '@/components/ui/Pen';
 import { SectionHead } from '@/components/ui/SectionHead';
 import { mainTag, parseInitialMs, timeControlOf } from '@/lib/analysis/tags';
 import { incrementMs, spentMs } from '@/lib/clock';
-import { toSan } from '@/lib/play/game';
-import { trainHref } from '@/lib/puzzles/targets';
+import { mistakeStrip } from '@/lib/comic/story';
 import { RUSHED_MS, clock } from '@/lib/session';
 import { isMine } from '@/lib/review/self';
+import { fenPly, moveNo } from '@/lib/puzzles/line';
 import type { GameRow, MistakeRow, MoveRow } from '@/lib/types';
 
 const TOP = 3;
@@ -29,51 +28,41 @@ function useMoments({ game, moves, mistakes }: Pick<Props, 'game' | 'moves' | 'm
     return {
       top: topMoments(mistakes).map((m) => {
         const i = moves.findIndex((x) => x.ply === m.ply);
-        return { m, san: moves[i]?.san, ms: spent(i), best: m.bestUci ? toSan(m.fen, m.bestUci) : null };
+        return { m, san: moves[i]?.san, ms: spent(i) };
       }),
       trace: moves.flatMap((x, i) => (isMine(game, x) ? [{ ply: x.ply, ms: spent(i) }] : [])),
     };
   }, [game, moves, mistakes]);
 }
 
-/** D12: where to start in a game, beside the board. One sentence, then the moments as rows: a press puts the position
- *  before the move on the board, and a tagged one links to its practice. The better move waits behind "Show", which
- *  opens the moment and gives it in one press (`opened`: the plies already shown). D13: each row is a line of your
- *  scoresheet with the coach's red pen on it: the move ringed, a rushed time underlined twice, the move that was there.
- *  The row on the board is yellow. */
-export default function Moments({ onSelect, onShow, opened, ...p }: Props & { onSelect: (ply: number) => void; onShow: (ply: number) => void; opened: ReadonlySet<number> }) {
+/** Where to start in a game, beside the board: the moments as a row of panels, each the move that was played, in red. A press
+ *  puts the position before the move on the board; that panel has the yellow frame. What was better is not said here: the
+ *  note under the row keeps it until it is asked for (GameReview). */
+export default function Moments({ onSelect, ...p }: Props & { onSelect: (ply: number) => void }) {
   const t = useT();
   const { top } = useMoments(p);
+  // no bubble: at this width its words could not be read. The piece stands low, under the caption; a wide panel shows more of the board,
+  // and turns to its middle: beside a rook's file half of it would be empty.
+  const art = useMemo(() => top.map(({ m }) => {
+    const p = mistakeStrip({ fen: m.fen, uci: m.playedUci, line: [] })[0], file = p.on.charCodeAt(0) - 97, x = p.me === 'w' ? file : 7 - file;
+    return { ...p, tone: 'red' as const, say: undefined, dy: -0.3, ...(top.length > 1 ? { span: 3.9 } : { span: 7, dx: Math.min(5, Math.max(2, x)) - x }) };
+  }), [top]);
   if (!top.length) return null;
   return (
     <section aria-labelledby="moments-h" data-testid="review-moments" className="space-y-3">
       {/* beside the board (lg) it sits right under the page header, whose rule is its rule */}
       <SectionHead id="moments-h" className="lg:border-t-0 lg:pt-0">{t('review.moments.title')}</SectionHead>
       <p>{t('review.moments.lead')}</p>
-      <ol className="border-t-[1.5px] border-ink">
-        {top.map(({ m, san, ms, best }) => {
-          const on = m.ply === p.ply || m.ply === p.ply + 1, move = `${Math.ceil(m.ply / 2)}${m.ply % 2 ? '.' : '...'} ${san ?? ''}`, tag = mainTag(m.tags), href = tag && trainHref(tag);
+      <ol className="c-moments" data-n={top.length}>
+        {top.map(({ m, san, ms }, i) => {
+          const on = m.ply === p.ply || m.ply === p.ply + 1, tag = mainTag(m.tags);
           return (
-            <li key={m.ply} className={`flex items-center gap-x-3 border-b border-rule last:border-b-0 ${on ? 'bg-now text-on-now' : ''}`}>
-              <button type="button" aria-current={on ? 'true' : undefined} onClick={() => onSelect(m.ply - 1)}
-                className={`flex min-h-11 min-w-0 flex-1 flex-col gap-y-1 px-4 py-2 text-start transition-colors duration-150 ${on ? '' : 'hover:bg-surface-2'}`}>
-                <span className="flex flex-wrap items-center gap-x-7 gap-y-2 ps-2 text-title font-semibold tabular-nums">
-                  <Circled><San>{move}</San></Circled>
-                  {ms !== undefined && (ms < RUSHED_MS
-                    ? <Twice><span className="sr-only">{t('review.moments.after', { time: '' })}</span>{clock(ms)}</Twice>
-                    : <span className={`text-base font-normal ${on ? '' : 'text-ink-soft'}`}>{t('review.moments.after', { time: clock(ms) })}</span>)}
-                  {best && best !== san && opened.has(m.ply) && <Corrected><span className="sr-only">{t('review.moments.best')} </span><San>{best}</San></Corrected>}
-                </span>
-                <span className={`text-sm ${on ? '' : 'text-ink-soft'}`}>{tag ? t(`tag.${tag}`) : t('review.moments.cost', { drop: Math.round(m.winDrop) })}</span>
+            <li key={m.ply}>
+              <button type="button" aria-current={on ? 'true' : undefined} onClick={() => onSelect(m.ply - 1)}>
+                <div className={`c-panel ${on ? 'c-on' : ''}`}><PanelArt p={art[i]} cap={`${moveNo(m.fen)} ${san ?? ''}`} /></div>
+                <span className="block text-sm font-semibold">{tag ? t(`tag.${tag}`) : t('review.moments.cost', { drop: Math.round(m.winDrop) })}</span>
+                {ms !== undefined && ms < RUSHED_MS && <span className="block text-sm"><Twice>{t('review.moments.after', { time: clock(ms) })}</Twice></span>}
               </button>
-              {best && best !== san && !opened.has(m.ply) && (
-                <button type="button" aria-label={`${t('review.moments.showBest')}: ${move}`} onClick={() => onShow(m.ply)} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center link last:me-4">{t('review.moments.show')}</button>
-              )}
-              {href && (
-                <Link href={href} className="me-4 inline-flex min-h-11 shrink-0 items-center link">
-                  {t('review.practise')}<span className="sr-only">: {t(`tag.${tag!}`)}</span>
-                </Link>
-              )}
             </li>
           );
         })}
@@ -97,8 +86,8 @@ export function MomentsTrace(p: Props) {
         ))}
       </div>
       <div aria-hidden="true" className="mt-2 flex justify-between text-sm text-ink-soft">
-        <span>{t('review.moments.move', { n: 1 })}</span>
-        <span>{t('review.moments.move', { n: Math.ceil(p.moves.length / 2) })}</span>
+        <span>{t('review.moments.move', { n: Math.ceil(fenPly(p.moves[0].fen) / 2) })}</span>
+        <span>{t('review.moments.move', { n: Math.ceil(fenPly(p.moves[p.moves.length - 1].fen) / 2) })}</span>
       </div>
       <figcaption className="mt-1.5 text-sm text-ink-soft">{t('review.moments.strip')}</figcaption>
     </figure>

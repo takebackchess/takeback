@@ -8,6 +8,7 @@ import { GroupHead, NOTE, Row } from '@/components/settings/Entry';
 import { useFormat, useT } from '@/components/i18n/I18nProvider';
 import { getSession } from '@/components/settings/AccountPanel';
 import { LINK_DAYS, linkPath, listLinks, revokeLink, type Link as ShareLink } from '@/lib/share/client';
+import { SYNC_EVENT } from '@/lib/sync';
 import { shareError } from './ShareProfile';
 
 const DAY_MS = 864e5;
@@ -27,8 +28,15 @@ export default function LinksPanel() {
   }, [t]);
   useEffect(() => {
     let alive = true;
-    void getSession().then((s) => { if (alive && s.user) { setShown(true); void load(); } });
-    return () => { alive = false; };
+    // again after "Delete my synced data" on this page, which takes the links with it (174), and after signing out (251)
+    const look = () => void getSession().then((s) => {
+      if (!alive || s.unknown) return;
+      setShown(!!s.user);
+      if (s.user) void load();
+    });
+    look();
+    window.addEventListener(SYNC_EVENT, look);
+    return () => { alive = false; window.removeEventListener(SYNC_EVENT, look); };
   }, [load]);
   if (!shown) return null;
 

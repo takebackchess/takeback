@@ -13,13 +13,13 @@
       "title": "Bring out your pieces",
       "text": "A piece on its first square does nothing. Knights and bishops come out first, towards the centre. The queen waits: if she comes out early, she is chased.",
       "ask": "Bring out a knight or the bishop.",
-      "good": "One more piece is in the game. A move that also attacks something is even better: the knight on f3 looks at the e5 pawn.",
+      "good": "One more piece is in the game. A move that also attacks something is even better: from f3, a knight looks at the e5 pawn.",
       "hint": "The arrows show two good moves."
     },
     "once": {
       "title": "Use a new piece with every move",
       "text": "The knight on f3 already stands well. If you move it again, Black gets a free move. In the first ten moves, try to touch each piece only once, unless you can win something or have to save something.",
-      "ask": "Make a move with a piece that is still at home.",
+      "ask": "Bring out a knight or a bishop that is still at home.",
       "good": "A second piece is out, and the knight on f3 has kept its good square.",
       "hint": "The bishop on f1 and the knight on b1 have not moved yet."
     },

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 // A result the browser refuses to store must say so: practice that looks saved and isn't comes back as if never done.
-const SAID = /^Couldn't save this attempt: /;
+const SAID = /^Couldn't save this: /;
 const alert = (page: Page) => page.getByRole("alert").filter({ hasText: SAID });
 const breakWrites = (page: Page) => page.evaluate(() => {
   const full = () => { throw new DOMException("full", "QuotaExceededError"); };
@@ -44,11 +44,12 @@ test("a play-out says when its result isn't saved", async ({ page }) => {
   await seed(page);
   await page.getByRole("button", { name: /^Start/ }).click();
   await breakWrites(page);
+  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Resign" }).click();
   await expect(page.getByTestId("playout-result")).toBeVisible();
   await expect(alert(page)).toBeVisible();
   await page.getByRole("button", { name: "Play again" }).click();
-  await expect(alert(page)).toHaveCount(0);
+  await expect(alert(page)).toBeVisible(); // still nothing is stored
 });
 
 test("the repertoire says when a drilled line isn't saved, alone and in line mode", async ({ page }) => {
@@ -66,9 +67,12 @@ test("the repertoire says when a drilled line isn't saved, alone and in line mod
   await expect(alert(page)).toBeVisible();
   await page.getByRole("button", { name: "Next line" }).click();
   await expect(page.getByTestId("puzzle-status")).toContainText("Black played d5.");
+  await expect(alert(page)).toBeVisible();
+  await alert(page).getByRole("button", { name: "Got it" }).click();
   await expect(alert(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Play through a line" }).click();
   await expect(page.getByText("Line 1 of 1")).toBeVisible();
   await move("g2g4"); // not in the file, and not sound: that card counts as failed
-  await expect(alert(page)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next line" })).toBeVisible();
+  await expect(alert(page)).toHaveCount(0); // "Got it" was pressed: quiet on this page (329)
 });

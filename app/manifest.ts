@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'Takeback',
     short_name: 'Takeback',
-    description: 'Local-first chess training',
+    description: 'Learn from your own chess games',
     start_url: '/',
     lang: 'en', // the default locale; the others live under /ru, /de, /es in the same app
     display: 'standalone',

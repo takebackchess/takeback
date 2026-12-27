@@ -5,10 +5,18 @@ import { db } from './db';
 import { FIRST_WEEK, guideProgress, loadGuideProgress, markStep, type WeekId } from './firstWeek';
 import { NEW, saveProgress } from '@/lib/masters/lessons';
 import { BOT_EVENT } from './names';
+import { measured } from './rates';
+import { getStatSpeeds } from './settings';
+import type { OpportunityRow } from './types';
 import { markSeen } from './review/self';
 import { LOOP } from './guide';
 
 const at = (...done: WeekId[]) => guideProgress(new Set(done));
+// games of the half that picks the leaks (lib/rates.ts measured), a fork missed in each
+const forks = (n: number) => Array.from({ length: n }, (_, i) => {
+  let gameId = `g${i}`; while (measured(gameId)) gameId += '~';
+  return { gameId, ply: 1, date: i, phase: 'middlegame', bad: true, available: ['missed_fork'], missed: ['missed_fork'] } as OpportunityRow;
+});
 const doneOf = (p: { status: string[] }) => FIRST_WEEK.filter((_, i) => p.status[i] === 'done').map((w) => w.id);
 
 describe('guideProgress', () => {
@@ -70,6 +78,31 @@ describe('loadGuideProgress', () => {
     expect(doneOf(await loadGuideProgress())).toEqual(['games']);
   });
 
+  it('passes over the puzzles on your weak spot while your games do not show one (148)', async () => {
+    await db.games.put({ id: 'g1' } as never);
+    await markSeen('g1');
+    await markStep('due', 'skipped');
+    expect(await loadGuideProgress()).toMatchObject({ next: 4 });
+    await db.opportunities.bulkAdd(forks(9)); // a chance in too few games
+    expect(await loadGuideProgress()).toMatchObject({ next: 4 });
+    await db.opportunities.bulkPut(forks(12));
+    expect(await loadGuideProgress()).toMatchObject({ next: 3 });
+  });
+
+  it('does not begin with bringing in games for a beginner who has none (335)', async () => {
+    const step = async (now?: number) => FIRST_WEEK[(await loadGuideProgress(now)).next!].id;
+    expect(await step()).toBe('games'); // no level said
+    await db.settings.put({ key: 'level', value: 'new' });
+    expect(await step()).toBe('lesson');
+    await db.settings.put({ key: 'missed:p1', value: { due: 5000 } }); // a missed puzzle, back later
+    expect(await step(4000)).toBe('lesson');
+    expect(await step(6000)).toBe('due');
+    for (const id of ['due', 'lesson', 'focus', 'opening', 'masters', 'blindfold'] as const) await markStep(id, 'skipped');
+    expect(await step()).toBe('games'); // last of all, it is still offered
+    await db.settings.put({ key: 'level', value: 'club' });
+    expect(await step()).toBe('games');
+  });
+
   it('ticks the master game from a lesson begun', async () => {
     await saveProgress('opera', { ...NEW, at: 1 }); // the lesson's own writer
     expect(doneOf(await loadGuideProgress())).toEqual(['masters']);
@@ -96,6 +129,7 @@ describe('loadGuideProgress', () => {
   });
 
   it('is read again when what it reads is written (the list on Today ticks without a reload)', async () => {
+    await getStatSpeeds(); // settled on the first page load (components/prefs/PrefsProvider.tsx); a live query cannot write it
     const seen: (number | undefined)[] = [];
     const sub = liveQuery(() => loadGuideProgress()).subscribe((p) => seen.push(p.next));
     await vi.waitFor(() => expect(seen).toEqual([0]));
@@ -103,6 +137,8 @@ describe('loadGuideProgress', () => {
     await vi.waitFor(() => expect(seen.at(-1)).toBe(1));
     await db.puzzleAttempts.add({ puzzleId: 'm1', mode: 'mistakes' } as never); // out of order: still at the review
     await markSeen('g1');
+    await vi.waitFor(() => expect(seen.at(-1)).toBe(4)); // no weak spot known yet: its puzzles are passed over
+    await db.opportunities.bulkAdd(forks(12));
     await vi.waitFor(() => expect(seen.at(-1)).toBe(3));
     sub.unsubscribe();
   });

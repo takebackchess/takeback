@@ -103,9 +103,14 @@ export const scoreOf = (rounds: Round[]) => rounds.reduce((a, r) => a + r.pts, 0
 export const WEEK_KEY = 'blindspot:week';
 /** One day's session, a row of the end screen's crosstable. */
 export type DayRow = { day: string; rounds: Round[] };
-/** The table with a day written in (over itself, if it is there): oldest first, the newest `keep` days. */
-export const withDay = (rows: DayRow[], row: DayRow, keep = 6): DayRow[] =>
-  [...rows.filter((r) => r.day !== row.day), row].sort((a, b) => (a.day < b.day ? -1 : 1)).slice(-keep);
+/** The table with a day written in (over itself, if it is there): oldest first, the newest `keep` days of the seven that
+ *  end with it. */
+export function withDay(rows: DayRow[], row: DayRow, keep = 6): DayRow[] {
+  const from = new Date(`${row.day}T12:00`);
+  from.setDate(from.getDate() - 6);
+  const first = dayKey(from.getTime());
+  return [...rows.filter((r) => r.day !== row.day && r.day >= first), row].sort((a, b) => (a.day < b.day ? -1 : 1)).slice(-keep);
+}
 export function parseWeek(raw: string | null): DayRow[] {
   try {
     const v: unknown = JSON.parse(raw ?? '[]');

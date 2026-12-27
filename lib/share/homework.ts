@@ -5,12 +5,13 @@
 // route checks homework with cleanHomework().
 import { Chess } from 'chess.js';
 import { isDayKey } from '@/lib/plan/day';
+import { splitPgns } from '@/lib/pgn/parse';
 import { parsePgnTree, type PgnMove } from '@/lib/pgn/tree';
 import { text, TITLE_MAX } from './snapshot';
 
 export const HOMEWORK_MAX_CHARS = 200_000;
 export const MAX_POSITIONS = 100;
-const MAX_PLIES = 40;
+export const MAX_PLIES = 40;
 export const MAX_ALTS = 8; // other moves accepted at one turn
 export const MAX_SET_ALTS = 300; // alternatives in a whole set: each is checked on every load
 export const COMMENT_MAX = 500; // characters of the coach's comment per position (and per move of its tree)
@@ -175,18 +176,19 @@ function toTree(kids: PgnMove[], left: { n: number }, yours = true, main = true,
 /** Whether a tree says no more than its first line. */
 const bare = (t: HomeworkMove[]): boolean => t.length === 1 && !t[0].g && !t[0].c && (!t[0].k || bare(t[0].k));
 
-/** The positions in pasted PGN: games are split where a tag line follows a blank line; a game without a [FEN] tag or
- *  moves, or that doesn't parse, is skipped and counted. The mainline is the solution; the variations, marks and
- *  comments are its tree (toTree). */
-export function parseHomeworkPgn(pgn: string): { positions: HomeworkPosition[]; skipped: number } {
-  const games = pgn.split(/\r?\n[ \t]*\r?\n(?=[ \t]*\[)/).map((g) => g.trim()).filter(Boolean);
+/** The positions in pasted PGN: games are split where a tag line follows a blank line or moves; a game without a [FEN]
+ *  tag or moves, or that doesn't parse, is skipped and counted (in `long` when its solution runs past MAX_PLIES). The
+ *  mainline is the solution; the variations, marks and comments are its tree (toTree). */
+export function parseHomeworkPgn(pgn: string): { positions: HomeworkPosition[]; skipped: number; long: number } {
+  const games = pgn.split(/\r?\n[ \t]*\r?\n(?=[ \t]*\[)/).flatMap(splitPgns);
   const positions: HomeworkPosition[] = [];
-  let skipped = 0;
+  let skipped = 0, long = 0;
   for (const g of games) {
     try {
       const pgnTree = parsePgnTree(g);
       const solution: string[] = [];
       for (let kids = pgnTree.kids; kids.length; kids = kids[0].kids) solution.push(kids[0].uci);
+      if (pgnTree.headers.FEN && solution.length > MAX_PLIES) { long++; continue; }
       const tree = toTree(pgnTree.kids, { n: MAX_SET_VAR_MOVES - varCount(positions) });
       const p = pgnTree.headers.FEN ? replay({ fen: pgnTree.fen, solution, ...(tree.length && !bare(tree) && { tree }) }) : null;
       if (p) positions.push(p);
@@ -195,5 +197,5 @@ export function parseHomeworkPgn(pgn: string): { positions: HomeworkPosition[]; 
       skipped++;
     }
   }
-  return { positions, skipped };
+  return { positions, skipped, long };
 }

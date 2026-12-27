@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import type { Puzzle } from './data';
-import { away, boardMs, current, drawSet, loadSet, makeSet, nextCycle, order, parseSet, record, results, rng, saveProgress, saveSet, target, visibility } from './cycle';
+import { after, away, boardMs, current, drawSet, loadSet, makeSet, nextCycle, order, parseSet, record, results, rng, saveProgress, saveSet, target, visibility } from './cycle';
 
 // moves[0] is the setup move, so `yours` own moves need 1 + 2 * yours - 1 entries
 const pz = (id: string, yours = 2): Puzzle => ({ id, fen: '8/8/8/8/8/8/8/8 w - - 0 1', moves: Array.from({ length: 2 * yours }, () => 'a1a2'), rating: 1500, themes: [] });
@@ -97,4 +97,14 @@ describe('storage', () => {
     await saveSet(drawn);
     expect(await saveProgress(record(second, true, 1, 12))).toEqual(drawn);
   });
+});
+
+it('a new set keeps what was played on the ones before it, for the report', () => {
+  const first = nextCycle(record(record(makeSet([pz('a'), pz('b')], 5), true, 1000, 6), false, 1000, 7), 8);
+  const second = after(first, makeSet([pz('c')], 20));
+  expect(second.past).toMatchObject([{ done: 2, solved: 1, finishedAt: 7 }]); // the empty cycle that was next is no training
+  const third = after(record(record(second, true, 500, 21), true, 500, 22), makeSet([pz('d')], 30));
+  expect(third.past?.map((c) => c.done)).toEqual([2, 1]);
+  expect(parseSet(third)).toEqual(third);
+  expect(after(undefined, makeSet([pz('d')], 30)).past).toBeUndefined();
 });

@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { plainMoves } from '@/lib/pgn/signs';
 
 // One PGN game as a move tree, variations (RAV) included: chess.js reads only the main line.
 // Read: tag pairs, {comments} (with [%…] commands dropped), ; comments, %-escaped lines, NAGs ($n, and the !, ?, !!, ??,
@@ -22,7 +23,7 @@ export function parsePgnTree(pgn: string): PgnTree {
   const body = pgn.replace(/^%.*$/gm, '').replace(/^\s*\[(\w+)\s+"((?:[^"\\]|\\.)*)"\]\s*$/gm, (_, k: string, v: string) => {
     headers[k] = v.replace(/\\(.)/g, '$1');
     return '';
-  });
+  }).replace(/\{[^}]*\}|;[^\n]*|[^{;]+/g, (s) => (/^[{;]/.test(s) ? s : plainMoves(s)));
   const fen = headers.FEN ?? new Chess().fen();
   const root: PgnTree = { headers, fen, kids: [] };
   type At = { kids: PgnMove[]; after: string };

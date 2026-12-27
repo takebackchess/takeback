@@ -48,8 +48,9 @@ export function nearestBands(available: number[], rating: number): number[] {
 /** Your own moves in a Lichess line: moves[0] is the opponent's setup move, then yours and the replies. */
 export const yourMoves = (p: Puzzle) => Math.floor(p.moves.length / 2);
 
-/** `minMoves`: prefer lines with at least that many of your moves; a band without one gives any length (rating first). */
-export async function pickPuzzle(keys: string[], rating: number, exclude: Set<string>, minMoves = 0, rand = Math.random): Promise<Puzzle | null> {
+/** `minMoves`: prefer lines with at least that many of your moves; a band without one gives any length (rating first). `maxMoves`: at most
+ *  that many, the same way. */
+export async function pickPuzzle(keys: string[], rating: number, exclude: Set<string>, minMoves = 0, rand = Math.random, maxMoves = Infinity): Promise<Puzzle | null> {
   const index = await loadIndex();
   const pool = keys.filter((k) => Object.hasOwn(index, k));
   let failed: unknown;
@@ -59,7 +60,7 @@ export async function pickPuzzle(keys: string[], rating: number, exclude: Set<st
       let shard;
       try { shard = await loadShard(key, band); } catch (e) { failed ??= e; continue; } // offline, a band that was not kept: the nearest one that was
       const free = shard.filter((p) => !exclude.has(p.id));
-      const long = free.filter((p) => yourMoves(p) >= minMoves);
+      const long = free.filter((p) => yourMoves(p) >= minMoves && yourMoves(p) <= maxMoves);
       if (long.length) return long[Math.floor(rand() * long.length)];
       if (free.length) return free[Math.floor(rand() * free.length)];
     }

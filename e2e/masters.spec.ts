@@ -99,6 +99,22 @@ test("masters in review: no token, with a token, rejected token", async ({ page 
   await page.getByTestId("move").first().click();
   await expect(table).toBeVisible();
   expect(seen.length).toBe(before);
+
+  // "Use online sources" switched off: the table goes, and no position is asked about
+  await page.evaluate(() => new Promise<void>((res) => {
+    const open = indexedDB.open("blindspot");
+    open.onsuccess = () => {
+      const tx = open.result.transaction("settings", "readwrite");
+      tx.objectStore("settings").put({ key: "engine", value: { cloud: false } });
+      tx.oncomplete = () => res();
+    };
+  }));
+  const asked = seen.length;
+  await page.goto(`${review}?ply=5`);
+  await expect(page.getByTestId("move").first()).toBeVisible();
+  await page.waitForTimeout(1500); // past the lookup's delay
+  await expect(panel).toHaveCount(0);
+  expect(seen).toHaveLength(asked);
 });
 
 test("opening gaps: your first move out of master theory", async ({ page }) => {
@@ -224,6 +240,12 @@ test("a game lesson from start to end: moves to find, a wrong try, a hint, stop 
         await page.getByRole("button", { name: "Hint" }).click();
         await expect(say).toContainText("From which square does the queen see both?");
       }
+      if (tasks === 3) { // a wrong move the lesson knows: a miss, though no hint was taken
+        const wrong = s.task.tries.find((x: { good?: true }) => !x.good)!.move;
+        await play(wrong);
+        await expect(say).toContainText(`Not ${wrong}`);
+        await page.getByRole("button", { name: "Try again" }).click();
+      }
       if (tasks === 2) await page.getByRole("button", { name: "Show me" }).click();
       else await play(moves[s.to - 1]);
       await expect(say).toContainText(tasks === 2 ? "The move is" : "Right:");
@@ -255,7 +277,7 @@ test("a game lesson from start to end: moves to find, a wrong try, a hint, stop 
     await page.getByRole("button", { name: i === steps.length - 1 ? "Finish" : "Next", exact: true }).click();
   }
   await expect(page.getByTestId("lesson-takeaways").getByRole("listitem")).toHaveCount(3);
-  await expect(page.getByTestId("lesson-result")).toHaveText(`Found at the first try: ${tasks - 2} of ${tasks} moves`);
+  await expect(page.getByTestId("lesson-result")).toHaveText(`Found at the first try: ${tasks - 3} of ${tasks} moves`);
   await expect(page.getByRole("link", { name: "Next lesson: The king's walk" })).toHaveAttribute("href", "/masters/lessons/lasker-thomas");
   await page.getByRole("link", { name: "Guess the whole game" }).click();
   await expect(page.getByTestId("guess-score")).toBeVisible(); // the game itself, not the list to choose from

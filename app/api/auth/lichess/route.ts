@@ -1,6 +1,6 @@
 import { cookie, secret, sign } from '@/lib/server/session';
 import { storeConfigured } from '@/lib/server/store';
-import { CLIENT_ID, OAUTH, safeBack } from '@/lib/server/oauth';
+import { CLIENT_ID, failedAt, OAUTH, safeBack } from '@/lib/server/oauth';
 
 
 const b64url = (b: Uint8Array) => Buffer.from(b).toString('base64url');
@@ -10,7 +10,7 @@ const b64url = (b: Uint8Array) => Buffer.from(b).toString('base64url');
 export async function GET(req: Request) {
   const u = new URL(req.url);
   const back = safeBack(u.searchParams.get('back'));
-  if (!secret() || !storeConfigured()) return Response.redirect(new URL(`${back}?account=unavailable`, u.origin), 303);
+  if (!secret() || !storeConfigured()) return Response.redirect(new URL(failedAt(back, 'unavailable'), u.origin), 303);
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
   const challenge = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));

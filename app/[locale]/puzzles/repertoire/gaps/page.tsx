@@ -47,9 +47,9 @@ export default function GapsPage() {
 
   useEffect(() => {
     alive.current = true;
-    Promise.all([loadRepertoire(), getRating()]).then(([{ lines, games, moves }, puzzle]) => {
+    Promise.all([loadRepertoire(), getRating()]).then(([{ lines, games, moves, files }, puzzle]) => {
       if (!alive.current) return;
-      const d = { prep: prepTargets(games, moves, lines), filter: filterFor(games, puzzle), ends: prepEnds(lines), lines: lines.length };
+      const d = { prep: prepTargets(games, moves, lines, files), filter: filterFor(games, puzzle), ends: prepEnds(lines), lines: lines.length };
       setData(d);
       if (d.prep.targets.length) void check(d);
     }, (e) => alive.current && setError((e as Error).message));
@@ -110,6 +110,12 @@ export default function GapsPage() {
               {e instanceof TokenMissing ? <a href={signIn} className={buttonClass('primary')}>{t('account.signIn')}</a>
                 : walk?.more && !busy && !(e instanceof TokenRejected) && <Button onClick={() => void check(data)}>{t('puzzles.gaps.more')}</Button>}
             </div>
+            {data.prep.targets.length === 0 && ( // a repertoire file, and no game on its lines (240)
+              <div className="space-y-4">
+                <p>{t('puzzles.gaps.noGames')}</p>
+                <ButtonLink href="/import">{t('home.hero.import')}</ButtonLink>
+              </div>
+            )}
             {walk && walk.gaps.length === 0 && !walk.error && <p>{t('puzzles.gaps.none')}</p>}
             {walk && walk.gaps.length > 0 && (
               <ol aria-labelledby="gaps-h" className="divide-y divide-rule-soft border-y-[1.5px] border-ink">

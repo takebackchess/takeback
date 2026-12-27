@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commonStart, onLine, parseGame, stateOf, takeBack, type OpeningGame } from './openingGame';
+import { agree, commonStart, onLine, openingTags, parseGame, stateOf, takeBack, type OpeningGame } from './openingGame';
 import { pgn } from './game';
 
 const s = (x: string) => x.split(' ');
@@ -29,6 +29,22 @@ describe('a game from an opening', () => {
   it('starts an opening of your own where most of its games agree', () => {
     expect(commonStart([s('e4 d5 exd5 Qxd5 Nc3'), s('e4 d5 exd5 Nf6'), s('e4 d5 exd5 Qxd5 Nf3')])).toEqual(s('e4 d5 exd5 Qxd5'));
     expect(commonStart([])).toEqual([]);
+  });
+  it('is named by what was played, not by the guide it started from', () => {
+    const name = (guide: OpeningGame['guide'], moves: string) => openingTags({ ...game(moves), guide });
+    expect(name('queens-gambit', 'd4 d5 c4 c6 Nf3')).toEqual({ Opening: 'Slav Defense', ECO: 'D10' });
+    expect(name('queens-gambit', 'd4 d5 c4 dxc4')).toEqual({ Opening: "Queen's Gambit Accepted", ECO: 'D20' });
+    expect(name('queens-gambit', 'd4 d5 c4 e6 Nc3')).toEqual({ Opening: "Queen's Gambit Declined", ECO: 'D06' });
+    expect(name('kings-indian', 'd4 Nf6 c4 g6 Nc3 d5')).toEqual({ Opening: 'Grünfeld Defense', ECO: 'D80' });
+    expect(name(undefined, 'd4 d5 c4 c6')).toBeUndefined();
+  });
+  it('two tabs whose bots answer at the same moment end with the same game', () => {
+    const [a, b] = [game(`${ITALIAN} Bc5`), game(`${ITALIAN} Nf6`)];
+    expect(agree(a, b)).toEqual(agree(b, a));
+    expect(agree(game(ITALIAN), a)).toBe(a); // the other tab is a move ahead
+    expect(agree(a, game('e4 e5 Nf3'))).toEqual(game('e4 e5 Nf3')); // or took moves back
+    expect(agree(a, { ...b, resigned: true }).resigned).toBe(true);
+    expect(agree(null, a)).toBe(a);
   });
   it('writes its tags into the PGN', () => {
     expect(pgn(stateOf(game(ITALIAN)), 'A', 'B', { Opening: 'Italian Game' })).toContain('[Opening "Italian Game"]');

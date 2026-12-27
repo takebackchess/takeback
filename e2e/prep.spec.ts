@@ -68,9 +68,9 @@ test("opponent prep: an unknown user gets a plain message and a retry", async ({
 
 test("opponent prep from their PGN, 14 plies deep, saved under an event, opened and deleted", async ({ page }) => {
   // four games of theirs as Black, written "Surname, First" in the file, one with 1.d4, and one they didn't play
-  const game = (white: string, black: string, result: string, moves = "1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5") =>
-    `[Event "Club"]\n[White "${white}"]\n[Black "${black}"]\n[Result "${result}"]\n\n${moves} ${result}`;
-  const pgn = [...["1-0", "0-1", "1/2-1/2", "0-1"].map((r) => game("Someone", "Rival, Sam", r)),
+  const game = (white: string, black: string, result: string, moves = "1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5", round = "1") =>
+    `[Event "Club"]\n[Round "${round}"]\n[White "${white}"]\n[Black "${black}"]\n[Result "${result}"]\n\n${moves} ${result}`;
+  const pgn = [...["1-0", "0-1", "1/2-1/2", "0-1"].map((r, i) => game("Someone", "Rival, Sam", r, undefined, `${i + 1}`)),
     game("Other", "Rival, Sam", "1-0", "1. d4 Nf6 2. c4 e6"), game("A", "B", "*")].join("\n\n");
   await page.goto("/prep");
   await page.getByRole("radio", { name: "PGN" }).click();

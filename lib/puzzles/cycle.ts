@@ -17,7 +17,8 @@ const BANDS = 3; // the band at your rating and the two next to it
 /** `ms`: time on the board for the puzzles done so far (paused while the page is hidden). */
 export type Cycle = { startedAt: number; ms: number; solved: number; done: number; finishedAt?: number };
 /** `at`: the last change, for sync (rows written before it existed have none). */
-export type CycleSet = { startedAt: number; puzzles: Puzzle[]; cycles: Cycle[]; at?: number };
+/** `past`: the cycles played on sets before this one, for the report. */
+export type CycleSet = { startedAt: number; puzzles: Puzzle[]; cycles: Cycle[]; at?: number; past?: Cycle[] };
 
 /** Time the page was hidden while a puzzle was on screen: taken off the board's own time for it. */
 export type Away = { ms: number; since: number | null };
@@ -57,6 +58,11 @@ export function drawSet(bands: Puzzle[][], size: number, minMoves: number, seen:
 const fresh = (now: number): Cycle => ({ startedAt: now, ms: 0, solved: 0, done: 0 });
 export const makeSet = (puzzles: Puzzle[], now: number): CycleSet => ({ startedAt: now, puzzles, cycles: [fresh(now)], at: now });
 
+/** The new set, with what was played on the one it replaces; a cycle left unfinished counts when it was last played. */
+export const after = (old: CycleSet | undefined, s: CycleSet): CycleSet => {
+  const past = [...(old?.past ?? []), ...(old?.cycles ?? []).filter((c) => c.done).map((c) => ({ ...c, finishedAt: c.finishedAt ?? old!.at ?? c.startedAt }))];
+  return past.length ? { ...s, past } : s;
+};
 export const current = (s: CycleSet) => s.cycles[s.cycles.length - 1];
 
 /** Cycle `n` (1-based) plays the set in its own order, the same on every reload. */
@@ -97,7 +103,7 @@ const isNum = (x: unknown) => typeof x === 'number' && Number.isFinite(x);
 // the row may come from another device through sync: keep it only if it has the shape this code writes
 export function parseSet(v: unknown): CycleSet | undefined {
   const s = v as CycleSet;
-  const ok = !!s && isNum(s.startedAt) && (s.at === undefined || isNum(s.at)) && Array.isArray(s.puzzles) && s.puzzles.length > 0 && Array.isArray(s.cycles) && s.cycles.length > 0
+  const ok = !!s && isNum(s.startedAt) && (s.at === undefined || isNum(s.at)) && (s.past === undefined || Array.isArray(s.past)) && Array.isArray(s.puzzles) && s.puzzles.length > 0 && Array.isArray(s.cycles) && s.cycles.length > 0
     && s.puzzles.every((p) => typeof p?.id === 'string' && typeof p.fen === 'string' && Array.isArray(p.moves) && p.moves.length >= 2)
     && s.cycles.every((c) => isNum(c?.ms) && isNum(c.solved) && isNum(c.done) && c.done <= s.puzzles.length);
   return ok ? s : undefined;
@@ -116,14 +122,14 @@ export const saveProgress = (s: CycleSet): Promise<CycleSet> => db.transaction('
 });
 
 /** A new set of `size` puzzles from the shards around your puzzle rating, with line length as rated mode has it;
- *  `also`: more ids to count as seen (the set it replaces). Fails only if none of the bands loads. */
-export async function drawNewSet(size: number, now: number, also: Iterable<string> = []): Promise<CycleSet> {
+ *  `old`: the set it replaces, whose puzzles count as seen and whose cycles stay in the report. Fails only if none of the bands loads. */
+export async function drawNewSet(size: number, now: number, old?: CycleSet): Promise<CycleSet> {
   const [{ rating }, seen, len, index] = await Promise.all([getRating(), attemptedIds(), getLineLength(), loadIndex()]);
-  for (const id of also) seen.add(id);
+  for (const p of old?.puzzles ?? []) seen.add(p.id);
   const bands = nearestBands(Object.keys(index.mix ?? {}).map(Number), rating).slice(0, BANDS);
   const got = await Promise.allSettled(bands.map((b) => loadShard('mix', b)));
   const shards = got.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
   const failed = got.find((r) => r.status === 'rejected');
   if (!shards.length && failed) throw failed.reason;
-  return makeSet(drawSet(shards, size, len === 'any' ? 0 : Number(len), seen), now);
+  return after(old, makeSet(drawSet(shards, size, len === 'any' ? 0 : Number(len), seen), now));
 }

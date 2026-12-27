@@ -10,14 +10,15 @@ import { Button, Field, SectionHead } from '@/components/ui';
 import DrillHeader from '@/components/puzzle/DrillHeader';
 import { COL_HEAD, ROW_CELLS, ROW_FIGURE, Sheet } from '@/components/ui/Sheet';
 import DrillResult, { useDrillLine } from '@/components/puzzle/DrillResult';
-import { useFormat, useT } from '@/components/i18n/I18nProvider';
+import { useFormat, useLocale, useT } from '@/components/i18n/I18nProvider';
 import { disposeRefuteEngine, topMoves } from '@/lib/puzzles/refute';
 import { deepProgress, FIRST_POINTS, gradeDeep, loadDeep, MAX_SIDES, MOVE_POINTS, numbered, parseMain, parseSide,
   type DeepExercise, type DeepResult, type DeepStats, type LineGrade } from '@/lib/puzzles/deep';
 import { recordAttempt } from '@/lib/srs';
 import type { AttemptRow } from '@/lib/types';
 import { figurines } from '@/components/chess/San';
-import { costs } from '@/lib/puzzles/line';
+import { sanFromLocal } from '@/lib/play/notation';
+import { costs, lineMoves } from '@/lib/puzzles/line';
 import { isolated, ltr } from '@/lib/i18n/t';
 import { BOARD_COLS } from '@/components/puzzle/PuzzleBoard';
 
@@ -28,12 +29,12 @@ type Checked = { result: DeepResult; main: string[]; sides: string[][] /* UCI, s
 
 function DeepPage() {
   const t = useT();
+  const locale = useLocale();
   const format = useFormat();
   const [list, setList] = useState<DeepExercise[] | null>(null);
   const [attempts, setAttempts] = useState<AttemptRow[]>([]);
   const [now, setNow] = useState(0);
   const [error, setError] = useState('');
-  const [saveError, setSaveError] = useState('');
   const [i, setI] = useState(0);
   const [mainText, setMainText] = useState('');
   const [sides, setSides] = useState<{ key: number; text: string }[]>([]);
@@ -74,18 +75,21 @@ function DeepPage() {
   async function check() {
     const e = ex;
     if (!e || progress) return;
-    const main = parseMain(e.fen, mainText);
+    // the page language's piece letters are read as English ones; an error names the move as it was typed
+    const english = (s: string) => sanFromLocal(s, locale);
+    const typed = (s: string, token = '') => ltr(lineMoves(s)[lineMoves(english(s)).indexOf(token)] ?? token);
+    const main = parseMain(e.fen, english(mainText));
     if ('error' in main) {
-      setInputError(main.error === 'illegal' ? t('puzzles.deep.error.illegal', { line: t('puzzles.deep.main'), token: ltr(main.token ?? '') }) : t('puzzles.deep.error.empty'));
+      setInputError(main.error === 'illegal' ? t('puzzles.deep.error.illegal', { line: t('puzzles.deep.main'), token: typed(mainText, main.token) }) : t('puzzles.deep.error.empty'));
       return;
     }
     const sideUcis: string[][] = [], sideNums: number[] = [];
     for (const [n, s] of sides.entries()) {
       if (!s.text.trim()) continue;
-      const p = parseSide(e.fen, main.ucis, s.text);
+      const p = parseSide(e.fen, main.ucis, english(s.text));
       if ('error' in p && p.error === 'empty') continue; // a bare move number: nothing written yet
       if ('error' in p) {
-        setInputError(p.error === 'illegal' ? t('puzzles.deep.error.illegal', { line: sideName(n + 1), token: ltr(p.token ?? '') }) : t('puzzles.deep.error.start', { line: sideName(n + 1) }));
+        setInputError(p.error === 'illegal' ? t('puzzles.deep.error.illegal', { line: sideName(n + 1), token: typed(s.text, p.token) }) : t('puzzles.deep.error.start', { line: sideName(n + 1) }));
         return;
       }
       sideUcis.push(p.ucis);
@@ -102,8 +106,7 @@ function DeepPage() {
     // an exercise the engine couldn't check is shown, not counted
     if (r) {
       const a: AttemptRow = { puzzleId: e.id, mode: 'deep', solved: 2 * r.points >= e.maxPoints, points: r.points, maxPoints: e.maxPoints, timeMs: at - started.current, at };
-      setAttempts((xs) => [...xs, a]);
-      recordAttempt(a).catch((err) => setSaveError(t('puzzles.saveFailed', { error: (err as Error).message })));
+      void recordAttempt(a).then(() => setAttempts((xs) => [...xs, a]), () => {}); // not stored: not in the list, <SaveFailed> says it
     }
   }
 
@@ -275,7 +278,6 @@ function DeepPage() {
     <main className={`${MAIN} overflow-x-clip`}>
       <DrillHeader title={t('puzzles.deep.title')} lead={t('puzzles.deep.intro')} actions={<FromDue />} />
       <div ref={region} tabIndex={-1} className="outline-none">{body}</div>
-      {saveError && <p role="alert" className="mt-4 font-bold text-danger">{saveError}</p>}
       {log}
     </main>
   );

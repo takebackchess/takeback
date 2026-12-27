@@ -111,6 +111,7 @@ test("journey: import, review, profile, plan, every drill, report, prep, setting
     const moves = page.getByTestId("move");
     await expect(moves).toHaveCount(91);
     await expect(page.getByTestId("review")).toBeFocused();
+    await page.keyboard.press("Home"); // it opens on its first moment
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
     await expect(moves.nth(1)).toHaveAttribute("aria-current", "true");
@@ -130,7 +131,7 @@ test("journey: import, review, profile, plan, every drill, report, prep, setting
     await expect(page.getByTestId("engine-lines")).toHaveCount(0);
 
     // a line of your own, kept over a reload
-    await page.goto(GAME);
+    await page.goto(`${GAME}?ply=0`);
     await drag(page, [4, 1], [4, 3]);
     await expect(page.getByTestId("var-move")).toHaveText(["1. e4"]);
     await page.reload();
@@ -259,6 +260,7 @@ test("journey: import, review, profile, plan, every drill, report, prep, setting
       await expect(movesList.getByRole("listitem")).toHaveCount(played.length + 2, { timeout: 30_000 });
     }
     expect(goal).toMatch(/Convert|Hold/);
+    page.once("dialog", (d) => d.accept());
     await resign.click();
     await expect(page.getByTestId("playout-result")).toBeVisible({ timeout: 60_000 });
     await page.getByRole("button", { name: "All positions" }).click();

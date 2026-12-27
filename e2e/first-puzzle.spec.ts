@@ -11,8 +11,10 @@ const onScreen = async (page: Page, what: ReturnType<Page["locator"]>) => {
 };
 
 for (const lang of ["", "de", "ru"]) test(`just starting: how to move in words, options folded, the board and the next step always on screen ${lang}`, async ({ page }) => {
-  await page.goto(`/${lang}`);
-  await page.locator('a[href$="/puzzles/rated"]:visible').first().tap();
+  await page.goto(`/${lang ? `${lang}/` : ""}more`);
+  await page.locator('main a[href$="/otto"]:visible').first().tap();
+  await expect(page.locator(".o-home[data-ready]")).toBeVisible();
+  await page.goto(`/${lang ? `${lang}/` : ""}puzzles/rated`);
   const board = page.locator("[data-puzzle-id] cg-board"), band = page.getByTestId("puzzle-band");
   await expect(page.getByTestId("puzzle-status")).not.toBeEmpty();
   await onScreen(page, board);
@@ -55,12 +57,14 @@ for (const lang of ["", "de", "ru"]) test(`just starting: how to move in words, 
 });
 
 for (const lang of ["", "de", "ru", "es"]) test(`stuck: the solution is one tap away, counts as a miss, and leads on ${lang}`, async ({ page }) => {
-  await page.goto(`/${lang}`);
-  const start = page.locator('a[href$="/puzzles/rated"]:visible').first();
+  await page.goto(`/${lang ? `${lang}/` : ""}more`);
+  const start = page.locator('main a[href$="/otto"]:visible').first();
   const size = (await start.boundingBox())!; // a full-width button, not a word in the small print
   expect(size.height).toBeGreaterThanOrEqual(44);
   expect(size.width).toBeGreaterThan(300);
   await start.tap();
+  await expect(page.locator(".o-home[data-ready]")).toBeVisible();
+  await page.goto(`/${lang ? `${lang}/` : ""}puzzles/rated`);
   await expect(page.getByTestId("puzzle-status")).not.toBeEmpty();
   const board = page.locator("[data-puzzle-id] cg-board"), id = await page.locator("[data-puzzle-id]").getAttribute("data-puzzle-id");
   const show = page.getByTestId("give-up");

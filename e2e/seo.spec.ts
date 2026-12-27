@@ -14,7 +14,7 @@ test("every public page has a localised title, description and hreflang links", 
       const html = await (await request.get(url)).text();
       const title = decode(html.match(/<title>([^<]*)<\/title>/)?.[1] ?? "");
       const area = path === "/" ? null : path.slice(1).replace("/", "."); // /profile/patterns: profile.patterns.title
-      const key = area === "about" ? "about.metaTitle" : `${area}.title`; // not "About Takeback — Takeback"
+      const key = ({ about: "about.metaTitle", otto: "otto.nav", more: "home.how.title" } as Record<string, string>)[area ?? ""] ?? `${area}.title`; // not "About Takeback — Takeback"
       const want = area ? `${MESSAGES[l][key]} — Takeback` : `Takeback — ${MESSAGES[l]["meta.description"]}`;
       expect(title, url).toBe(want);
       expect(meta(html, "name", "description").length, url).toBeGreaterThan(20);
@@ -29,6 +29,16 @@ test("/ru/profile is titled with the Russian heading", async ({ request }) => {
   const html = await (await request.get("/ru/profile")).text();
   expect(html).toContain(`<title>${MESSAGES.ru["profile.title"]} — Takeback</title>`);
   expect(html).toContain(`<link rel="alternate" hrefLang="de" href="https://`);
+});
+
+test("the home page tells search engines the site's name, and its icons are pictures", async ({ request }) => {
+  for (const l of LOCALES) {
+    const html = await (await request.get(localeHref(l, "/"))).text();
+    const site = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)![1]);
+    expect(site).toMatchObject({ "@context": "https://schema.org", "@type": "WebSite", name: "Takeback" });
+    expect(site.url).toMatch(/^https:\/\/[^/]+\/$/);
+    for (const [, icon] of html.matchAll(/<link rel="icon" href="([^"]+)"/g)) expect((await request.get(icon)).headers()["content-type"], icon).toMatch(/^image\//);
+  }
 });
 
 test("/opengraph-image is a 1200×630 PNG in every locale", async ({ request }) => {

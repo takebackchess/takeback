@@ -165,7 +165,7 @@ test("strong level: the side tools join Import under More; other levels keep the
   const index = nav.getByRole("button", { name: "Index" });
   const group = (name: string) => nav.getByRole("group", { name }).getByRole("link").allTextContents();
   await index.click();
-  expect(await group("Train")).toEqual(["Due today", "Puzzles", "Blindfold", "Memory"]);
+  expect(await group("Train")).toEqual(["Otto's week", "Due today", "Puzzles", "Play a bot", "Blindfold", "Memory"]);
   expect(await group("More")).toEqual(["Import", "Settings", "Set homework", "Chess words"]);
   await expect(nav.locator("#nav-index").getByRole("link", { name: "Due today", exact: true })).toHaveAttribute("href", "/due");
   await page.keyboard.press("Escape");
@@ -173,8 +173,8 @@ test("strong level: the side tools join Import under More; other levels keep the
   await page.getByRole("group", { name: "Your level" }).getByRole("radio", { name: "Strong player" }).check();
   await expect(page.getByRole("region", { name: "Your level" }).getByRole("status")).toHaveText("Saved.");
   await index.click();
-  expect(await group("Train")).toEqual(["Due today", "Puzzles"]);
-  expect(await group("More")).toEqual(["Memory", "Blindfold", "Masters", "Import", "Settings", "Set homework", "Chess words"]);
+  expect(await group("Train")).toEqual(["Due today", "Puzzles", "Play a bot"]);
+  expect(await group("More")).toEqual(["Memory", "Blindfold", "Masters", "Otto's week", "Import", "Settings", "Set homework", "Chess words"]);
   await expect(nav.locator("#nav-index").getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
   // the deepest link marks the page: Your repertoire, not Puzzles
   await page.goto("/puzzles/repertoire");

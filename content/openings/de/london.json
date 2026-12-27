@@ -17,7 +17,7 @@
     ["Weich zurück und überlass Schwarz den Tausch.", "Tauscht Schwarz auf g3, schlägst du mit dem h-Bauern, und der Turm auf h1 bekommt eine offene Linie."],
     ["Bring den König in Sicherheit.", "Schwarz ist fast fertig entwickelt."],
     ["Richte den zweiten Läufer auf den König.", "Er schaut auf h7. Mit einem Springer auf e5 wird daraus ein Angriff."],
-    ["Gib dem letzten Läufer eine Diagonale.", "Der Läufer geht nach b7 und behält e4 im Auge."]
+    ["Gib dem letzten Läufer eine Diagonale.", "Der Läufer geht nach b7 und deckt den Springer auf c6."]
   ],
   "plans": {
     "w": ["Stell einen Springer nach e5 und stütz ihn mit f2-f4.", "Rochiere, dann bring die Dame nach f3 oder e2.", "Bleibt das Zentrum geschlossen, greif den König an. Sonst spiel e3-e4."],

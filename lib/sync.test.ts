@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto';
 import { expect, it, vi } from 'vitest';
-import { db, loadTombs, mergeTombs, seeTime, TOMB_MS, writeAsIs } from './db';
+import { CLOCK_KEY, db, loadTombs, mergeTombs, seeTime, TOMB_MS, writeAsIs } from './db';
 import { backupTables } from './backup';
-import { adoptAccount, buried, deadKeys, deleteSynced, DELETED, gamesOnlyHere, keepPrepLocal, LAST_SYNC_KEY, noteSync, pack, packWithin, PREP_LOCAL_KEY, readSyncResult, rowKey, rowsToAdd, setKeepPrepLocal, syncError, syncNow, UNREACHABLE_AFTER, syncVersion, unpack, syncHold, unreachableSince, uploadTables, uploadTombs, type Remote } from './sync';
+import { adoptAccount, buried, deadKeys, deleteSynced, DELETED, gamesOnlyHere, keepPrepLocal, LAST_SYNC_KEY, noteSync, pack, packWithin, PREP_LOCAL_KEY, readSyncResult, rowKey, mendStamps, rowsToAdd, setKeepPrepLocal, syncError, syncNow, UNREACHABLE_AFTER, syncVersion, unpack, unsent, syncHold, unreachableSince, uploadTables, uploadTombs, type Remote } from './sync';
 import { sign, verify } from './server/session';
 
 it('packs tables small and back again', async () => {
@@ -136,7 +136,9 @@ it('tombstones: the latest per row, none past 90 days, junk dropped', () => {
 });
 
 const memStorage = (store = new Map<string, string>()) => {
-  vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
+  // Object.keys lists the stored keys, as a browser's does
+  vi.stubGlobal('localStorage', new Proxy({ getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) },
+    { ownKeys: () => [...store.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }));
   return store;
 };
 
@@ -265,6 +267,16 @@ it('a game lesson finished on either device stays finished; your place in it is 
   expect(rowsToAdd('settings', [set(k, going, 99)], [set(k, done, 10)], byKey, undefined, true)).toEqual([set(k, both, 99)]); // a first sync
   expect(rowsToAdd('settings', [set(k, done, 99)], [set(k, going, 10)], byKey)).toEqual([]);
   expect(rowsToAdd('settings', [set(k, going, 10)], [set(k, { ...going, at: 5 }, 99)], byKey)).toHaveLength(1); // neither done: the later
+});
+
+it('homework done on two devices keeps every position, whichever synced last', () => {
+  const k = 'homework:abc', hw = (results: object) => ({ id: 'abc', title: 'Forks', added: 1, results });
+  const yes = { first: true, solved: true }, late = { first: false, solved: true }, shown = { first: false, solved: false, shown: true };
+  const phone = hw({ 0: yes, 1: yes, 2: shown }), laptop = hw({ 0: late, 2: yes, 3: shown });
+  const both = hw({ 0: late, 1: yes, 2: late, 3: shown });
+  expect(rowsToAdd('settings', [set(k, phone, 10)], [set(k, laptop, 99)], byKey)).toEqual([set(k, both, 99)]);
+  expect(rowsToAdd('settings', [set(k, laptop, 99)], [set(k, phone, 10)], byKey)).toEqual([set(k, both, 99)]);
+  expect(rowsToAdd('settings', [set(k, both, 99)], [set(k, phone, 10)], byKey)).toEqual([]); // settled: nothing left to write
 });
 
 it('training starts merge to the earliest per pattern; finished seasons merge; the later running season wins', () => {
@@ -558,7 +570,9 @@ it("another account signed in here: nothing syncs on its own; merging is a first
     expect(syncHold('carl')).toBe('other');
     srv.z = await pack({ lines: [{ id: 'c', gameId: 'carl' }] });
     await db.settings.put({ key: 'lichessToken', value: 'bobs' }); // a secret: never synced, and not carl's to use
+    for (const k of ['session', 'week', 'lesson:fork']) store.set(`blindspot:${k}`, 'bobs');
     await adoptAccount('carl', true);
+    expect([...store].filter(([, v]) => v === 'bobs')).toEqual([]); // nor bob's day and lessons
     await tick('carl');
     expect((await db.lines.toArray()).map((r) => r.id)).toEqual(['c']);
     expect(await db.settings.get('lichessToken')).toBeUndefined();
@@ -578,7 +592,7 @@ it('deleting the synced data stops the timer from uploading it again; a sync by 
     await tick('ana');
     await deleteSynced();
     localStorage.removeItem(LAST_SYNC_KEY); // as Settings does
-    expect(syncHold('ana')).toBe('off');
+    expect(syncHold('ana')).toBe('off'); // deleted without a name, as an older version kept it
     srv.pushed = [];
     await tick('ana');
     expect([srv.z, srv.pushed]).toEqual([null, []]);
@@ -668,3 +682,238 @@ it('says how many games only this device has after checking with the account, an
   await Promise.all(backupTables().map((t) => t.clear()));
   vi.unstubAllGlobals();
 }, 60_000);
+
+// a clock that was wrong for one visit (109)
+const YEAR = 365 * 864e5;
+/** A server that says what time it is, as every real answer does. */
+const dated = (state: { z: string }) => vi.stubGlobal('fetch', async (_u: string, init: RequestInit) => {
+  if (init.method === 'PUT') state.z = (JSON.parse(String(init.body)) as Remote).z;
+  return Response.json(init.method === 'GET' ? { v: db.verno, at: '2026-11-01T00:00:00Z', z: state.z } : { ok: true }, { headers: { date: new Date().toUTCString() } });
+});
+const synced = () => new Map([[LAST_SYNC_KEY, '2026-11-01T00:00:00Z']]);
+
+it('only a stamp more than a day ahead is changed: every other row is the very same one', () => {
+  const now = 1_800_000_000_000, limit = now + 864e5;
+  const rows = [{ key: 'a' }, { key: 'b', _mt: 5 }, { key: 'c', _mt: now }, { key: 'd', _mt: limit }, { key: 'e', _mt: 'x' }];
+  mendStamps(rows, now, limit).forEach((r, i) => expect(r).toBe(rows[i]));
+  expect(mendStamps([{ key: 'f', value: 1, _mt: now + YEAR }], now, limit)).toEqual([{ key: 'f', value: 1, _mt: now }]);
+  const far = [{ key: 'f', _mt: now + YEAR }];
+  expect(mendStamps(far, now, Infinity)[0]).toBe(far[0]); // no word from the server: nothing changes
+});
+
+it('ordinary data comes through a sync with the server\'s clock exactly as without it', async () => {
+  const t = Date.now();
+  const local = { settings: [set('a', 1, t - 5000), set('b', 1), set('c', 1, t + 3_600_000)], puzzleAttempts: [{ id: 1, puzzleId: 'p', mode: 'rated', solved: true, timeMs: 1, at: t, _mt: t }] };
+  const z = await pack({ settings: [set('a', 2, t - 1000), set('b', 2), set('c', 2, t), set('d', 2, t - 9000)], [DELETED]: [{ t: 'settings', k: rowKey(set('gone', 1), byKey), at: t - 10 }] });
+  try {
+    const run = async (serve: (s: { z: string; pushed: string[] }) => unknown) => {
+      serve({ z, pushed: [] });
+      await switchTo({ rows: structuredClone(local), store: synced() });
+      await syncNow();
+      return { settings: await db.settings.toArray(), attempts: await db.puzzleAttempts.toArray(), tombs: loadTombs() };
+    };
+    const plain = await run(server), withClock = await run(dated);
+    expect(withClock).toEqual(plain);
+    expect(withClock.settings.map((r) => r.value)).toEqual([2, 1, 1, 2]);
+    expect(withClock.tombs).toHaveLength(1);
+  } finally {
+    vi.unstubAllGlobals();
+    await Promise.all(db.tables.map((x) => x.clear()));
+  }
+});
+
+it('after a visit with the clock a year ahead, the other device can change a setting again, and so can the first', async () => {
+  const t = Date.now(), ahead = t + YEAR;
+  const srv = { z: await pack({ settings: [set('moveOn', true, ahead)] }) };
+  dated(srv);
+  const stampsUp = async () => ((await unpack(srv.z)).settings ?? []).map((r) => r._mt as number);
+  try {
+    const phone: Device = { rows: { settings: [set('moveOn', true, ahead)] }, store: synced() };
+    await switchTo(phone);
+    await syncNow();
+    expect(Math.max(...(await stampsUp()))).toBeLessThan(Date.now() + 864e5);
+    await db.settings.put({ key: 'moveOn', value: false });
+    await syncNow();
+    await syncNow();
+    expect(await valueOf('moveOn')).toBe(false);
+
+    // the device that had the wrong clock: its rows, its answers and its own clock mark are a year ahead
+    const store = synced().set(CLOCK_KEY, String(ahead));
+    const answer = { puzzleId: 'p', mode: 'rated', solved: true, timeMs: 1, at: ahead };
+    await switchTo({ rows: { settings: [set('jokes', false, ahead)], puzzleAttempts: [{ id: 1, ...answer, _mt: ahead }] }, store });
+    await syncNow();
+    expect(await valueOf('moveOn')).toBe(false);
+    expect(await valueOf('jokes')).toBe(false); // what it changed on that visit stays
+    expect(await db.puzzleAttempts.toArray()).toMatchObject([answer]);
+    expect(Number(store.get(CLOCK_KEY))).toBeLessThan(Date.now() + 864e5);
+    await db.settings.put({ key: 'sound', value: false });
+    expect((await db.settings.get('sound') as unknown as { _mt: number })._mt).toBeLessThan(Date.now() + 864e5);
+  } finally {
+    vi.unstubAllGlobals();
+    await Promise.all(db.tables.map((x) => x.clear()));
+  }
+});
+
+it('what is deleted with the clock ahead stays deleted on both devices, and what was made again stays (242)', async () => {
+  for (const days of [3, 200]) {
+    const t = Date.now(), ahead = days * 864e5, book = (id: string, at: number) => set(`prep:${id}`, 1, at);
+    const srv = { z: await pack({ settings: [book('a', t - 1000), book('b', t - 1000), book('c', t - 1000)] }) };
+    dated(srv);
+    try {
+      const store = synced();
+      await switchTo({ rows: { settings: [book('a', t - 1000), book('b', t - 1000), book('c', t - 1000)] }, store });
+      const clock = vi.spyOn(Date, 'now').mockImplementation(() => t + ahead);
+      await db.settings.delete('prep:a');
+      await db.settings.delete('prep:c');
+      await db.settings.put({ key: 'prep:c', value: 2 });
+      await syncNow();
+      clock.mockRestore();
+      const keys = async () => ((await unpack(srv.z)).settings ?? []).map((r) => r.key).sort();
+      expect(await keys()).toEqual(['prep:b', 'prep:c']);
+      await switchTo({ rows: { settings: [book('a', t - 1000), book('b', t - 1000), book('c', t - 1000)] }, store: synced() });
+      await syncNow();
+      expect((await db.settings.toArray()).map((r) => r.key).sort()).toEqual(['prep:b', 'prep:c']);
+      expect(await valueOf('prep:c')).toBe(2);
+      expect(await keys()).toEqual(['prep:b', 'prep:c']);
+    } finally {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+      await Promise.all(db.tables.map((x) => x.clear()));
+    }
+  }
+});
+
+it('the first upload of a device with its clock ahead carries no date from the future (243)', async () => {
+  const srv = { z: '' };
+  dated(srv);
+  try {
+    await switchTo({ rows: { settings: [set('moveOn', true, Date.now() + 3 * 864e5)] }, store: new Map() });
+    await syncNow();
+    expect((await unpack(srv.z)).settings?.[0]._mt).toBeLessThanOrEqual(Date.now());
+  } finally {
+    vi.unstubAllGlobals();
+    await Promise.all(db.tables.map((x) => x.clear()));
+  }
+});
+
+it('a device days behind can change a setting it received (245)', async () => {
+  const t = Date.now(), srv = { z: await pack({ settings: [set('moveOn', true, t - 1000)] }) };
+  dated(srv);
+  try {
+    await switchTo({ rows: { settings: [set('moveOn', false, t - 9e8)] }, store: synced() });
+    vi.spyOn(Date, 'now').mockImplementation(() => t - 5 * 864e5);
+    await syncNow();
+    expect(await valueOf('moveOn')).toBe(true);
+    await db.settings.put({ key: 'moveOn', value: false });
+    await syncNow();
+    expect(await valueOf('moveOn')).toBe(false);
+    expect((await unpack(srv.z)).settings?.[0].value).toBe(false);
+  } finally {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    await Promise.all(db.tables.map((x) => x.clear()));
+  }
+});
+
+it('syncing is off for the account whose synced data was deleted here; the next person chooses, also after a wipe (253)', async () => {
+  const store = synced();
+  server({ z: null, pushed: [] });
+  try {
+    await switchTo({ rows: {}, store });
+    await deleteSynced('ana');
+    expect([syncHold('ana'), syncHold('bob')]).toEqual(['off', 'other']);
+    store.delete('blindspot:syncAccount'); // the wipe of one who stays signed in keeps the off switch alone
+    expect([syncHold('ana'), syncHold('bob')]).toEqual(['off', 'other']); // what ana does here next never goes up as bob's
+    await adoptAccount('bob', false);
+    expect([syncHold('bob'), store.has('blindspot:syncOff')]).toEqual([null, false]);
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it('a deletion dated a year ahead removes nothing', async () => {
+  const t = Date.now(), tomb = { t: 'settings', k: rowKey(set('prep:a', 1), byKey), at: t + YEAR };
+  dated({ z: await pack({ [DELETED]: [tomb] }) });
+  try {
+    await switchTo({ rows: { settings: [set('prep:a', 1, t)] }, store: synced().set('blindspot:deleted', JSON.stringify([tomb])) });
+    await syncNow();
+    expect(await valueOf('prep:a')).toBe(1);
+    expect(loadTombs()).toEqual([]);
+  } finally {
+    vi.unstubAllGlobals();
+    await Promise.all(db.tables.map((x) => x.clear()));
+  }
+});
+
+it('a mistake without labels, read as one with none, is uploaded once and not again at every sync', async () => {
+  await Promise.all(db.tables.map((t) => t.clear()));
+  const row = (id: string, more = {}) => ({ id, gameId: 'g', ply: 1, _mt: 5, ...more }), rows = [row('g:1'), row('g:3', { tags: ['missed_pin'] })];
+  let server: Remote | null = { v: db.verno, at: '2026-11-01T00:00:00Z', z: await pack({ mistakes: rows }) }, puts = 0;
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+  vi.stubGlobal('fetch', async (_u: string, init: RequestInit) => {
+    if (init.method === 'PUT') { server = JSON.parse(String(init.body)) as Remote; puts++; }
+    return Response.json(init.method === 'GET' ? server : { ok: true });
+  });
+  try {
+    await db.transaction('rw', db.mistakes, async (tx) => { writeAsIs(tx); await db.mistakes.bulkPut(rows as never); });
+    await syncNow();
+    await syncNow();
+    const after = puts;
+    expect((await syncNow()).added).toBe(0);
+    await syncNow();
+    expect(puts).toBe(after);
+    expect((await db.mistakes.toArray()).map((m) => [m.id, m.tags, (m as { _mt?: number })._mt])).toEqual([['g:1', [], 5], ['g:3', ['missed_pin'], 5]]); // same stamps: not a change
+  } finally {
+    vi.unstubAllGlobals();
+    await Promise.all(db.tables.map((t) => t.clear()));
+  }
+});
+
+it('112: only what was written here since the last sync counts as unsent, not the rows a sync brought', async () => {
+  memStorage();
+  const srv = { z: await pack({ lines: [{ id: 'theirs', gameId: 'g', _mt: 5 }] }) as string | null, pushed: [] as string[] };
+  server(srv);
+  await db.open();
+  try {
+    await syncNow('ana');
+    expect(await db.lines.get('theirs')).toBeDefined();
+    expect(unsent()).toBe(false);
+    await db.lines.put({ id: 'mine', gameId: 'g' } as never);
+    expect(unsent()).toBe(true);
+    // a request cut off as the page is left: nothing recorded, and still unsent
+    const before = readSyncResult();
+    vi.stubGlobal('fetch', async () => { throw new TypeError('cut off'); });
+    await expect(syncNow('ana', true)).rejects.toThrow('offline');
+    expect([readSyncResult(), unsent()]).toEqual([before, true]);
+    server(srv);
+    await syncNow('ana', true);
+    expect(unsent()).toBe(false);
+    expect((await unpack((JSON.parse(srv.pushed.at(-1)!) as Remote).z)).lines.map((r) => r.id).sort()).toEqual(['mine', 'theirs']);
+  } finally {
+    vi.unstubAllGlobals();
+    await db.lines.clear();
+  }
+});
+
+it('177: another device uploads between the download and the upload: both changes reach the server', async () => {
+  memStorage();
+  await db.open();
+  await db.lines.put({ id: 'mine', gameId: 'g' } as never);
+  let held: Remote = { v: syncVersion(), at: '2026-12-01T00:00:00.000Z', z: await pack({}) }, refused = 0;
+  const other: Remote = { v: syncVersion(), at: '2026-12-01T00:00:01.000Z', z: await pack({ lines: [{ id: 'theirs', gameId: 'g', _mt: 5 }] }) };
+  vi.stubGlobal('fetch', async (_u: string, init: RequestInit) => {
+    if (init.method === 'GET') { const r = Response.json(held); if (!refused) held = other; return r; } // it lands right after the first download
+    const base = (init.headers as Record<string, string>)['X-Sync-Base'];
+    if (base !== undefined && base !== held.at) { refused++; return Response.json({ error: 'changed' }, { status: 412 }); }
+    held = JSON.parse(String(init.body)) as Remote;
+    return Response.json({ ok: true });
+  });
+  try {
+    const r = await syncNow('ana');
+    expect([refused, r.added]).toEqual([1, 1]);
+    expect((await unpack(held.z)).lines.map((x) => x.id).sort()).toEqual(['mine', 'theirs']);
+    expect((await db.lines.toCollection().primaryKeys()).sort()).toEqual(['mine', 'theirs']);
+    expect(readSyncResult()?.error).toBeUndefined();
+  } finally {
+    vi.unstubAllGlobals();
+    await db.lines.clear();
+  }
+});

@@ -42,7 +42,7 @@ test("positional exercise: a quiet position from your game, graded by the engine
   await expect(page.getByTestId("positional-top").getByRole("listitem")).toHaveCount(3);
   // moves sit in direction isolates (invisible marks that keep them in order in Hebrew): .? allows for them
   await expect(result).toContainText(/Your move: .?h3.? [+−0#]/);
-  await expect(result).toContainText(/In the game you played .?b4.? \(−0\.4\)\. It cost 11% of your winning chances\./);
+  await expect(result).toContainText(/In the game you played .?b4.? \(−0\.4 for you\)\. It cost 11% of your winning chances\./);
   await expect(result.getByTestId("drill-line")).toContainText(/^The engine's line: .?9\. \S+/); // the best move's line, from the game's move number
   await expect(result.getByRole("link", { name: "Open the game" })).toHaveAttribute("href", /\/games\/p1\?ply=17$/);
   await expect(result).toBeFocused(); // not Next: the Enter that typed the move must not also skip the result

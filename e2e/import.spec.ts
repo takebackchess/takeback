@@ -70,7 +70,9 @@ test("Lichess games stored without ratings (imported before ratings were kept) k
   await expect(page.getByTestId("import-status")).toContainText("Imported 2 games");
   await expect(page.getByTestId("import-calibrated")).toHaveCount(0);
   await page.goto("/settings");
-  await expect(page.getByRole("group", { name: "Your level" }).getByRole("radio", { name: "Club or online player" })).toBeChecked();
+  const levels = page.getByRole("group", { name: "Your level" }).getByRole("radio");
+  await expect(levels.first()).toBeVisible();
+  await expect(levels.and(page.locator(":checked"))).toHaveCount(0); // still the default: none was picked, none was set from the games
 });
 
 test("unknown user shows a clear message", async ({ page }) => {

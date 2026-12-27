@@ -7,14 +7,15 @@ import { Section } from '@/components/settings/Section';
 import { GroupHead, NOTE, Row } from '@/components/settings/Entry';
 import { useFormat, useT } from '@/components/i18n/I18nProvider';
 import { adoptAccount, deleteSynced, LAST_SYNC_KEY, noteSync, readSyncResult, syncHold, syncNow } from '@/lib/sync';
+import { storedDate } from '@/lib/backup';
 import Link from '@/components/LocaleLink';
 import type { MsgKey } from '@/lib/i18n/t';
 
-export type Session = { available: boolean; user: { id: string; name: string } | null; unknown?: true /* no answer: signed in or not */ };
+export type Session = { available: boolean; user: { id: string; name: string } | null; key?: boolean /* asked for: the server keeps this account's Lichess key */; unknown?: true /* no answer: signed in or not */ };
 
-export async function getSession(): Promise<Session> {
+export async function getSession(key = false): Promise<Session> {
   try {
-    const r = await fetch('/api/auth/session', { cache: 'no-store' });
+    const r = await fetch(`/api/auth/session${key ? '?key=1' : ''}`, { cache: 'no-store' });
     return r.ok ? ((await r.json()) as Session) : { available: false, user: null, unknown: true };
   } catch {
     return { available: false, user: null, unknown: true };
@@ -23,7 +24,6 @@ export async function getSession(): Promise<Session> {
 
 const ERRORS = ['signin', 'unavailable', 'size', 'store', 'newer'];
 const NEAR_FULL = 0.8;
-const lastSync = () => { try { return localStorage.getItem(LAST_SYNC_KEY); } catch { return null; } };
 
 /** Optional account: sign in with Lichess to keep your data in step between devices. */
 export default function AccountPanel() {
@@ -45,7 +45,7 @@ export default function AccountPanel() {
       setHold(syncHold(v.user.id));
       void adoptLichessName(v.user.name).catch(() => {});
     });
-    setAt(lastSync()); // eslint-disable-line react-hooks/set-state-in-effect -- read once from storage after mount
+    setAt(storedDate(LAST_SYNC_KEY)); // eslint-disable-line react-hooks/set-state-in-effect -- read once from storage after mount
     const last = readSyncResult();
     setUsed(last?.used);
     setLeft(last?.left ?? 0);
@@ -82,13 +82,13 @@ export default function AccountPanel() {
   });
   const signOut = () => run(async () => {
     await fetch('/api/auth/session', { method: 'DELETE' });
-    noteSync(null); // on purpose: no "sign in again" notice
+    noteSync(null); // on purpose: no "sign in again" notice; the other panels look again
     setS((x) => (x ? { ...x, user: null } : x));
     return t('account.signedOut');
   });
   const forget = () => {
     if (!window.confirm(t('account.deleteConfirm'))) return;
-    void run(async () => { await deleteSynced(id); try { localStorage.removeItem(LAST_SYNC_KEY); } catch { /* blocked */ } setAt(null); setUsed(undefined); setLeft(0); setHold(syncHold(id)); return t('account.deleted'); });
+    void run(async () => { await deleteSynced(id); try { localStorage.removeItem(LAST_SYNC_KEY); } catch { /* blocked */ } noteSync(null); setAt(null); setUsed(undefined); setLeft(0); setHold(syncHold(id)); return t('account.deleted'); });
   };
   const back = typeof window === 'undefined' ? '/settings' : window.location.pathname;
   // an API route, not a page: a full navigation to Lichess and back, so no locale-aware Link
@@ -109,7 +109,7 @@ export default function AccountPanel() {
     <Section aria-labelledby="account-h" data-testid="account">
       <GroupHead id="account-h" aside={<p role="status" className={NOTE}>{message}</p>}>{t('account.title')}</GroupHead>
       {!s ? <Row label={t('account.row.lichess')}><p className="text-ink-soft">{t('home.loading')}</p></Row>
-        : !s.available ? <Row label={t('account.row.lichess')}><p className="text-ink-soft">{t('account.notSetUp')}</p></Row>
+        : !s.available ? <Row label={t('account.row.lichess')}><p className="text-ink-soft">{t(s.unknown ? 'share.error.failed' : 'account.notSetUp')}</p></Row>
         : !s.user ? (
           <Row label={t('account.row.lichess')} note={<><p>{t('account.lead')}</p>{privacy}</>}>
             <a className={buttonClass('secondary')} href={signIn}>{t('account.signIn')}</a>

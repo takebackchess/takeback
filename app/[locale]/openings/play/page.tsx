@@ -6,7 +6,7 @@ import { getLocale, getT } from '@/lib/i18n/server';
 import { GUIDES, loadGuide, type GuideId } from '@/lib/openings/guides';
 import { pageMetadata } from '@/lib/seo';
 
-export const generateMetadata = () => pageMetadata('/openings/play', 'openings.play.title', 'openings.play.lead');
+export const generateMetadata = () => pageMetadata('/openings/play', 'nav.play', 'openings.play.lead');
 
 export default async function PlayPage() {
   const [t, locale] = await Promise.all([getT(), getLocale()]);

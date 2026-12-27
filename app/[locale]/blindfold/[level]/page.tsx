@@ -135,7 +135,7 @@ function Puzzles({ sp, again }: { sp: Speech; again: () => void }) {
   const side = cur.fen.split(' ')[1] === 'w' ? 'white' : 'black';
   return (
     <div ref={area} data-puzzle-id={cur.p.id} className={`${SPLIT} scroll-mt-16`}>
-      <div className={`${RIGHT} !space-y-1 lg:row-start-1`}>
+      <div className={`${RIGHT} !space-y-1 side:row-start-1`}>
         <p className="text-ink-soft tabular-nums">{t('blindfold.puzzleStatus', { n: n + 1, solved })} <span data-testid="blindfold-peeks">{t('blindfold.peeks', { peeks })}</span></p>
         <p className="text-title font-bold">{t(side === 'white' ? 'play.youPlay.w' : 'play.youPlay.b')}</p>
         {cur.showing && <p>{t('blindfold.study')}</p>}
@@ -147,7 +147,7 @@ function Puzzles({ sp, again }: { sp: Speech; again: () => void }) {
           : <BlindBoard fen={cur.fen} orientation={side} mode={mode} lastMove={cur.lastMove} onMove={move} peeking={peek.on} />}
       </div>
       {(
-        <div className={`${RIGHT} lg:row-start-2`}>
+        <div className={`${RIGHT} side:row-start-2`}>
           {cur.showing ? <Button variant="primary" onClick={hide}>{t('blindfold.hide')}</Button> : cur.outcome ? (
             <>
               <p ref={done} tabIndex={-1} data-testid="blindfold-outcome" className="text-title font-semibold outline-none">{figurines(cur.outcome, true) /* blindfold: letters, not figurines */}</p>

@@ -25,6 +25,6 @@
   },
   "traps": {
     "b5": { "title": "The pawn you cannot keep", "text": "Black tries to protect c4 with the b-pawn. White exchanges on b5 and takes with the knight, because the pawn that should take back is gone.", "fix": "Do not hold on to c4. Bring the bishop to f5 while White spends time winning the pawn back." },
-    "early": { "title": "The bishop comes out one move too soon", "text": "The bishop has left c8, so nothing guards b7. White exchanges on d5 and brings the queen to b3, where it attacks b7 and d5 together. Black can protect only one of them.", "fix": "Play the knight to f6 first and take on c4. Then the bishop can go to f5 safely." }
+    "early": { "title": "The bishop comes out one move too soon", "text": "The bishop has left c8, so nothing guards b7. White exchanges on d5 and brings the queen to b3, where it attacks b7 and d5 together. Black loses one of them: a queen on d7 would guard both, but the knight goes to e5 and drives it away.", "fix": "Play the knight to f6 first and take on c4. Then the bishop can go to f5 safely." }
   }
 }

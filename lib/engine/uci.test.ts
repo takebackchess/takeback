@@ -291,6 +291,32 @@ describe("Engine", () => {
       }
     });
 
+    it("waits for a file still on its way, and gives up once it is here and nothing answers (261)", async () => {
+      vi.useFakeTimers();
+      let arrive!: (r: Response) => void;
+      vi.stubGlobal("fetch", (_: string, init: RequestInit) => new Promise<Response>((ok, no) => { arrive = ok; init.signal!.onabort = () => no(new Error("aborted")); }));
+      try {
+        const said: string[] = [];
+        const start = async (ms: number) => { const e = new Engine(fakeWorker(false), 1000); e.analyse(START, 5).catch((x: Error) => said.push(x.message)); await vi.advanceTimersByTimeAsync(ms); };
+        await start(30_000);
+        expect(said).toEqual([]); // still loading
+        arrive(new Response("wasm"));
+        await vi.advanceTimersByTimeAsync(900);
+        expect(said).toEqual([]); // here: its second to answer begins
+        await vi.advanceTimersByTimeAsync(200);
+        expect(said).toEqual(["engine did not start"]);
+        await start(1000);
+        arrive(new Response(null, { status: 404 }));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(said).toHaveLength(2); // no file: said at once
+        await start(122_000); // it never comes
+        expect(said).toHaveLength(3);
+      } finally {
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+      }
+    });
+
     it("rejects an invalid fen without posting position", async () => {
       const w = fakeWorker();
       await expect(new Engine(w).analyse("nonsense", 5)).rejects.toThrow(

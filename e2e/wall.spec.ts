@@ -53,3 +53,29 @@ test("the wall saves as a picture", async ({ page }) => {
   expect(file.suggestedFilename()).toBe("takeback-wall.png");
   await expect(page.getByRole("alert").filter({ hasText: "Could not" })).toHaveCount(0);
 });
+
+test("the board to start with is marked, and the boards share the title card's edges", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await seed(page);
+  const boards = page.getByRole("link", { name: /^Game against/ });
+  await expect(boards).toHaveCount(2);
+  await expect(boards.first().getByText("Start here")).toBeVisible();
+  await expect(page.getByText("Start here")).toHaveCount(1);
+  const card = (await page.locator(".wall-panel").boundingBox())!;
+  const tiles = await page.locator(".wall-tile").evaluateAll((els) => els.map((e) => { const { x, y, right, bottom } = e.getBoundingClientRect(); return { x, y, right, bottom }; }));
+  expect(tiles).toHaveLength(6); // two games and four empty places: the two rows beside the card are full
+  expect(Math.min(...tiles.map((b) => b.y))).toBeCloseTo(card.y, 0);
+  expect(Math.max(...tiles.map((b) => b.bottom))).toBeCloseTo(card.y + card.height, 0);
+  expect(tiles[0].x - (card.x + card.width)).toBeCloseTo(16, 0);
+});
+
+test("the bar says in words how many positions are due, and on a phone the Index does", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await seed(page);
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link", { name: "2 due", exact: true })).toHaveAttribute("href", "/due");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(nav.getByRole("link", { name: "2 due", exact: true })).toBeHidden();
+  await nav.getByRole("button", { name: "Index, Due today: 2" }).click();
+  await expect(nav.getByTestId("nav-due")).toHaveText("2");
+});

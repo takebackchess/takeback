@@ -4,7 +4,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Button, Field } from '@/components/ui';
 import { useFormat, useT } from '@/components/i18n/I18nProvider';
-import { FEEDBACK_MAX_CHARS } from '@/lib/feedback';
+import { FEEDBACK_MAX_CHARS, pageOf } from '@/lib/feedback';
 
 type Result = 'sent' | 'unavailable' | 'rate' | 'failed';
 const NEAR = FEEDBACK_MAX_CHARS * 0.9; // the count shows from here
@@ -30,7 +30,7 @@ export default function FeedbackForm() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          text, path: q.get('from') ?? undefined, digest: q.get('digest') ?? undefined,
+          text, path: pageOf(q.get('from') ?? '') || undefined, digest: q.get('digest') ?? undefined,
           locale: html.lang, theme: html.dataset.theme ?? 'system', viewport: `${window.innerWidth}x${window.innerHeight}`,
         }),
       });

@@ -1,3 +1,4 @@
+import { pickEngineFile } from '@/lib/engine/uci';
 import { bandOf, loadIndex } from '@/lib/puzzles/data';
 import { startRating } from '@/lib/puzzles/runs/ladder';
 
@@ -26,6 +27,14 @@ async function saved(): Promise<Map<string, number>> {
   return out;
 }
 
+// The engine this browser runs, with its size in bytes (public/engine): the drills from your own games need it.
+const engine = (): Record<string, number> => {
+  const js = pickEngineFile(crossOriginIsolated);
+  return { [js]: 33_000, [js.replace('.js', '.wasm')]: crossOriginIsolated ? 1_700_000 : 1_850_000 };
+};
+// Kept with the puzzles, or saved by the worker when it ran.
+export const engineSaved = async (): Promise<boolean> => (await Promise.all(Object.keys(engine()).map((u) => caches.match(u)))).every(Boolean);
+
 const sum = (xs: Iterable<number>) => [...xs].reduce((a, b) => a + b, 0);
 
 export async function offlineStatus(): Promise<{ files: number; bytes: number }> {
@@ -40,9 +49,10 @@ const BYTES_PER_PUZZLE = 160;
 // Not from HEAD: a failed HEAD (offline) or one without Content-Length (a streamed dev response) counted 0, so it read 0.0 MB.
 export async function offlinePlan(rating: number, themes: string[]): Promise<{ files: string[]; missing: string[]; bytes: number }> {
   const [index, s] = await Promise.all([loadIndex(), saved()]);
-  const files = filesToFetch(index, rating, themes, new Set());
-  const missing = filesToFetch(index, rating, themes, new Set(s.keys()));
-  return { files, missing, bytes: sum(missing.map((u) => { const [, , k, band] = u.replace('.json', '').split('/'); return index[k][band] * BYTES_PER_PUZZLE; })) };
+  const e = engine();
+  const files = [...filesToFetch(index, rating, themes, new Set()), ...Object.keys(e)];
+  const missing = files.filter((u) => !s.has(u));
+  return { files, missing, bytes: sum(missing.map((u) => { if (u in e) return e[u]; const [, , k, band] = u.replace('.json', '').split('/'); return index[k][band] * BYTES_PER_PUZZLE; })) };
 }
 
 // Saves `files`, skipping those already saved, so an interrupted run resumes where it stopped.

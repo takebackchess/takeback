@@ -2,7 +2,7 @@
 // this, and an answered item says when it is back. Nothing here is written down by hand, so it can't go out of date.
 import { fsrs } from 'ts-fsrs';
 import { db } from '@/lib/db';
-import { reviewStored } from '@/lib/srs';
+import { askedFrom, reviewStored } from '@/lib/srs';
 import type { StoredCard } from '@/lib/types';
 import type { DueItem } from './due';
 
@@ -25,11 +25,11 @@ export function gaps(answers: boolean[], samples = 12): Gap[] {
 
 /** When an item just answered is asked again, from the card its answer wrote; undefined where it has none (a critical
  *  moment, a hand-off). Call it once the answer is saved. */
-export async function nextVisit(item: DueItem): Promise<number | undefined> {
-  if (item.kind === 'cards') return (await db.cards.get(item.id))?.due;
+export async function nextVisit(item: DueItem, now = Date.now()): Promise<number | undefined> {
+  if (item.kind === 'cards') { const c = await db.cards.get(item.id); return c && askedFrom(c.fsrs, now); }
   const key = item.kind === 'lines' ? `repertoire:${item.id}` : item.kind === 'missed' ? `missed:${item.id}` : undefined;
-  const due = key && ((await db.settings.get(key))?.value as { due?: unknown } | undefined)?.due;
-  return typeof due === 'number' ? due : undefined;
+  const c = key && ((await db.settings.get(key))?.value as StoredCard | undefined);
+  return c && typeof c.due === 'number' ? askedFrom(c, now) : undefined;
 }
 
 const UNITS = [['month', 30.4], ['week', 7], ['day', 1], ['minute', 1 / 1440]] as const;

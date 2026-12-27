@@ -1,7 +1,7 @@
 // Spaced repetition for the endgame syllabus, and your own games' endings by material.
 import { State as FsrsState } from 'ts-fsrs';
 import { db } from '@/lib/db';
-import { reviewStored } from '@/lib/srs';
+import { checkClock, isDue, reviewStored } from '@/lib/srs';
 import { countedOpportunities } from '@/lib/stats';
 import { endgameType, type EndgameType } from '@/lib/analysis/motifs';
 import type { StoredCard } from '@/lib/types';
@@ -19,7 +19,9 @@ const isCard = (c: unknown): c is EndgameCard => typeof (c as StoredCard)?.due =
 export async function loadCards(): Promise<Cards> {
   // synced from other devices: keep only rows shaped like a card
   const rows = await db.settings.where('key').startsWith(`${KEY}:`).toArray();
-  return Object.fromEntries(rows.flatMap((r) => (isCard(r.value) ? [[r.key.slice(KEY.length + 1), r.value]] : [])));
+  const cards: Cards = Object.fromEntries(rows.flatMap((r) => (isCard(r.value) ? [[r.key.slice(KEY.length + 1), r.value]] : [])));
+  await checkClock(Object.values(cards), Date.now());
+  return cards;
 }
 
 export async function recordEndgame(id: string, pass: boolean, now = Date.now()): Promise<EndgameCard> {
@@ -35,14 +37,14 @@ export async function recordEndgame(id: string, pass: boolean, now = Date.now())
 export type State = 'new' | 'due' | 'learning' | 'learned';
 /** Learned: in FSRS review (passed beyond the short learning steps); learning: waiting for its next short step. */
 export const stateOf = (c: EndgameCard | undefined, now: number): State =>
-  (!c ? 'new' : c.due <= now ? 'due' : c.state === FsrsState.Review ? 'learned' : 'learning');
+  (!c ? 'new' : isDue(c, now) ? 'due' : c.state === FsrsState.Review ? 'learned' : 'learning');
 
 /** What to play next: due positions, the most overdue first, then new ones in syllabus order, `perDay` a (local) day
  *  (0 just before and during a tournament: lib/plan/tournament.ts newPaused). */
 export function queue(cards: Cards, now: number, list: Position[] = SYLLABUS, perDay = NEW_PER_DAY, known: Known = new Set()): Position[] {
   const midnight = new Date(now).setHours(0, 0, 0, 0);
   const room = perDay - list.filter((p) => (cards[p.id]?.introducedAt ?? -Infinity) >= midnight).length;
-  const due = list.filter((p) => cards[p.id] && cards[p.id].due <= now).sort((a, b) => cards[a.id].due - cards[b.id].due);
+  const due = list.filter((p) => cards[p.id] && isDue(cards[p.id], now)).sort((a, b) => cards[a.id].due - cards[b.id].due);
   // a chapter tested out of brings no new positions; its cards stay due as usual
   return [...due, ...list.filter((p) => !cards[p.id] && !known.has(p.type)).slice(0, Math.max(0, room))];
 }

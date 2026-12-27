@@ -5,10 +5,12 @@ import { Suspense } from "react";
 import Nav, { NavBar } from "@/components/Nav";
 import AutoSync from "@/components/AutoSync";
 import CountVisit from "@/components/CountVisit";
+import SiteStats from "@/components/SiteStats";
 import WorkClock from "@/components/plan/WorkClock";
 import RegisterSW from "@/components/RegisterSW";
 import DbUpdatedBanner from "@/components/DbUpdatedBanner";
 import DataNotice from "@/components/DataNotice";
+import SaveFailed from "@/components/puzzle/SaveFailed";
 import Arrival from "@/components/guide/Arrival";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
 import { PrefsProvider } from "@/components/prefs/PrefsProvider";
@@ -16,6 +18,7 @@ import { body, condensed, hand, poster } from "@/lib/fonts";
 import { isLocale, LOCALES } from "@/lib/i18n/config";
 import { getT, routeMessages } from "@/lib/i18n/server";
 import { rich } from "@/lib/i18n/t";
+import { SUBMIT_SCRIPT, TAP_SCRIPT } from "@/lib/earlySubmit";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { SITE_URL } from "@/lib/site";
 import Link from "@/components/LocaleLink";
@@ -51,12 +54,13 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
       lang={locale}
       className={`${body.variable} ${condensed.variable} ${poster.variable} ${hand.variable} h-full antialiased`}
     >
-      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
+      <head><script dangerouslySetInnerHTML={{ __html: `${THEME_SCRIPT};${SUBMIT_SCRIPT};${TAP_SCRIPT}` }} /></head>
       <body className="min-h-full"><I18nProvider locale={locale} messages={routeMessages(locale, "root")}><PrefsProvider>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-paper focus:px-4 focus:py-3 focus:text-ink">{t("skip.content")}</a>
         <Suspense fallback={<NavBar path={null} />}><Nav /></Suspense>
         <div className="flex min-h-svh min-w-0 flex-col">
         <DbUpdatedBanner />
+        <SaveFailed />
         <div id="main" tabIndex={-1} className="mx-auto w-full max-w-[80rem] flex-1 min-h-svh outline-none">
           {/* usePathname() is request data: Suspense, as for <Nav> */}
           <Suspense fallback={null}><Arrival /></Suspense>
@@ -68,6 +72,8 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
         <AutoSync />
         <WorkClock />
         <CountVisit />
+        {/* the scripts exist only on Vercel; usePathname() is request data: Suspense, as for <Nav> */}
+        {process.env.VERCEL && <Suspense fallback={null}><SiteStats /></Suspense>}
         <footer className="mx-auto mt-auto w-full max-w-[80rem] px-4 pb-8 pt-16 text-sm text-ink-soft sm:px-6">
           <p className="max-w-[48rem]">
             {rich(t("footer.license"), {

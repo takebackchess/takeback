@@ -17,7 +17,7 @@ describe('rating', () => {
     expect(await getRating()).toEqual({ rating: 1620, n: 3 });
   });
   it('seeds the first rating by level', async () => {
-    for (const [level, rating] of [['new', 800], ['club', 1500], ['strong', 2000]] as const) {
+    for (const [level, rating] of [['new', 300], ['club', 1500], ['strong', 2000]] as const) {
       await setLevel(level);
       expect(await getRating()).toEqual({ rating, n: 0 });
     }

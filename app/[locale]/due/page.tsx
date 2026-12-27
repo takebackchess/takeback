@@ -24,7 +24,12 @@ import { useFormat, useT } from '@/components/i18n/I18nProvider';
 // are one-move puzzles and play here on the puzzle board; a play-out (engine games) or an endgame position (tablebase)
 // hands off to its own page, whose result links back here, where the next item is waiting.
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
-const COLUMN = 'max-w-[48rem]';
+/** A phone on its side has no room for the page's head over the board: each item starts with the board at the top (316).
+ *  There, and only there, the board's column is sticky. */
+function toBoard(item: HTMLElement | null) {
+  const column = item?.querySelector('.board-side > :has(.board-frame)');
+  if (column && getComputedStyle(column).position === 'sticky') column.parentElement!.scrollIntoView();
+}
 const keyOf = (i: DueItem) => `${i.kind}:${i.id}`;
 
 export default function DuePage() {
@@ -33,7 +38,6 @@ export default function DuePage() {
   const [back, setBack] = useState<{ key: string; text: string }>(); // when an answered item is asked again, by its key
   const [queue, setQueue] = useState<DueItem[] | null>(null);
   const [error, setError] = useState('');
-  const [saveError, setSaveError] = useState('');
   const [started, setStarted] = useState(false);
   const [done, setDone] = useState(0);
   const [tries, setTries] = useState(0); // a retry after a failed read
@@ -96,7 +100,6 @@ export default function DuePage() {
   const next = () => {
     if (head) { seen.current.today().add(keyOf(head)); if (!answered) skipped.current.today().add(keyOf(head)); }
     count();
-    setSaveError('');
     setSure(false);
     setAnswered(false);
     setQueue((q) => q && q.filter((i) => i !== head));
@@ -109,7 +112,6 @@ export default function DuePage() {
   };
   // the hand-off's page opens; the item counts when it is back with a result (the effect above)
   const handOff = () => { if (head) handed.current.set(keyOf(head), Date.now()); };
-  const fail = (e: unknown) => setSaveError(t('puzzles.saveFailed', { error: (e as Error).message }));
   const asks = head?.kind === 'cards' || head?.kind === 'missed';
   function onDone(r0: Result) {
     const said = asks && sure, r = said ? { ...r0, sure: true as const } : r0;
@@ -119,7 +121,7 @@ export default function DuePage() {
     else if (head?.kind === 'critical') saving.current = settleCritical(head.id, r);
     else if (head?.kind === 'missed') saving.current = settleMissed(head.missed, r);
     else if (head?.kind === 'lines') saving.current = reviewLine(head.line, r.solved, r.timeMs);
-    saving.current.catch(fail);
+    saving.current.catch(() => {}); // <SaveFailed> says it
     if (!head) return;
     const item = head, key = r.solved && head.kind === 'missed' ? 'due.nextNew' : 'due.next';
     void saving.current.then(() => nextVisit(item)).then((at) => {
@@ -154,15 +156,17 @@ export default function DuePage() {
           {answered && back?.key === keyOf(head) && <span role="status" data-testid="due-next" className="lining-nums">{back.text}</span>}
         </header>
       ) : <PageHeader title={t('due.title')} />}
+      {/* from lg up the list, which is the work, stands first and Otto beside it, both between the title card's edges */}
+      <div className={started ? '' : 'grid items-start gap-x-(--gutter) gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'}>
       {!started && (
-        <div className="mb-8">
-          <OttoSays className={COLUMN} pose={shown.length || waiting ? 'look' : 'rest'}>{t(shown.length || waiting ? 'due.lead' : 'due.leadEmpty')}</OttoSays>
+        <div className="lg:order-last">
+          <OttoSays pose={shown.length || waiting ? 'look' : 'rest'}>{t(shown.length || waiting ? 'due.lead' : 'due.leadEmpty')}</OttoSays>
           <HowItWorks />
         </div>
       )}
-      {!solving && <section aria-labelledby="due-h" className={COLUMN}>
+      {!solving && <section aria-labelledby="due-h">
         {/* straight under the page header's rule: no hairline of its own, or two lines print 30px apart */}
-        <div className={`${PROGRAMME_HEAD} border-t-0 pt-0`}>
+        <div className={`${PROGRAMME_HEAD} border-t-0 pb-5 pt-0`}>
           <SectionHead id="due-h" data-testid="due-count" className="lining-nums">
             {started ? t('plan.doneOf', { done, total: done + skips + shown.length }) : t('due.count', { count: shown.length })}
           </SectionHead>
@@ -188,12 +192,12 @@ export default function DuePage() {
           <p className="py-4">{!waiting && !skips && `${t(done ? 'due.allDone' : 'due.none')} `}<Link className="link" href="/plan">{t('due.toPlan')}</Link></p>
         )}
       </section>}
-      {saveError && <p role="alert" className="mt-4 font-bold text-danger">{saveError}</p>}
+      </div>
       {/* outline as a style: the global :focus-visible ring would otherwise draw round the whole item */}
       <div ref={region} tabIndex={-1} style={{ outline: 'none' }} className={solving ? '' : 'mt-6'}>
         {solving && (
           <>
-            <QueueItem key={keyOf(head)} item={head} onDone={onDone} onJudged={onJudged} onNext={next} onHandOff={handOff} />
+            <div key={keyOf(head)} ref={toBoard} className="board-first"><QueueItem item={head} onDone={onDone} onJudged={onJudged} onNext={next} onHandOff={handOff} /></div>
             {notes}
           </>
         )}

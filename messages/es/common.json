@@ -1,6 +1,6 @@
 {
   "meta.title": "Takeback",
-  "meta.description": "Entrenamiento de ajedrez que empieza en local",
+  "meta.description": "Aprende de tus propias partidas de ajedrez",
   "db.updated": "Takeback se actualizó en otra pestaña. Recarga para continuar.",
   "db.wiped": "Tus datos se borraron en otra pestaña.",
   "db.reload": "Recargar",
@@ -67,5 +67,6 @@
   "rating.provisional": "{what} (provisional)",
   "nav.overview": "Resumen",
   "nav.guide": "Guía",
+  "nav.play": "Jugar contra un bot",
   "nav.openings": "Aperturas"
 }

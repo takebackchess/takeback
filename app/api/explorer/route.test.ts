@@ -106,6 +106,12 @@ describe('explorer route', () => {
     expect((await GET(req(START))).status).toBe(200);
     expect(f).toHaveBeenCalledTimes(1);
   });
+  it('an answer without counts is an upstream error, not a crash', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(null)));
+    const r = await GET(new Request(`http://localhost/api/explorer?fen=${encodeURIComponent(START)}`));
+    expect(r.status).toBe(502);
+    expect(await r.json()).toEqual({ error: 'upstream' });
+  });
   it('a kept token Lichess rejects is deleted and answers signin; a rejected pasted token deletes nothing', async () => {
     vi.stubEnv('KV_REST_API_URL', 'https://kv.test');
     vi.stubEnv('KV_REST_API_TOKEN', 'kv-secret');

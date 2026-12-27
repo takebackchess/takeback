@@ -4,7 +4,7 @@ import { MESSAGES } from '@/lib/i18n/messages';
 import { apply, fenParam, moveNumber, newGame, pgn, resign, resultText, toSan, type GameState } from './game';
 
 const en = createT('en', MESSAGES.en);
-const play = (s: GameState, ...sans: string[]) => sans.reduce(apply, s);
+const play = (s: GameState, ...sans: string[]) => apply(s, ...sans);
 
 describe('fenParam', () => {
   const fen = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
@@ -83,4 +83,12 @@ describe('game', () => {
     const name = String.fromCharCode(0x200f) + 'שחקן' + String.fromCharCode(0x2066, 0x2069);
     expect(pgn(play(newGame(), 'e4'), name, 'Sprout')).not.toMatch(/\p{Bidi_Control}/u);
   });
+});
+
+it('many moves at once end the game where one by one does, replaying it once (238)', () => {
+  const shuffle = Array.from({ length: 6 }, () => ['Nf3', 'Nf6', 'Ng1', 'Ng8']).flat();
+  for (const moves of [['f3', 'e5', 'g4', 'Qh4#', 'e4'], shuffle, ['e4', 'e5', 'Nf3']]) {
+    expect(apply(newGame(), ...moves)).toEqual(moves.reduce((s, m) => apply(s, m), newGame()));
+  }
+  expect(() => apply(newGame(), 'e4', 'e4')).toThrow();
 });

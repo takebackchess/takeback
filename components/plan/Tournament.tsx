@@ -13,8 +13,8 @@ import { dayKey, dayNumber } from '@/lib/plan/day';
 import { markPrepFor, MAX_DAY_ROUNDS, MAX_EVENT_DAYS, NAME_MAX, removeTournament, roundsOn, roundTomorrow, setTournament, tournamentPhase, type Active } from '@/lib/plan/tournament';
 
 /** A tournament as lib/plan/load.ts returns it: the stored event, its phase, the name to show, and `ahead`: a round
- *  still to play today or tomorrow. */
-export type Shown = Active & { event: string; sheet?: string; ahead?: boolean };
+ *  still to play today or tomorrow; `brought`: it is over and games from it are here. */
+export type Shown = Active & { event: string; sheet?: string; ahead?: boolean; brought?: boolean };
 
 // the prep page opens its build form filled in from these (V12); in the fragment, which no server or log sees
 const prepHref = (tour: Shown, opponent?: string) => {
@@ -38,7 +38,7 @@ export function TournamentLine({ tour, far = false }: { tour?: Shown; far?: bool
       <p data-testid="tournament-line">
         <bdi className="font-semibold">{event}</bdi>{' '}
         {tour.phase === 'during' ? t('tournament.during')
-          : tour.phase === 'after' ? <T k="tournament.after" components={{ link: (s) => <Link className="link" href="/import">{s}</Link> }} />
+          : tour.phase === 'after' ? <T k={tour.brought ? 'tournament.brought' : 'tournament.after'} components={{ link: (s) => <Link className="link" href={tour.brought ? '/games' : '/import'}>{s}</Link> }} />
           : t(key, { count: tour.until })}
         {/* the sheets saved from here on join this event (lib/plan/tournament.ts linkNewSheets) */}
         {roundTomorrow(tour) && <>{' '}<Link className="link" href={prepHref(tour)}

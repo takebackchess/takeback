@@ -18,7 +18,7 @@ export const MIN_PLIES = 3; // the stored best line: your move, a reply and your
 export const LONG_PLIES = 4; // preferred
 export const DEFENCES = 3; // the opponent's top replies to your first move that earn points when answered
 export const MAX_SIDES = 3;
-export const MAX_SEARCHES = 8; // engine searches per exercise, on the one shared engine
+export const MAX_SEARCHES = 12; // engine searches per exercise, on the one shared engine
 export const FIRST_POINTS = 3;
 export const MOVE_POINTS = 2;
 export const RECENT_MS = 30 * 864e5;
@@ -101,10 +101,10 @@ export const parseMain = (fen: string, text: string): Parsed => play(new Chess(f
  *  "1...", so its reply is "2."). Moves count from 1 at the exercise. A number that points at any other move is an error. */
 export function parseSide(fen: string, main: Uci[], text: string): Parsed {
   if (!main.length) return { error: 'noMain' };
-  const num = /^\s*(\d+)\s*(\.\.\.|…|\.)?/.exec(text);
+  const num = /^\s*(\d+)\s*(\.\s*(?:\.\.+|…)|…|\.)?/.exec(text);
   let ply = 0;
   if (num) {
-    const black = num[2] === '...' || num[2] === '…';
+    const black = !!num[2] && num[2] !== '.'; // "1...", "1. ...", "1…"
     ply = 2 * (Number(num[1]) - 1) + Number(black) - Number(fen.split(' ')[1] === 'b');
     // "1. Kh8" for "1... Kh8": a side line can only start with the opponent's move
     if (ply !== 1 && ply !== 0) return { error: 'start' };
@@ -188,28 +188,40 @@ export async function gradeDeep(ex: Pick<DeepExercise, 'fen' | 'bestLine' | 'max
     memo.set(fen, lines);
     return lines;
   };
-  // what a first move outside the good ones cost: from the top lines, else one more search after it (none if that fails)
-  const firstCost = async (uci: Uci): Promise<number | undefined> => {
-    const root = memo.get(ex.fen)!;
-    const known = lost(ex.fen, root, uci);
-    const p = after(ex.fen, uci);
+  // what a move cost: from the top lines, else one more search after it (none if that fails)
+  const costOf = async (fen: string, uci: Uci): Promise<number | undefined> => {
+    const top = memo.get(fen)!;
+    const known = lost(fen, top, uci);
+    const p = after(fen, uci);
     if (known !== undefined || p.isGameOver()) return known;
     total++;
     try {
       const reply = await search(p.fen());
-      const mover = ex.fen.split(' ')[1] as 'w' | 'b';
-      return Math.max(0, moverWinPct(root[0].score, mover) - moverWinPct(reply[0].score, mover));
+      const mover = fen.split(' ')[1] as 'w' | 'b';
+      return Math.max(0, moverWinPct(top[0].score, mover) - moverWinPct(reply[0].score, mover));
     } catch (e) {
       if (e instanceof EngineFailed) return undefined;
       throw e;
     }
   };
+  // The search names only its top moves. When even the last of them is good, a move it leaves out may be as good, so that one is looked at (292).
+  const fine = async (fen: string, uci: Uci): Promise<boolean> => {
+    const lines = memo.get(fen)!;
+    if (good(fen, lines, uci)) return true;
+    if (lines.some((l) => l.uci === uci) || !good(fen, lines, lines[lines.length - 1].uci)) return false;
+    const cost = await costOf(fen, uci);
+    return cost !== undefined && cost < IMPRECISE;
+  };
   try {
     const root = await search(ex.fen);
-    const firstOk = main.length > 0 && good(ex.fen, root, main[0]);
+    const firstOk = main.length > 0 && await fine(ex.fen, main[0]);
     const first = firstOk ? main[0] : root[0].uci;
     const p1 = after(ex.fen, first);
-    const defs = p1.isGameOver() ? [] : (await search(p1.fen())).slice(0, DEFENCES).map((l) => l.uci);
+    // the reply in the line the page prints as the engine's own is one of the best defences, whatever this search prefers (291)
+    const [move1, reply1] = ex.bestLine, best = after(ex.fen, first), printed = tryMove(new Chess(ex.fen), move1);
+    const own1 = printed && reply1 && printed.from + printed.to + (printed.promotion ?? '') === first ? tryMove(best, reply1) : undefined;
+    const reply = own1 && own1.from + own1.to + (own1.promotion ?? '');
+    const defs = p1.isGameOver() ? [] : [...new Set([...(reply ? [reply] : []), ...(await search(p1.fen())).map((l) => l.uci)])].slice(0, DEFENCES);
     total += defs.length - DEFENCES;
     const answers: DeepResult['answers'] = [];
     for (const d of defs) {
@@ -217,7 +229,7 @@ export async function gradeDeep(ex: Pick<DeepExercise, 'fen' | 'bestLine' | 'max
       answers.push({ defence: d, answer: p.isGameOver() ? undefined : (await search(p.fen()))[0].uci });
     }
     const seen = new Set<Uci>(); // defences already written in an earlier line
-    const answered = (d: Uci, ans: Uci | undefined, at: number, sure = false): LineGrade => {
+    const answered = async (d: Uci, ans: Uci | undefined, at: number, sure = false): Promise<LineGrade> => {
       if (!sure && !defs.includes(d)) return { points: 0, stop: { ply: at, why: 'defence' } };
       if (seen.has(d)) return { points: 0, stop: { ply: at, why: 'dup' } };
       if (!ans) return { points: 0, stop: { ply: at, why: 'short' } };
@@ -226,14 +238,14 @@ export async function gradeDeep(ex: Pick<DeepExercise, 'fen' | 'bestLine' | 'max
       const fen = after(p1.fen(), d).fen();
       const lines = memo.get(fen);
       if (!lines) return { points: 0 }; // not reached: a legal answer means the game went on and was searched
-      return good(fen, lines, ans) ? { points: MOVE_POINTS } : { points: 0, stop: { ply: at + 1, why: 'move', better: lines[0].uci, cost: lost(fen, lines, ans) } };
+      return await fine(fen, ans) ? { points: MOVE_POINTS } : { points: 0, stop: { ply: at + 1, why: 'move', better: lines[0].uci, cost: lost(fen, lines, ans) } };
     };
 
     let mainGrade: LineGrade;
-    if (!firstOk) mainGrade = { points: 0, stop: { ply: 0, why: 'move', better: root[0].uci, cost: main.length ? await firstCost(main[0]) : undefined } };
+    if (!firstOk) mainGrade = { points: 0, stop: { ply: 0, why: 'move', better: root[0].uci, cost: main.length ? await costOf(ex.fen, main[0]) : undefined } };
     else if (main.length < 2) mainGrade = { points: FIRST_POINTS };
     else {
-      const g = answered(main[1], main[2], 1, own >= 3);
+      const g = await answered(main[1], main[2], 1, own >= 3);
       mainGrade = { points: FIRST_POINTS + g.points, stop: g.stop?.why === 'short' ? undefined : g.stop };
       // the main line's third move: is the opponent's second move one of its top replies, and is your answer good?
       if (g.points && ex.bestLine.length >= 5 && main.length >= 4) {
@@ -245,13 +257,14 @@ export async function gradeDeep(ex: Pick<DeepExercise, 'fen' | 'bestLine' | 'max
           else if (main[4]) {
             const p4 = after(p3.fen(), main[3]).fen();
             const lines = await search(p4);
-            if (good(p4, lines, main[4])) mainGrade.points += MOVE_POINTS;
+            if (await fine(p4, main[4])) mainGrade.points += MOVE_POINTS;
             else mainGrade.stop = { ply: 4, why: 'move', better: lines[0].uci, cost: lost(p4, lines, main[4]) };
           }
         }
       }
     }
-    const sideGrades = sides.map((s): LineGrade => (firstOk ? answered(s[0], s[1], 1) : { points: 0, stop: { ply: 0, why: 'first' } }));
+    const sideGrades: LineGrade[] = []; // one after the other: each may need the engine
+    for (const s of sides) sideGrades.push(firstOk ? await answered(s[0], s[1], 1) : { points: 0, stop: { ply: 0, why: 'first' } });
     const points = Math.min(ex.maxPoints, mainGrade.points + sideGrades.reduce((n, s) => n + s.points, 0));
     return { points, main: mainGrade, sides: sideGrades, first, answers };
   } catch (e) {

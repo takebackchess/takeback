@@ -16,9 +16,6 @@ import type { AttemptRow, GameRow, MoveRow } from '@/lib/types';
 /** A threat is real when moving twice gains the opponent at least this much win % (from an equal position about 1.6
  *  pawns; a spare tempo alone is worth 3–4) and it wins something: mate, or a pawn or more of material along its line. */
 export const THREAT_MIN = 15;
-/** ...or, winning no material within the line, a swing this large: a spare tempo plus an even trade can reach
- *  THREAT_MIN on its own ("cxd4" as a threat), so the swing alone has to be twice that. */
-export const SWING_MIN = 30;
 const SETTLE = 4; // plies of the threat's line always counted (threat, defence, follow-up, reply); then on while it captures
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 export const THREAT_DEPTH = 12;
@@ -85,7 +82,8 @@ export function materialGain(fen: string, pv: string[]): number {
 }
 
 /** The null-move search's best move as a threat: it gains the opponent at least THREAT_MIN over your eval and wins
- *  something (mate, or a pawn or more along its line), or it swings the eval by SWING_MIN or more. */
+ *  something: mate, or a pawn or more along its line. However large, a swing alone is none: it is their attacked piece
+ *  stepping away, or an even trade (256). */
 export function threatOf(c: ThreatCandidate, a: Analysis): Threat | undefined {
   if (!a.bestUci || (a.score.cp === undefined && a.score.mate === undefined)) return undefined;
   const side = c.nullFen.split(' ')[1] as 'w' | 'b';
@@ -93,7 +91,7 @@ export function threatOf(c: ThreatCandidate, a: Analysis): Threat | undefined {
   if (gain < THREAT_MIN) return undefined;
   const pv = a.pv[0] === a.bestUci ? a.pv : [a.bestUci];
   const mates = a.score.mate !== undefined && a.score.mate > 0 === (side === 'w');
-  if (!mates && gain < SWING_MIN && materialGain(c.nullFen, pv) < 1) return undefined;
+  if (!mates && materialGain(c.nullFen, pv) < 1) return undefined;
   const chess = new Chess(c.nullFen);
   const line: string[] = [];
   for (const u of pv.slice(0, 5)) {
@@ -111,7 +109,8 @@ export const nullSearch: Search = async (fen) => {
   if (cached && cached.depth >= THREAT_DEPTH) return { bestUci: cached.bestUci, score: cached.score, pv: cached.pv };
   const r = await analyseFen(fen, THREAT_DEPTH);
   if (!r || (r.score.cp === undefined && r.score.mate === undefined)) return undefined;
-  await db.evals.put({ fen, depth: THREAT_DEPTH, bestUci: r.bestUci, score: r.score, pv: r.pv });
+  // only a cache: with the disk full the search is made again next time, and the engine is not to blame
+  await db.evals.put({ fen, depth: THREAT_DEPTH, bestUci: r.bestUci, score: r.score, pv: r.pv }).catch(() => {});
   return r;
 };
 

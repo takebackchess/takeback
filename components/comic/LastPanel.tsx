@@ -29,11 +29,11 @@ type Props = {
   after: (o: { solved: boolean; took: number }) => ReactNode;
   /** beside "Show the answer" */
   also?: ReactNode;
-  sent?: boolean; // someone else's game
+  whose?: 'friend' | 'story'; // someone else's game, or a built-in one; without it, the visitor's own
 };
 
 /** The strip's last panel: the board, one plain line about the move, and the way on. Keyed by the position. */
-export default function LastPanel({ fen, uci, best, worry, judge, onEnd, after, also, sent }: Props) {
+export default function LastPanel({ fen, uci, best, worry, judge, onEnd, after, also, whose }: Props) {
   const t = useT();
   const { animation } = usePrefs();
   const start = new Chess(fen), side = start.turn(), played = tryMove(start, uci)!;
@@ -50,7 +50,7 @@ export default function LastPanel({ fen, uci, best, worry, judge, onEnd, after, 
     const took = Date.now() - since.current;
     setShown({ fen: m.after, last: [m.from, m.to] });
     setBusy(true);
-    const j: Verdict = shownOnly ? { q: 'good', line: [] } : await judge(u);
+    const j: Verdict = shownOnly ? { q: 'good', line: [], ...(whose === 'story' && { why: (await judge(u)).why }) } : await judge(u);
     if (!live()) return;
     setBusy(false);
     if (j.q === 'good') {
@@ -80,7 +80,7 @@ export default function LastPanel({ fen, uci, best, worry, judge, onEnd, after, 
   const same = over?.uci === uci;
   const title = busy ? t('comic.looking') : !over ? t(`comic.you.${side}`)
     : t(over.q === 'shown' ? 'comic.shown' : over.q === 'good' ? 'comic.works' : same ? 'comic.same' : over.q === 'half' ? 'comic.playable' : over.q === 'lost' ? 'comic.loses' : 'comic.other', { move: over.san });
-  const text = busy ? '' : !over ? t(sent ? 'comic.try.friend' : 'comic.try', { move: played.san })
+  const text = busy ? '' : !over ? t(whose === 'story' ? `comic.try.story.${side}` : whose ? 'comic.try.friend' : 'comic.try', { move: played.san })
     : good ? t(over.why ?? 'comic.works.best') : over.q === 'half' ? t('comic.playable.text')
       : same && over.why?.startsWith('comic.story') ? t(over.why)
         : [over.reply && t(`comic.answer.${side === 'w' ? 'b' : 'w'}`, { move: over.reply }), over.mate ? t('comic.answer.mate') : over.why && t(over.why), over.q === 'none' && t('comic.other.text')].filter(Boolean).join(' ');

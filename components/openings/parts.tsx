@@ -10,10 +10,10 @@ import { db } from '@/lib/db';
 /** The board on the left over both rows, its head and its text on the right. On a phone: head, board, text. */
 export function Split({ label, head, board, children }: { label: string; head: ReactNode; board: ReactNode; children: ReactNode }) {
   return (
-    <section aria-label={label} className={`${BOARD_COLS} lg:grid-rows-[auto_1fr] [--board-above:7rem]`}>
-      <div className="min-w-0 lg:col-start-2">{head}</div>
-      <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">{board}</div>
-      <div className="min-w-0 space-y-4 lg:col-start-2">{children}</div>
+    <section aria-label={label} className={`${BOARD_COLS} side:grid-rows-[auto_1fr] [--board-above:7rem]`}>
+      <div className="min-w-0 side:col-start-2">{head}</div>
+      <div className="side:col-start-1 side:row-span-2 side:row-start-1">{board}</div>
+      <div className="min-w-0 space-y-4 side:col-start-2">{children}</div>
     </section>
   );
 }

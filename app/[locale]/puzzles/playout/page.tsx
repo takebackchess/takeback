@@ -2,6 +2,7 @@
 
 import Blank from '@/components/comic/Blank';
 import { displayName } from '@/lib/names';
+import { askedFrom, isDue } from '@/lib/srs';
 import { useEffect, useRef, useState } from 'react';
 import ResetOnHide from '@/components/ResetOnHide';
 import Link from '@/components/LocaleLink';
@@ -11,7 +12,7 @@ import { Engine, pickEngineFile } from '@/lib/engine/uci';
 import { apply, fenParam, newGame, resign, resultText, toSan, turn, type GameState, type Side } from '@/lib/play/game';
 import { moveWords } from '@/lib/speech/moves';
 import {
-  ENGINE_MOVETIME_MS, FINAL_DEPTH, MAX_MOVES, OPENING_MOVES, drillOver, finalCp, holdFrom, listPlayouts, passed, recordResult, type Goal, type Listed,
+  ENGINE_MOVETIME_MS, FINAL_DEPTH, MATE_CP, MAX_MOVES, OPENING_MOVES, drillOver, finalCp, holdFrom, listPlayouts, passed, recordResult, type Goal, type Listed,
 } from '@/lib/puzzles/playout';
 import { markPlayedOut } from '@/lib/openings/repair';
 import { Button, ButtonLink } from '@/components/ui';
@@ -22,12 +23,13 @@ import { figurines, San } from '@/components/chess/San';
 import { BOARD_COLS } from '@/components/puzzle/PuzzleBoard';
 import ResultBlock from '@/components/puzzle/ResultBlock';
 import { describePosition } from '@/lib/puzzles/describe';
+import { saveResult } from '@/lib/saving';
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 
 // shown through figurines, which sets the signed number apart: in Hebrew the sign would otherwise follow it ("1.0−")
-const pawns = (cp: number) => `${cp > 0 ? '+' : cp < 0 ? '−' : ''}${(Math.abs(cp) / 100).toFixed(1)}`;
-const goalText = (g: Goal, t: T) => t(`puzzles.playout.goal.${g.kind}`, { score: pawns(g.cp) });
+const pawns = (cp: number, t: T) => Math.abs(cp) >= MATE_CP ? t(cp > 0 ? 'puzzles.playout.mateFor' : 'puzzles.playout.mateAgainst') : `${cp > 0 ? '+' : cp < 0 ? '−' : ''}${(Math.abs(cp) / 100).toFixed(1)}`;
+const goalText = (g: Goal, t: T) => g.cp === holdFrom(MATE_CP).cp ? t('puzzles.playout.goal.mate') : t(`puzzles.playout.goal.${g.kind}`, { score: pawns(g.cp, t) });
 
 // free: a ?fen= start (from the repertoire gaps): no card, and the goal is set at the end from the engine's view of the start
 // repair: a free start that is an opening repair's one play-out (lib/openings/repair.ts), by the line's id
@@ -41,7 +43,6 @@ function PlayoutPage() {
   const fmt = useFormat();
   const [list, setList] = useState<Listed[] | null>(null);
   const [error, setError] = useState('');
-  const [saveError, setSaveError] = useState('');
   const [drill, setDrill] = useState<Drill | null>(null);
   const [thinking, setThinking] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -109,9 +110,9 @@ function PlayoutPage() {
     setEnd({ cp, pass, ...(d.free && { from: from!, goal }) });
     setMessage(t(pass ? 'puzzles.playout.passed' : 'puzzles.playout.failed'));
     try {
-      if (!d.free) await recordResult(d.p.id, pass);
-      else if (d.p.repair) await markPlayedOut(d.p.repair);
-    } catch (e) { if (mine === gen.current) setSaveError(t('puzzles.saveFailed', { error: (e as Error).message })); }
+      if (!d.free) await saveResult(recordResult(d.p.id, pass));
+      else if (d.p.repair) await saveResult(markPlayedOut(d.p.repair));
+    } catch { /* <SaveFailed> says it */ }
   }
 
   async function reply(d: Drill) {
@@ -146,7 +147,6 @@ function PlayoutPage() {
     gen.current++;
     engine.current?.newGame();
     setEnd(null);
-    setSaveError('');
     setFailed(false);
     setThinking(false);
     const d: Drill = { p, state: newGame(p.fen), ...(free && { free }) };
@@ -161,14 +161,13 @@ function PlayoutPage() {
     engine.current?.halt();
     setDrill(null);
     setEnd(null);
-    setSaveError('');
     setThinking(false);
     setFailed(false);
     void refresh();
   }
 
   function resignClick() {
-    if (!drill) return;
+    if (!drill || !window.confirm(t('play.resignAsk'))) return;
     gen.current++;
     engine.current?.halt();
     setThinking(false);
@@ -199,7 +198,7 @@ function PlayoutPage() {
               <h2 className="font-semibold">{figurines(goalText(p.goal, t))}</h2>
               <p className="mt-0.5 text-ink-soft">{source(p)}</p>
               <p className="mt-1 text-sm tabular-nums text-ink-soft">
-                {!p.card ? t('puzzles.playout.new') : p.card.due <= now ? t('puzzles.playout.due') : t('puzzles.playout.next', { when: fmt.fromNow(p.card.due, now) })}
+                {!p.card ? t('puzzles.playout.new') : isDue(p.card, now) ? t('puzzles.playout.due') : t('puzzles.playout.next', { when: fmt.fromNow(askedFrom(p.card, now), now) })}
               </p>
             </div>
             <Button variant={p === list[0] ? 'primary' : 'secondary'} onClick={() => start(p)}>
@@ -244,10 +243,11 @@ function PlayoutPage() {
               <p className="text-ink-soft">
                 {s.status !== 'playing' && `${resultText(s, drill.p.side, t)} `}
                 {/* a mate or a resignation is the whole story: its end score is a stand-in, not Stockfish's */}
-                {figurines(decisive ? (end.from === undefined ? '' : t('puzzles.playout.started', { from: pawns(end.from) }))
-                  : end.from === undefined ? t('puzzles.playout.final', { score: pawns(end.cp) }) : t('puzzles.playout.verdict', { from: pawns(end.from), score: pawns(end.cp) }))}
+                {figurines(decisive ? (end.from === undefined ? '' : t('puzzles.playout.started', { from: pawns(end.from, t) }))
+                  : end.from === undefined ? t('puzzles.playout.final', { score: pawns(end.cp, t) }) : t('puzzles.playout.verdict', { from: pawns(end.from, t), score: pawns(end.cp, t) }))}
               </p>
-              {end.goal && <p className="text-ink-soft">{figurines(goalText(end.goal, t))}</p>}
+              {/* from a mate against you there was nothing to hold */}
+              {end.goal && end.goal.cp > -MATE_CP && <p className="text-ink-soft">{figurines(goalText(end.goal, t))}</p>}
             </ResultBlock>
           ) : (
             <div ref={goalRef} tabIndex={-1} className="border-y-[1.5px] border-ink py-4 outline-none">
@@ -257,7 +257,6 @@ function PlayoutPage() {
               {!over && <p className="mt-1 text-sm tabular-nums text-ink-soft">{t('puzzles.playout.progress', { made, total: maxOf(drill) })}</p>}
             </div>
           )}
-          {saveError && <p role="alert" className="font-bold text-danger">{saveError}</p>}
           {!over && <MoveInput fen={s.fen} onMove={(san) => yours && step(drill, san)} disabled={!yours} voice={false} />}
           {thinking && <p className="text-ink-soft">{t('puzzles.playout.thinking')}</p>}
           {failed && (

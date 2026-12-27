@@ -1,7 +1,8 @@
 // "Play it out": positions from your games where you let an edge slip (or failed to hold), replayed against Stockfish.
 import { heldBack } from '@/lib/review/self';
 import { db } from '@/lib/db';
-import { reviewCard, reviewStored } from '@/lib/srs';
+import { dayKey } from '@/lib/plan/day';
+import { checkClock, reviewCard, reviewStored } from '@/lib/srs';
 import type { GameState, Side } from '@/lib/play/game';
 import type { GameRow, MistakeRow, Score, StoredCard } from '@/lib/types';
 
@@ -10,7 +11,7 @@ export const OPENING_MOVES = 15; // a ?fen= start from the opening plays on long
 export const ENGINE_MOVETIME_MS = 300;
 export const FINAL_DEPTH = 14;
 const CONVERT_AT = 150; // cp, your side
-const MATE_CP = 10_000;
+export const MATE_CP = 10_000; // a stand-in for a mate, never shown as pawns
 
 export type Goal = { kind: 'convert' | 'hold'; cp: number };
 export type Playout = { id: string; fen: string; side: Side; goal: Goal; gameId: string; ply: number; winDrop: number };
@@ -89,7 +90,7 @@ export async function recordResult(id: string, pass: boolean, now = Date.now()):
 
 export type Listed = Playout & { game?: GameRow; card?: StoredCard };
 
-/** Every available position with its source game and card, due (or new) first. */
+/** Every available position with its source game and card, due (or new) first; one played today comes after the new ones. */
 export async function listPlayouts(now = Date.now()): Promise<Listed[]> {
   const held = await heldBack();
   const mistakes = (await db.mistakes.toArray()).filter((m) => m.tags.some((t) => TAGS.has(t)) && !held.has(m.gameId));
@@ -97,7 +98,8 @@ export async function listPlayouts(now = Date.now()): Promise<Listed[]> {
   const win = new Map(mistakes.flatMap((m, i) => (moves[i]?.winBefore === undefined ? [] : [[m.id, moves[i]!.winBefore!] as const])));
   const list = selectPlayouts(mistakes, win);
   const [games, results] = await Promise.all([db.games.bulkGet([...new Set(list.map((p) => p.gameId))]), loadResults()]);
+  await checkClock(Object.values(results), now);
   const byId = new Map(games.flatMap((g) => (g ? [[g.id, g] as const] : [])));
-  const due = (p: Listed) => (p.card ? p.card.due : now);
+  const today = dayKey(now), due = (p: Listed) => (!p.card ? now : p.card.last_review !== undefined && dayKey(p.card.last_review) === today ? Math.max(p.card.due, now + 1) : p.card.due);
   return list.map((p) => ({ ...p, game: byId.get(p.gameId), card: results[p.id] })).sort((a, b) => due(a) - due(b));
 }

@@ -68,6 +68,19 @@ describe('pgnToGame', () => {
     expect((await pgnToGame(pgn, 'white', 1))!.rating).toBe(2210);
     expect(await pgnToGame(pgn, 'black', 1)).not.toHaveProperty('rating');
   });
+  it('a date with only its year sorts by it, and is no day to show (118)', async () => {
+    const at = async (d: string) => { const g = (await pgnToGame(`[Date "${d}"]\n\n1. e4 *`, 'white', 5))!; return [g.date === 5 ? 'now' : new Date(g.date).toISOString().slice(0, 10), g.undated]; };
+    expect(await at('1998.??.??')).toEqual(['1998-01-01', true]);
+    expect(await at('1998.05.??')).toEqual(['1998-05-01', true]);
+    expect(await at('2024.05.10')).toEqual(['2024-05-10', undefined]);
+    for (const d of ['????.??.??', '', '0000.00.00']) expect(await at(d), d).toEqual(['now', true]);
+  });
+  it('a signed move or [Variant "Normal"] is imported; the id stays the hash of the text as given (120)', async () => {
+    const text = '[Variant "Normal"]\n\n1. e4 a6 2. e5 d5 3. exd6 e.p. *';
+    expect((await pgnToGame(text, 'white', 5))!.pgn).toBe(text);
+    expect((await pgnToGame('1. e4 e5 *', 'white', 5))!.id).toBe('pgn:4dcde10893803ff8');
+    await expect(pgnToGame('[Variant "Atomic"]\n\n1. e4 *', 'white', 5)).rejects.toThrow('variant');
+  });
   it('your names set the colour per game; "Surname, First" matches "First Surname"; no match is null', async () => {
     const game = (w: string, b: string) => `[White "${w}"]\n[Black "${b}"]\n\n1. e4 e5 *`;
     const keys = nameKeys('me_online, Ana María Pérez');
@@ -75,6 +88,12 @@ describe('pgnToGame', () => {
     expect((await pgnToGame(game('Perez, Ana Maria', 'Someone'), keys, 1))!.userColor).toBe('white');
     expect(await pgnToGame(game('Someone', 'Other'), keys, 1)).toBeNull();
     expect(sideOf({ White: 'Perez, Ana' }, keys)).toBeUndefined(); // a part of the name is not the name
+    // 216: typed as the PGN writes it, alone or in a list
+    for (const n of ['Holm, Ida', 'Ida Holm', 'ida holm', 'me_online, Holm, Ida', 'Pia Muster, Ida Holm', 'Holm, Ida, Muster, Pia']) expect(sideOf({ White: 'X', Black: 'Holm, Ida' }, nameKeys(n)), n).toBe('black');
+    expect(sideOf({ White: 'Muster, Pia' }, nameKeys('Ida Holm, Pia Muster'))).toBe('white');
+    expect(sideOf({ White: 'Holm, Pia' }, nameKeys('Holm, Ida'))).toBeUndefined();
+    expect(sideOf({ White: 'Ida', Black: 'Holm, Ida' }, nameKeys('Holm, Ida'))).toBe('black'); // the fuller name is you (307)
+    expect(nameKeys(' , ')).toEqual([]);
     // a hyphenated double-barrelled name matches the same name with spaces, either way round; still whole names only
     const dbl = nameKeys('Lia Marsh-Quill');
     expect(sideOf({ White: 'Marsh Quill, Lia' }, dbl)).toBe('white');

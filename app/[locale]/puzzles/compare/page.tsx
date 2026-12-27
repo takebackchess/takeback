@@ -2,14 +2,14 @@
 
 import Blank from '@/components/comic/Blank';
 import ResetOnHide from '@/components/ResetOnHide';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Board from '@/components/Board';
 import { describePosition } from '@/lib/puzzles/describe';
 import { Button, ButtonLink, SectionHead } from '@/components/ui';
 import DrillHeader from '@/components/puzzle/DrillHeader';
 import { ScoreSheet } from '@/components/puzzle/ScoreSheet';
 import { useFormat, useT } from '@/components/i18n/I18nProvider';
-import { formatScore } from '@/lib/analysis/score';
+import { yourScore } from '@/lib/analysis/score';
 import { loadCompare, type Comparison } from '@/lib/puzzles/compare';
 import { recordAttempt } from '@/lib/srs';
 import type { AttemptRow, Score } from '@/lib/types';
@@ -34,7 +34,6 @@ function ComparePage() {
   const [list, setList] = useState<Comparison[] | null>(null);
   const [attempts, setAttempts] = useState<AttemptRow[]>([]);
   const [error, setError] = useState('');
-  const [saveError, setSaveError] = useState('');
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<Which | null>(null);
   const shown = useRef(0);
@@ -59,24 +58,23 @@ function ComparePage() {
     if (!p || picked) return;
     const a: AttemptRow = { puzzleId: p.id, mode: 'compare', solved: w === 'best', timeMs: Date.now() - shown.current, at: Date.now() };
     setPicked(w);
-    setAttempts((xs) => [...xs, a]);
-    recordAttempt(a).catch((e) => setSaveError(t('puzzles.saveFailed', { error: (e as Error).message })));
+    void recordAttempt(a).then(() => setAttempts((xs) => [...xs, a]), () => {}); // not stored: not in the list, <SaveFailed> says it
   }
   function next() {
     if (!picked) return;
     setPicked(null);
     setI((n) => n + 1);
     shown.current = Date.now();
-    requestAnimationFrame(() => askRef.current?.querySelector('button')?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => askRef.current?.focus({ preventScroll: true }));
   }
 
   // 1 or 2 picks, Enter or N moves on
   const keys = useRef({ pick, next, order });
-  useEffect(() => { keys.current = { pick, next, order }; });
+  useLayoutEffect(() => { keys.current = { pick, next, order }; }); // before the position is painted: a key pressed at once counts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (e.ctrlKey || e.metaKey || e.altKey || el.closest?.('input, textarea, select')) return;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || el.closest?.('input, textarea, select')) return;
       if (e.key === '1' || e.key === '2') keys.current.pick(keys.current.order[Number(e.key) - 1]);
       else if ((e.key === 'Enter' && !el.closest?.('a, button')) || keyIs(e, 'n')) keys.current.next();
     };
@@ -94,13 +92,13 @@ function ComparePage() {
     </section>
   );
 
-  const evalOf = (s?: Score, win?: number) =>
-    [s && formatScore(s), win !== undefined && t('puzzles.compare.win', { win: fmt.percent(win / 100) })].filter(Boolean).join(', ') || t('puzzles.compare.noEval');
+  const evalOf = (side: 'white' | 'black', s?: Score, win?: number) =>
+    [s && yourScore(s, side, t), win !== undefined && t('puzzles.compare.win', { win: fmt.percent(win / 100) })].filter(Boolean).join(', ') || t('puzzles.compare.noEval');
 
   let body;
   if (error) body = <p role="alert">{error}</p>;
   else if (!list) body = <p className="text-ink-soft">{t('puzzles.loading')}</p>;
-  else if (!p) body = <Blank done={!!(list.length || attempts.length)}>{t(list.length || attempts.length ? 'puzzles.compare.done' : 'puzzles.compare.none') /* compared them all lately: not "none yet" */}</Blank>;
+  else if (!p) body = <div ref={askRef} tabIndex={-1} className="outline-none"><Blank done={!!(list.length || attempts.length)}>{t(list.length || attempts.length ? 'puzzles.compare.done' : 'puzzles.compare.none') /* compared them all lately: not "none yet" */}</Blank></div>;
   else {
     const side = p.fen.split(' ')[1] === 'b' ? 'black' : 'white';
     body = (
@@ -114,7 +112,8 @@ function ComparePage() {
             <p className="text-title font-semibold">{t('puzzles.compare.question')}</p>
             <p className="mt-1 text-ink-soft">{t(`puzzles.judge.side.${side}`)}</p>
           </div>
-          <div ref={askRef} role="group" aria-label={t('puzzles.compare.question')} className="divide-y divide-rule-soft border-y-[1.5px] border-ink" data-testid="compare-moves">
+          {/* the group, not its first answer, takes the focus on the next position: Enter again must not answer */}
+          <div ref={askRef} tabIndex={-1} role="group" aria-label={t('puzzles.compare.question')} className="divide-y divide-rule-soft border-y-[1.5px] border-ink" data-testid="compare-moves">
             {order.map((w, k) => (
               <button key={w} type="button" disabled={picked !== null} aria-pressed={picked === w} className={`${ANSWER} ${picked && w === 'best' ? ENGINE : ''}`} onClick={() => pick(w)}>
                 <span aria-hidden="true" className="font-num w-4 text-lg font-bold text-ink-soft group-aria-pressed:text-paper">{k + 1}</span><San className="font-semibold">{p[w].san}</San>
@@ -132,7 +131,7 @@ function ComparePage() {
                 {order.map((w) => (
                   <li key={w}>
                     <San className="font-semibold">{p[w].san}</San> {t(w === 'best' ? 'puzzles.compare.engine' : 'puzzles.compare.yours')}{' '}
-                    <bdi>{w === 'best' ? evalOf(p.bestScore, p.bestWin) : evalOf(p.playedScore, p.playedWin)}</bdi>
+                    <bdi>{w === 'best' ? evalOf(side, p.bestScore, p.bestWin) : evalOf(side, p.playedScore, p.playedWin)}</bdi>
                   </li>
                 ))}
               </ul>
@@ -154,7 +153,6 @@ function ComparePage() {
     <main className={`${MAIN} overflow-x-clip`}>
       <DrillHeader title={t('puzzles.compare.title')} lead={t('puzzles.compare.intro')} />
       {body}
-      {saveError && <p role="alert" className="mt-4 font-bold text-danger">{saveError}</p>}
       {score}
     </main>
   );

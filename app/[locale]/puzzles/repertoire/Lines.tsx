@@ -7,6 +7,7 @@ import { triesTree } from '@/components/puzzle/repertoireCard';
 import { Button } from '@/components/ui';
 import { useT } from '@/components/i18n/I18nProvider';
 import { learnNow, posKey, reviewLine, type Chapter, type loadRepertoire, type RepLine } from '@/lib/openings/repertoire';
+import { errorLine } from '@/lib/saving';
 
 type Data = Awaited<ReturnType<typeof loadRepertoire>>;
 export type Playing = { ch: Chapter; i: number; n: number };
@@ -36,7 +37,7 @@ export function ChapterList({ data, onPlay, onChange }: { data: Data; onPlay: (p
     onPlay({ ch: { ...ch, paths }, i, n: 0 });
   };
   const learn = (ch: Chapter, label: string, ids: string[]) =>
-    void learnNow(ids).then(() => { setSay(t('puzzles.rep.learnDone', { name: label, count: ids.length })); onChange(); }, (e) => setSay(t('puzzles.saveFailed', { error: (e as Error).message })));
+    void learnNow(ids).then(() => { setSay(t('puzzles.rep.learnDone', { name: label, count: ids.length })); onChange(); }, (e) => setSay(t('puzzles.saveFailed', { error: errorLine(e).replace(/\.$/, '') })));
   return (
     <div className="border-t border-rule pt-3">
       <h3 className="font-semibold">{t('puzzles.rep.chapters')}</h3>
@@ -64,7 +65,6 @@ export function ChapterList({ data, onPlay, onChange }: { data: Data; onPlay: (p
 export function LineDrill({ playing, lines, cards, onNext, onStop }: { playing: Playing; lines: RepLine[] /* the files' */; cards: RepLine[]; onNext: () => void; onStop: () => void }) {
   const t = useT();
   const [note, setNote] = useState<string>();
-  const [saveError, setSaveError] = useState('');
   const { ch, i, n } = playing;
   const path = ch.paths[i];
   const ids = yourIds(ch, path);
@@ -82,7 +82,7 @@ export function LineDrill({ playing, lines, cards, onNext, onStop }: { playing: 
     if (!card) return; // past the book's depth: no card to fail
     // no time: the whole line's time would read as one slow move in the pace estimate (plan/estimate.ts paceMs, which
     // skips 0); and a line never drilled as a card is not let in as a new one, so it leaves the day's new-line room alone
-    void reviewLine(card, false, 0, Date.now(), false).catch((e) => setSaveError(t('puzzles.saveFailed', { error: (e as Error).message })));
+    void reviewLine(card, false, 0, Date.now(), false).catch(() => {}); // <SaveFailed> says it
   };
   // the file's other moves of yours in a position count too (a transposition keeps its first move as the answer)
   const alternative = async (uci: string, fen: string) => { const l = byId.get(`${ch.color}:${posKey(fen)}`); return !!l && (l.answer === uci || !!l.alts?.includes(uci)); };
@@ -98,9 +98,8 @@ export function LineDrill({ playing, lines, cards, onNext, onStop }: { playing: 
         <Button variant="quiet" className="text-sm" onClick={onStop}>{t('puzzles.rep.stopLine')}</Button>
       </p>
       <PuzzleBoard kind="file" key={`${ch.key}:${i}:${n}`} id={`line:${ch.key}:${i}`} start={start} themes={[]} onDone={onDone}
-        onNext={() => { setNote(undefined); setSaveError(''); onNext(); }} alternative={alternative} tree={tree}
+        onNext={() => { setNote(undefined); onNext(); }} alternative={alternative} tree={tree}
         review={note && <p data-testid="rep-note" className="max-w-[40rem] break-words"><span className="font-medium">{t('puzzles.rep.note')}</span> {note}</p>} />
-      {saveError && <p role="alert" className="font-bold text-danger">{saveError}</p>}
     </div>
   );
 }

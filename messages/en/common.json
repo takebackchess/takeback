@@ -1,6 +1,6 @@
 {
   "meta.title": "Takeback",
-  "meta.description": "Local-first chess training",
+  "meta.description": "Learn from your own chess games",
   "db.updated": "Takeback was updated in another tab. Reload to continue.",
   "db.wiped": "Your data was deleted in another tab.",
   "db.reload": "Reload",
@@ -67,5 +67,6 @@
   "rating.provisional": "{what} (provisional)",
   "nav.overview": "Overview",
   "nav.guide": "Guide",
+  "nav.play": "Play a bot",
   "nav.openings": "Openings"
 }

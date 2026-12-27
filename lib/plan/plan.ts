@@ -144,10 +144,12 @@ export function makePlan(input: {
   }
   const order = first ? openingsFirst(strong ? STRONG_ORDER : ORDER) : long ? selfFirst(STRONG_ORDER) : strong ? STRONG_ORDER : ORDER;
   // a check row kept from earlier today opens the game just played, which a second round of the day may have changed;
+  // (the prep row likewise opens the next opponent's sheet);
   // with that game gone (deleted, or imported again under another id) the row goes, as it could never be done
-  const check = input.tournament?.check;
+  const check = input.tournament?.check, prep = phase === 'during' ? input.tournament!.prep : undefined;
   const items = keep.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
     .flatMap((i) => (i.kind === 'selfreview' && first && input.longSelf ? [{ ...i, label: 'plan.item.selfFirstPass' as const }]
+      : i.kind === 'prep' && prep ? [{ ...i, href: prepHref(prep) }]
       : i.kind !== 'check' ? [i] : check ? [{ ...i, href: checkHref(check) }] : []));
   return { tags, items, needsGames: input.opps.length === 0 };
 }

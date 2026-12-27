@@ -175,7 +175,7 @@ function BlindGame({ start, you, opponent, name, limit, sp, view, onEnd, title, 
   const last = state.moves.length - (turn(state) === you ? 1 : 0); // where the opponent's latest move stands, or would
   return (
     <section ref={area} aria-label={t('play.gameLabel')} className={`${SPLIT} scroll-mt-16`}>
-      <div className={`${RIGHT} !space-y-1 lg:row-start-1`}>
+      <div className={`${RIGHT} !space-y-1 side:row-start-1`}>
         {title && <h2 className="font-semibold">{title}</h2>}
         <p className={title ? 'text-ink-soft' : 'font-semibold'}>{!title && `${name}. `}{t(`play.youPlay.${you}`)}{limit ? ` ${t('blindfold.mateWithinPlayed', { count: limit, played: Math.ceil(state.moves.length / 2) })}` : ''}</p>
         {studying && <p>{t('blindfold.study')}</p>}
@@ -185,7 +185,7 @@ function BlindGame({ start, you, opponent, name, limit, sp, view, onEnd, title, 
           ? <Board fen={state.fen} orientation={side} lastMove={lastMove} interactive={false} announce={false} />
           : <BlindBoard fen={state.fen} orientation={side} mode={mode} lastMove={lastMove} onMove={userMove} disabled={!yourTurn} peeking={peek.on} />}
       </div>
-      <div className={`${RIGHT} lg:row-start-2`}>
+      <div className={`${RIGHT} side:row-start-2`}>
         {studying && <Button variant="primary" onClick={hide}>{t('blindfold.hide')}</Button>}
         {!over && !studying && (
           <>
@@ -196,7 +196,7 @@ function BlindGame({ start, you, opponent, name, limit, sp, view, onEnd, title, 
         )}
         {failed && (
           <div role="alert" className="space-y-2">
-            <p className="font-bold text-danger">{t(name === 'Stockfish' ? 'blindfold.engineFailed' : 'play.botFailed')}</p>
+            <p className="font-bold text-danger">{t(!navigator.onLine ? 'play.botOffline' : name === 'Stockfish' ? 'blindfold.engineFailed' : 'play.botFailed')}</p>
             <Button onClick={() => ask(state)}>{t('play.tryAgain')}</Button>
           </div>
         )}
@@ -206,6 +206,7 @@ function BlindGame({ start, you, opponent, name, limit, sp, view, onEnd, title, 
         </>}
         {!over && !limit && (
           <div className="flex flex-wrap gap-3"><Button onClick={() => {
+            if (!window.confirm(t('play.resignAsk'))) return;
             const r = resign(state, you);
             setState(r);
             end(resultText(r, you, t), false);

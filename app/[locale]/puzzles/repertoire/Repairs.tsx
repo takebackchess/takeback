@@ -27,13 +27,14 @@ export default function Repairs({ repairs, data, onPractise }: { repairs: Saved[
     laterMoves(repairs, games).then((m) => alive && setMoves(m), () => alive && setMoves([]));
     return () => { alive = false; };
   }, [repairs, games]);
-  if (!repairs.length) return null;
+  const live = repairs.filter((r) => files.get(r.id)?.has(r.answer)); // a line deleted from your files is no repair any more
+  if (!live.length) return null;
   return (
     <section aria-labelledby="fix-h" className="mt-6 space-y-3">
       <SectionHead id="fix-h">{t('puzzles.rep.fix.title')}</SectionHead>
       <p className="note max-w-[40rem] text-sm text-ink-soft">{t('puzzles.rep.fix.lead')}</p>
         <ul role="list" className="border-y-[1.5px] border-ink divide-y divide-rule-soft">
-          {repairs.slice(0, SHOWN).map((r) => {
+          {live.slice(0, SHOWN).map((r) => {
             const move = fenMove(r.fen, sanOf(r.fen, r.answer));
             const c = moves && laterCheck(r, games, moves, files.get(r.id)?.keys());
             const playOut = !r.playedOut && repairPlayOut(r);

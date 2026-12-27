@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { expect, it, vi } from 'vitest';
 import { db } from '@/lib/db';
-import { ENGINE_DEFAULTS, getEngine, setEngine, clampBoard, getBoard, setBoard, getCoords, setCoords, type BoardTheme, clampDepth, getDepth, getFlag, getLevel, levelChosen, getLineLength, setLineLength, getUsernames, pgnPlayerName, setDepth, setFlag, setLevel, setUsernames, type Level } from './settings';
+import { depthChosen, getStatSpeeds, setStatSpeed, setStatSpeeds, setUsername, ENGINE_DEFAULTS, getEngine, setEngine, clampBoard, getBoard, setBoard, getCoords, setCoords, type BoardTheme, clampDepth, getDepth, getFlag, getLevel, levelChosen, getLineLength, setLineLength, getUsernames, pgnPlayerName, setDepth, setFlag, setLevel, setUsernames, type Level } from './settings';
 
 it('depth defaults to 14 and is clamped to 10-20', async () => {
   expect(await getDepth()).toBe(14);
@@ -29,6 +29,24 @@ it('usernames are trimmed and default to empty', async () => {
   expect(await getUsernames()).toEqual({ lichess: '', chesscom: '' });
   await setUsernames({ lichess: ' DrNykterstein ', chesscom: 'hikaru' });
   expect(await getUsernames()).toEqual({ lichess: 'DrNykterstein', chesscom: 'hikaru' });
+});
+
+it('one name or one speed changed keeps what another tab stored meanwhile (162)', async () => {
+  await setUsernames({ lichess: 'old', chesscom: 'hikaru' });
+  await Promise.all([setUsername('lichess', ' ana '), setUsername('chesscom', 'bob')]);
+  expect(await getUsernames()).toEqual({ lichess: 'ana', chesscom: 'bob' });
+  await setStatSpeeds(['blitz', 'rapid']);
+  await Promise.all([setStatSpeed('bullet', true), setStatSpeed('rapid', false)]);
+  expect(await getStatSpeeds()).toEqual(['bullet', 'blitz']);
+  await db.settings.delete('statSpeeds');
+});
+
+it('a depth is chosen once stored, not while it follows the level (163)', async () => {
+  await db.settings.delete('depth');
+  expect(await depthChosen()).toBe(false);
+  await setDepth(12);
+  expect(await depthChosen()).toBe(true);
+  await db.settings.delete('depth');
 });
 
 it('the PGN player name is a stored username, else "Player"', async () => {

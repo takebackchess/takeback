@@ -51,25 +51,43 @@ export const SOUND = 6;
 
 const PLAIN = 15; // win % lost: no deeper look will save the move
 
+const WINNING = 66; // win %: +1.8, where the app's own "+− Winning" begins (lib/puzzles/judge.ts LINES)
+
 /** Whether `played` loses under `within` win% against `best`; undefined when the engine cannot say. Two quick searches,
- *  coloured by what the engine looked at before, may put an equal move just over the limit: so before a no, both moves
- *  are weighed again in one deeper search. */
-export async function alsoGood(fen: string, played: string, best: string, factory: () => RefuteEngine = defaultFactory, within = IMPRECISE,
-  together: (fen: string, moves: string[]) => Promise<Line[] | undefined> = gradeLines): Promise<boolean | undefined> {
+ *  coloured by what the engine looked at before, may put an equal move just over the limit, or a poor one under it: so
+ *  unless the move is plainly lost, both are weighed again in one deeper search. 'stronger': it gives up more than that, and
+ *  still wins, with a stronger move there. It may give material away, so never call it good. */
+export async function weigh(fen: string, played: string, best: string, factory: () => RefuteEngine = defaultFactory, within = IMPRECISE,
+  together: (fen: string, moves: string[]) => Promise<Line[] | undefined> = gradeLines): Promise<boolean | 'stronger' | undefined> {
   const b = await winAfter(fen, best, factory);
   const p = b === undefined ? undefined : await winAfter(fen, played, factory);
   if (b === undefined || p === undefined) return undefined;
-  if (b - p < within || b - p >= PLAIN) return b - p < within;
+  if (b - p >= PLAIN) return false;
   const lines = await together(fen, [best, played]), mover = new Chess(fen).turn();
   const [x, y] = [best, played].map((u) => lines?.find((l) => l.uci === u)?.score);
-  return x && y ? moverWinPct(x, mover) - moverWinPct(y, mover) < within : undefined;
+  if (!x || !y) return undefined;
+  const kept = moverWinPct(y, mover), lost = moverWinPct(x, mover) - kept;
+  return lost < within || (lost < PLAIN && kept > WINNING && 'stronger');
 }
+
+/** The same as a yes or no. */
+export async function alsoGood(...a: Parameters<typeof weigh>): Promise<boolean | undefined> {
+  const r = await weigh(...a);
+  return r === 'stronger' ? false : r;
+}
+
+/** A puzzle board's `alternative` for a mistake of yours. The move you played then is never "good, but": it is what the
+ *  puzzle is there to train away. */
+export const weighOwn = (m: { fen: string; playedUci: string }, by = weigh) => async (uci: string, fen: string, best: string): Promise<boolean | 'stronger' | undefined> => {
+  const r = await by(fen, uci, best);
+  return r === 'stronger' && uci === m.playedUci && fen.split(' ', 2).join() === m.fen.split(' ', 2).join() ? false : r;
+};
 
 /** Whether `played` is sound against the engine's best move of `fen`, or against `file` (the player's own move there, which
  *  may be poor itself) when the engine names none. */
-export async function soundMove(fen: string, played: string, file: string, factory: () => RefuteEngine = defaultFactory): Promise<boolean | undefined> {
+export async function soundMove(fen: string, played: string, file: string, factory: () => RefuteEngine = defaultFactory, together = gradeLines): Promise<boolean | undefined> {
   const best = (await analyseFen(fen, REFUTE_DEPTH, factory))?.bestUci;
-  return alsoGood(fen, played, best || file, factory, SOUND);
+  return alsoGood(fen, played, best || file, factory, SOUND, together);
 }
 
 async function analyseAfter(fen: string, uci: string, factory: () => RefuteEngine): Promise<Analysis | undefined> {
@@ -123,6 +141,8 @@ function multiPv(fen: string, n: number, limit: { depth: number; searchmoves?: s
       await prev;
       engine = factory();
       engine.setOption('MultiPV', n);
+      // a verdict on given moves must not depend on what was searched before: the same move was right one day and wrong the next
+      if (limit.searchmoves) engine.setOption('Clear Hash', '');
       let last: Live | undefined;
       const timeout = new Promise<never>((_, rej) => { t = setTimeout(() => rej(new Error('timeout')), CANDIDATE_TIMEOUT_MS); });
       await Promise.race([engine.watch(fen, limit, (l) => { last = l; }), timeout]);

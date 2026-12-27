@@ -13,13 +13,13 @@
       "title": "Bring deine Figuren heraus",
       "text": "Eine Figur auf ihrem Ausgangsfeld tut nichts. Zuerst kommen Springer und Läufer, in Richtung Zentrum. Die Dame wartet: Kommt sie früh heraus, wird sie gejagt.",
       "ask": "Bring einen Springer oder den Läufer heraus.",
-      "good": "Eine Figur mehr ist im Spiel. Noch besser ist ein Zug, der dabei etwas angreift: Der Springer auf f3 schaut auf den Bauern e5.",
+      "good": "Eine Figur mehr ist im Spiel. Noch besser ist ein Zug, der dabei etwas angreift: Von f3 aus schaut ein Springer auf den Bauern e5.",
       "hint": "Die Pfeile zeigen zwei gute Züge."
     },
     "once": {
       "title": "Jeder Zug eine neue Figur",
       "text": "Der Springer auf f3 steht schon gut. Ziehst du ihn noch einmal, schenkst du Schwarz einen Zug. Versuch in den ersten zehn Zügen, jede Figur nur einmal zu ziehen, außer du gewinnst etwas oder musst etwas retten.",
-      "ask": "Zieh eine Figur, die noch auf ihrem Ausgangsfeld steht.",
+      "ask": "Bring einen Springer oder Läufer heraus, der noch auf seinem Ausgangsfeld steht.",
       "good": "Eine zweite Figur ist draußen, und der Springer hat sein gutes Feld f3 behalten.",
       "hint": "Der Läufer auf f1 und der Springer auf b1 haben noch nicht gezogen."
     },

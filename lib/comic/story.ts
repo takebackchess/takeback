@@ -147,5 +147,12 @@ export function badEnding(fen: string, uci: string, line: string[]): Panel | und
   return why.k !== 'threat' ? { ...p, ghost: m.from } : { ...p, bang: undefined, burst: undefined, ghost: m.from, say: { key: 'comic.say.threat', who: m.to, under: true } };
 }
 
+/** Whether a wrong try ends as the game did: the same mate, or the same piece lost on the same square. */
+export function sameEnding(a: Panel, b: Panel): boolean {
+  const by = (p: Panel) => { const x = new Chess(p.fen).get(p.on as Square); return `${p.bang} ${p.on} ${x?.color}${x?.type}`; };
+  const men = (p: Panel) => [...p.fen.split(' ')[0].replace(/[^a-z]/gi, '')].sort().join('');
+  return !!a.bang && by(a) === by(b) && (a.bang === 'mate' || men(a) === men(b));
+}
+
 /** Think time in words up to a minute ("4 seconds"), as a clock reads it from there. */
 export const timeWords = (secs: number, locale: string) => secs < 60 ? new Intl.NumberFormat(locale, { style: 'unit', unit: 'second', unitDisplay: 'long' }).format(Math.max(1, secs)) : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;

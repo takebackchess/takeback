@@ -88,6 +88,8 @@ describe('applyTyped edge cases', () => {
   });
   it("reads the page language's letters, the case still the colour", () => {
     expect(applyTyped({}, 'Sf3 sf6 Dd1 e4', 'de')).toEqual({ ok: true, placement: { f3: 'N', f6: 'n', d1: 'Q', e4: 'P' } });
+    // the squares on a Russian keyboard too (224); a small с or ф before a square is Black's piece there
+    expect(applyTyped({ e4: 'P' }, 'Кре1 кре8 сс4 фд8 а2 -е4', 'ru')).toEqual({ ok: true, placement: { e1: 'K', e8: 'k', c4: 'b', d8: 'q', a2: 'P' } });
     expect(applyTyped({}, 'Крe1 крe8 Кf3 Лa1', 'ru')).toEqual({ ok: true, placement: { e1: 'K', e8: 'k', f3: 'N', a1: 'R' } });
     expect(applyTyped({}, 'Re1 Cf3 ta8 Nb1', 'es')).toEqual({ ok: true, placement: { e1: 'K', f3: 'N', a8: 'r', b1: 'N' } });
     expect(applyTyped({}, 'Sf3', 'en')).toEqual({ ok: false, bad: ['Sf3'] });

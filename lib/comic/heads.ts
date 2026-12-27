@@ -26,3 +26,12 @@ export const HEADS = {
   missing: { fen: EMPTY, me: 'w', on: 'd4', tone: 'sun', span: 3.2, tilt: -6, dx: 0.8, say: { key: 'comic.head.missing', who: 'd4', beside: true } },
 } satisfies Record<string, Panel>;
 export type Head = keyof typeof HEADS;
+
+/** The five goals on /puzzles, each a door with its picture. Nobody talks in them. Checked in heads.test.ts. */
+export const DOORS = {
+  general: { fen: 'r4rk1/ppp2pQp/3p1P2/8/8/2P5/PP3PPP/R4RK1 b - - 0 20', me: 'w', on: 'g7', tone: 'sky', span: 3.3, tilt: -5, dy: -0.2, burst: true }, // the queen mates
+  games: { fen: 'rnb1kbnr/pppp1ppp/8/4p3/4q3/P6P/1PPP1PP1/RNBQKBNR w KQkq - 0 4', me: 'w', on: 'e4', ghost: 'h4', tone: 'red', span: 4.4, tilt: -4, dx: 1.1, dy: 0.4 }, // nobody guarded the pawn on e4
+  think: { fen: 'r1b1kbnr/pppp1ppp/2n2q2/8/3NP3/8/PPP2PPP/RNBQKB1R w KQkq - 1 5', me: 'w', on: 'd4', tone: 'sun', span: 4.3, tilt: -4, dx: 0.1, dy: -0.85, beams: ['c6', 'f6'] }, // what do they want?
+  rep: { fen: '5k2/3K4/4P3/8/8/8/8/8 w - - 0 1', me: 'w', on: 'e6', tone: 'calm', span: 3.6, tilt: 4, dy: -0.75 },
+  quick: { fen: 'r1bqkb1r/ppp2Npp/2n5/3np3/2B5/8/PPPP1PPP/RNBQK2R b KQkq - 0 6', me: 'w', on: 'f7', ghost: 'g5', tone: 'sky', span: 4, tilt: 5, dx: 0.4, dy: 0.95 },
+} satisfies Record<string, Panel>;

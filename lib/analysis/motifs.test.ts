@@ -6,6 +6,7 @@ import {
   discovered,
   endgameType,
   endsInMate,
+  forks,
   lineAttacks,
   materialGain,
   phaseOf,
@@ -37,11 +38,27 @@ describe('geometry', () => {
   it('finds attacked enemy pieces', () => {
     expect(attackedBy(afterMove(FORK, 'd5c7')!, 'c7').sort()).toEqual(['a8', 'e8']);
   });
+  it('a fork hits two pieces worth taking: no pawns, nothing guarded and worth no more', () => {
+    const of = (fen: string, uci: string) => forks(afterMove(fen, uci)!, uci.slice(2, 4) as 'a1').sort();
+    expect(of(FORK, 'd5c7')).toEqual(['a8', 'e8']); // king and rook
+    expect(of('4k3/p7/8/3N4/8/8/8/4K3 w - - 0 1', 'd5c7')).toEqual([]); // the king alone
+    expect(of('4k3/8/p7/3N4/8/8/8/4K3 w - - 0 1', 'd5c7')).toEqual([]); // the king and a pawn nothing guards
+    expect(of('6k1/8/8/1n3n2/8/8/8/3QK3 w - - 0 1', 'd1d5')).toEqual(['b5', 'f5', 'g8']); // unguarded knights, and check
+    expect(of('7k/8/p5p1/1n3n2/8/8/8/3QK3 w - - 0 1', 'd1d5')).toEqual([]); // both knights guarded
+  });
   it('finds pins and skewers', () => {
     const pin = afterMove('4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1', 'f1b5')!;
     expect(lineAttacks(pin, 'b5')).toEqual([{ kind: 'pin', front: 'c6', back: 'e8' }]);
     const skewer = afterMove('q7/8/8/k7/8/8/7K/7R w - - 0 1', 'h1a1')!;
     expect(lineAttacks(skewer, 'a1')).toEqual([{ kind: 'skewer', front: 'a5', back: 'a8' }]);
+  });
+  it('takes no pawn, and nothing not worth taking, for a pin or a skewer', () => {
+    // 23...Rxa2: the b2 pawn "in front of" the e2 bishop
+    expect(lineAttacks(afterMove('7k/ppp3p1/n7/r2qP2p/3P1BnP/5NP1/PP2BP2/4R1K1 b - - 1 23', 'a5a2')!, 'a2')).toEqual([]);
+    // a pawn in front of its king; a guarded rook behind a knight, for a queen
+    expect(lineAttacks(afterMove('4k3/8/2p5/8/8/8/8/4KB2 w - - 0 1', 'f1b5')!, 'b5')).toEqual([]);
+    expect(lineAttacks(afterMove('r3k3/8/n7/8/8/8/4K3/7Q w - - 0 1', 'h1a1')!, 'a1').length).toBe(1); // nothing guards that rook: a pin
+    expect(lineAttacks(afterMove('r2qk3/8/n7/8/8/8/4K3/7Q w - - 0 1', 'h1a1')!, 'a1')).toEqual([]);
   });
   it('finds discovered attacks', () => {
     expect(discovered(new Chess(DISC), afterMove(DISC, 'd4f3')!, { from: 'd4', to: 'f3' })).toEqual(['h8']);

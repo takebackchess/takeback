@@ -22,6 +22,7 @@ import Repairs from './Repairs';
 import Explore from './Explore';
 import { ChapterList, LineDrill, type Playing } from './Lines';
 import { figurines } from '@/components/chess/San';
+import { errorLine } from '@/lib/saving';
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 type Data = Awaited<ReturnType<typeof loadRepertoire>>;
@@ -40,7 +41,6 @@ export default function RepertoirePage() {
   const t = useT();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState('');
-  const [saveError, setSaveError] = useState('');
   const [tick, setTick] = useState(0);
   const [skip, setSkip] = useState<ReadonlySet<string>>(new Set()); // drilled here today: what `drilled` held at the last read
   const drilled = useRef(new DaySet());
@@ -105,11 +105,13 @@ export default function RepertoirePage() {
   const onDone = (r: { solved: boolean; timeMs: number }) => {
     if (line) void reviewLine(line, r.solved, r.timeMs).then(
       () => loadCards().then((cards) => setData((d) => d && { ...d, cards: currentCards(d.lines, cards) }), () => {}), // saved; the Lines tab stays a visit behind
-      (e) => setSaveError(t('puzzles.saveFailed', { error: (e as Error).message })));
+      () => {}); // <SaveFailed> says it
   };
-  const exportPgn = () => downloadPgn((['white', 'black'] as const).map((c) => repertoirePgn(all, c, t(c === 'white' ? 'puzzles.rep.pgnWhite' : 'puzzles.rep.pgnBlack'), (san) => t('puzzles.rep.pgnHole', { san }))).join('\n'), 'takeback-repertoire.pgn');
-  const next = () => { setSaveError(''); if (line) setSkip(new Set(drilled.current.today().add(line.id))); setTick((n) => n + 1); };
-  const pace = (v: string) => void setNewPerDay(Number(v)).then(() => setTick((n) => n + 1), (e) => setError((e as Error).message));
+  // with the moves past a book's depth: no cards, but lines of yours all the same
+  const whole = [...all, ...data.fileLines.filter((l) => !all.some((x) => x.id === l.id))];
+  const exportPgn = () => downloadPgn((['white', 'black'] as const).map((c) => repertoirePgn(whole, c, t(c === 'white' ? 'puzzles.rep.pgnWhite' : 'puzzles.rep.pgnBlack'), (san) => t('puzzles.rep.pgnHole', { san }))).join('\n'), 'takeback-repertoire.pgn');
+  const next = () => { if (line) setSkip(new Set(drilled.current.today().add(line.id))); setTick((n) => n + 1); };
+  const pace = (v: string) => void setNewPerDay(Number(v)).then(() => setTick((n) => n + 1), (e) => setError(errorLine(e)));
   // with nothing to drill only the files tab, to import one; Books keeps its place in the tree, so its status stays
   const tab: Tab = all.length ? picked ?? 'drill' : 'files';
   const toFiles = () => { setTab('files'); requestAnimationFrame(() => document.getElementById('book-import-h')?.scrollIntoView()); };
@@ -130,7 +132,7 @@ export default function RepertoirePage() {
         <DrillHeader title={`${t(color === 'white' ? 'puzzles.rep.fact.white' : 'puzzles.rep.fact.black', { count: lines.length })} ${holes ? t('puzzles.rep.fact.holes', { count: holes }) : t('puzzles.rep.fact.noHoles')}`}
           actions={<>
             <span className="contents max-sm:hidden">{links}</span>
-            {both && <Segmented label={t('puzzles.rep.youPlay')} value={color} onChange={pickSide}
+            {both && <Segmented className="max-sm:mb-1.5 max-sm:mt-2" label={t('puzzles.rep.youPlay')} value={color} onChange={pickSide}
               options={[{ value: 'white', label: t('puzzles.rep.side.white') }, { value: 'black', label: t('puzzles.rep.side.black') }]} />}
           </>} />
       ) : <PageHeader title={t('puzzles.rep.title')} />}
@@ -166,7 +168,6 @@ export default function RepertoirePage() {
                     {line.comment && <p data-testid="rep-note" className="max-w-[40rem] break-words"><span className="font-medium">{t('puzzles.rep.note')}</span> {line.comment}</p>}
                     {playOut && <ButtonLink data-testid="rep-fix-playout" href={playOut}>{t('puzzles.rep.fix.playOut')}</ButtonLink>}
                   </>} />
-                {saveError && <p role="alert" className="font-bold text-danger">{saveError}</p>}
               </>
             ) : (
               <p>{t('puzzles.rep.allDone')}</p>

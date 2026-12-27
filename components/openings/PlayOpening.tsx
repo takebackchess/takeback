@@ -19,15 +19,17 @@ import { openingName } from '@/lib/openings';
 import { after, guide, guideFor, GUIDES, loadGuide, numbered, type GuideId, type GuideText } from '@/lib/openings/guides';
 import { parsePgn } from '@/lib/pgn/parse';
 import { pgn, resign, resultText, toSan, turn, type Side } from '@/lib/play/game';
-import { commonStart, onLine, parseGame, PLAY_KEY, stateOf, takeBack, type OpeningGame } from '@/lib/play/openingGame';
+import { agree, commonStart, onLine, openingTags, parseGame, PLAY_KEY, stateOf, takeBack, type OpeningGame } from '@/lib/play/openingGame';
 import { createOpponent, type Opponent, type OpponentSpec } from '@/lib/play/opponents';
 import { pgnPlayerName } from '@/lib/settings';
 import { moveWords } from '@/lib/speech/moves';
 import { PlanList } from './GuideView';
 import { useOpeningNames } from './names';
 import { Split } from './parts';
+import { errorLine } from '@/lib/saving';
 
 const BOOK_MS = 500; // a main-line reply comes at once: wait, so the move is seen
+const MIN_MOVES = 5; // moves of yours before a game you resign counts: fewer is a look at the page, not a loss
 const OWN_MAX = 8, OWN_SAMPLE = 10, OWN_PLIES = 8, NAME_PLIES = 4;
 type Names = Record<GuideId, string>;
 /** What the setup offers: a guide's opening, one from the player's games, or none. */
@@ -38,6 +40,8 @@ const keep = (g: OpeningGame | null) => {
 };
 const kept = () => { try { return parseGame(localStorage.getItem(PLAY_KEY)); } catch { return null; } };
 const playing = (g: OpeningGame) => stateOf(g).status === 'playing';
+/** A finished game keeps the time it ended: its row in Games is made from it. */
+const dated = (g: OpeningGame) => (g.ended || playing(g) ? g : { ...g, ended: Date.now() });
 const guideChoice = (id: GuideId): Choice => { const g = guide(id)!; return { key: id, guide: id, line: g.line.slice(0, g.start), side: g.side }; };
 
 /** The openings of the player's games, most played first, each with the moves most of its games start with; `asked` is
@@ -70,33 +74,44 @@ export default function PlayOpening({ names }: { names: Names }) {
   const [game, setGame] = useState<OpeningGame | null>(null);
   const [other, setOther] = useState<OpeningGame | null>(null); // an unfinished game of another opening than the one asked for
   const [ready, setReady] = useState(false);
+  const [left, setLeft] = useState(false); // the setup shown after "New game", whose button is gone, takes the focus
   const [spec, setSpec] = useState<OpponentSpec>({ kind: 'bot', level: 1 }); // here, so the next game offers the same opponent
   useEffect(() => {
     const g = kept();
     // one read of what the last visit left; the server cannot know it
     /* eslint-disable react-hooks/set-state-in-effect */
-    if (g && !(asked || askedOwn)) setGame(g);
+    if (g && !(asked || askedOwn)) setGame(dated(g));
     else if (g && playing(g)) { if (asked && g.guide === asked) setGame(g); else setOther(g); }
     setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [asked, askedOwn]);
-  const update = (g: OpeningGame) => { keep(g); setGame(g); setOther(null); };
+  // the kept game is one, whichever tab it is played in: what another tab does with it shows here too
+  useEffect(() => {
+    const heard = (e: StorageEvent) => {
+      const g = e.key === PLAY_KEY ? parseGame(e.newValue) : null;
+      if (!g) return;
+      if (game) setGame((mine) => agree(mine, g)); else setOther(playing(g) ? g : null);
+    };
+    window.addEventListener('storage', heard);
+    return () => window.removeEventListener('storage', heard);
+  }, [game]);
+  const update = (next: OpeningGame) => { const g = dated(next); keep(g); setGame(g); setOther(null); };
   // the address asked for an opening; once a game is on, a reload is to show that game, its result included
   const begin = (g: OpeningGame) => { update(g); window.history.replaceState(null, '', window.location.pathname); };
   if (!ready) return <Placeholder label={t('puzzles.loading')} className="h-96" />;
   // an unfinished game stays kept, and offered, until another one starts
-  const leave = (g: OpeningGame) => { if (playing(g)) setOther(g); else keep(null); setGame(null); };
+  const leave = (g: OpeningGame) => { if (playing(g)) setOther(g); else keep(null); setGame(null); setLeft(true); };
   if (game) return <Game game={game} names={names} update={update} leave={() => leave(game)} />;
   return <Setup names={names} asked={asked} askedOwn={askedOwn} askedSide={askedSide === 'w' || askedSide === 'b' ? askedSide : undefined}
-    other={other} spec={spec} setSpec={setSpec} onStart={begin} />;
+    other={other} spec={spec} setSpec={setSpec} onStart={begin} focus={left} />;
 }
 
 const nameOf = (g: Pick<OpeningGame, 'guide' | 'own'>, names: Names, named: (own: string) => string, none: string) => (g.guide ? names[g.guide] : g.own ? named(g.own) : none);
-const title = (text: string, ref?: React.Ref<HTMLHeadingElement>) => <h1 ref={ref} tabIndex={-1} className="font-display text-section font-bold text-balance outline-none">{text}</h1>;
+const Title = ({ text, ref }: { text: string; ref: React.Ref<HTMLHeadingElement> }) => <h1 ref={ref} tabIndex={-1} className="font-display text-section font-bold text-balance outline-none">{text}</h1>;
 
-function Setup({ names, asked, askedOwn, askedSide, other, spec, setSpec, onStart }: {
+function Setup({ names, asked, askedOwn, askedSide, other, spec, setSpec, onStart, focus }: {
   names: Names; asked?: GuideId; askedOwn: string | null; askedSide?: Side; other: OpeningGame | null;
-  spec: OpponentSpec; setSpec: (s: OpponentSpec) => void; onStart: (g: OpeningGame) => void;
+  spec: OpponentSpec; setSpec: (s: OpponentSpec) => void; onStart: (g: OpeningGame) => void; focus: boolean;
 }) {
   const t = useT();
   const named = useOpeningNames();
@@ -105,6 +120,8 @@ function Setup({ names, asked, askedOwn, askedSide, other, spec, setSpec, onStar
   const [picked, setPicked] = useState<string>();
   const [sidePicked, setSide] = useState<Side>();
   const [elo, setElo] = useState(spec.kind === 'stockfish' ? spec.elo : 2000);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (focus) { window.scrollTo(0, 0); heading.current?.focus({ preventScroll: true }); } }, [focus]);
   useEffect(() => {
     let live = true;
     ownChoices(askedOwn).then((c) => live && setOwn(c), () => live && setOwn([])); // no games to read: the guides are enough
@@ -115,10 +132,11 @@ function Setup({ names, asked, askedOwn, askedSide, other, spec, setSpec, onStar
   const none: Choice = { key: '', line: [] };
   const fromQuery = askedOwn ? own.find((c) => c.own === askedOwn && (!askedSide || c.side === askedSide)) : undefined;
   const missing = askedOwn && !fromQuery && picked === undefined;
-  const choice = picked === undefined ? fromQuery ?? (missing ? none : guideChoice(asked ?? GUIDES[0].id)) : [...guides, ...own].find((c) => c.key === picked) ?? none;
+  const choice = picked === undefined ? fromQuery ?? (asked ? guideChoice(asked) : none) : [...guides, ...own].find((c) => c.key === picked) ?? none;
   const you = sidePicked ?? (picked === undefined ? askedSide : undefined) ?? choice.side ?? 'w';
   const pos = after(choice.line);
   const start = () => {
+    if (other && takeBack(other) !== other && !window.confirm(t('openings.play.replace'))) return; // a move of yours would be lost
     onStart({ ...(choice.guide ? { guide: choice.guide } : choice.own && { own: choice.own }), start: choice.line.length, moves: choice.line, you, spec });
   };
   const radio = (label: string, checked: boolean, on: () => void) => (
@@ -128,7 +146,7 @@ function Setup({ names, asked, askedOwn, askedSide, other, spec, setSpec, onStar
     </label>
   );
   return (
-    <Split label={t('openings.play.title')} head={title(t('openings.play.title'))}
+    <Split label={t('nav.play')} head={<Title text={t('nav.play')} ref={heading} />}
       board={<Board fen={pos.fen} lastMove={pos.lastMove} orientation={you === 'w' ? 'white' : 'black'} interactive={false} announce={false} />}>
       {other && (
         <div data-testid="play-kept" className="flex flex-wrap items-center gap-x-5 border-y-[1.5px] border-ink py-1">
@@ -141,9 +159,9 @@ function Setup({ names, asked, askedOwn, askedSide, other, spec, setSpec, onStar
         <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
           <div className="min-w-0 flex-1 basis-56"><Field label={t('openings.play.which')}>
             <select value={choice.key} onChange={(e) => { setPicked(e.target.value); setSide(undefined); }}>
+              <option value="">{t('openings.play.none')}</option>
               <optgroup label={t('openings.guides')}>{guides.map((c) => <option key={c.key} value={c.key}>{names[c.guide!]}</option>)}</optgroup>
               {own.length > 0 && <optgroup label={t('openings.play.fromGames')}>{own.map((c) => <option key={c.key} value={c.key}>{c.guide ? names[c.guide] : named(c.own!, own.map((x) => x.own!))} · {t(`play.colour.${c.side!}`)}</option>)}</optgroup>}
-              <option value="">{t('openings.play.none')}</option>
             </select>
           </Field></div>
           <div>
@@ -151,10 +169,10 @@ function Setup({ names, asked, askedOwn, askedSide, other, spec, setSpec, onStar
             <Segmented label={t('play.yourColour')} value={you} onChange={setSide} options={(['w', 'b'] as const).map((v) => ({ value: v, label: t(`play.colour.${v}`) }))} />
           </div>
         </div>
-        <p className="text-ink-soft">{choice.line.length ? figurines(t('openings.play.after', { moves: choice.line.map((m, i) => (i % 2 ? m : numbered(choice.line, i))).join(' ') })) : t('openings.play.fromStart')}</p>
+        {choice.line.length > 0 && <p className="text-ink-soft">{figurines(t('openings.play.after', { moves: choice.line.map((m, i) => (i % 2 ? m : numbered(choice.line, i))).join(' ') }))}</p>}
         <fieldset>
           <legend className="font-bold">{t('play.opponent')}</legend>
-          <div className="mt-1 border-t-[1.5px] border-ink">
+          <div className="mt-1 border-t-[1.5px] border-ink stack:gap-x-5 stack:sm:grid stack:sm:grid-cols-2">{/* two columns on a tablet: Start stays on the screen */}
             {BOT_LEVELS.map((level) => <div key={level}>{radio(`${t(`games.bot.${level}`)}: ${t(`openings.bot.${level}`)}`, spec.kind === 'bot' && spec.level === level, () => setSpec({ kind: 'bot', level }))}</div>)}
             {radio(t('openings.bot.stockfish'), spec.kind === 'stockfish', () => setSpec({ kind: 'stockfish', elo }))}
           </div>
@@ -170,6 +188,17 @@ function Setup({ names, asked, askedOwn, askedSide, other, spec, setSpec, onStar
       </form>
     </Split>
   );
+}
+
+/** Writes a finished game to Games, for the analysis and the profile, and returns its id. The id is made from the PGN, so
+ *  the same game is written once; the time keeps two games with the same moves apart. */
+async function store(game: OpeningGame, opponent: string): Promise<string> {
+  const me = await pgnPlayerName(), at = new Date(game.ended!);
+  const [white, black] = game.you === 'w' ? [me, opponent] : [opponent, me];
+  const row = (await pgnToGame(pgn(stateOf(game), white, black, { Event: BOT_EVENT, Date: PGN_DATE(at), Time: at.toTimeString().slice(0, 8), ...openingTags(game) }), game.you === 'w' ? 'white' : 'black', at.getTime()))!;
+  await addGames([row]);
+  void import('@/lib/analysis/queue').then(({ queue }) => queue.start());
+  return row.id;
 }
 
 const PGN_DATE = (d: Date) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
@@ -215,28 +244,32 @@ function Game({ game, names, update, leave }: { game: OpeningGame; names: Names;
       if (!san) throw new Error(`bad bot move: ${uci}`);
       return san;
     };
-    reply().then((san) => { if (live) latest.current({ ...game, moves: [...game.moves, san] }); }, () => { if (live) setFailed(true); });
+    reply().then((san) => {
+      if (!live) return;
+      const now = kept(); // another tab's bot may have answered first: one reply, not two
+      latest.current(now && now.moves.length > game.moves.length && game.moves.every((m, i) => m === now.moves[i]) ? now : { ...game, moves: [...game.moves, san] });
+    }, () => { if (live) setFailed(true); });
     return () => { live = false; };
   }, [game, state, over, yours, next, t, tries]);
 
   const play = (san: string | null) => { if (san && yours) update({ ...game, moves: [...game.moves, san] }); };
-  const back = takeBack(game);
+  const back = takeBack(game), moved = back !== game; // with no move of yours there is no game to keep or review
+  const early = !!game.resigned && game.moves.slice(game.start).filter((_, i) => ((game.start + i) % 2 ? 'b' : 'w') === game.you).length < MIN_MOVES;
+  useEffect(() => {
+    if (!over || !moved || early || game.saved) return;
+    let live = true; // a new game may start before this one is written: it is written all the same
+    store(game, stored).then((id) => { if (live) latest.current({ ...game, saved: id }); }, (e) => { if (live) setSaveError(errorLine(e)); });
+    return () => { live = false; };
+  }, [game, over, moved, early, stored]);
   const redo = () => { setFailed(false); setTries((n) => n + 1); };
   async function review() {
     try {
-      let id = game.saved && (await db.games.get(game.saved)) ? game.saved : undefined; // it may have been deleted from Games since
-      if (!id) {
-        const me = await pgnPlayerName(), g = guide(game.guide), now = new Date();
-        const [white, black] = game.you === 'w' ? [me, stored] : [stored, me];
-        const row = await pgnToGame(pgn(state, white, black, { Event: BOT_EVENT, Date: PGN_DATE(now), ...(g && { Opening: g.families[0], ECO: g.eco }) }), game.you === 'w' ? 'white' : 'black', now.getTime());
-        await addGames([row!]);
-        id = row!.id;
-        update({ ...game, saved: id });
-        void import('@/lib/analysis/queue').then(({ queue }) => { queue.prioritise(id!); void queue.start(); });
-      }
+      const id = game.saved && (await db.games.get(game.saved)) ? game.saved : await store(game, stored); // it may have been deleted from Games since
+      if (id !== game.saved) update({ ...game, saved: id });
+      void import('@/lib/analysis/queue').then(({ queue }) => queue.prioritise(id));
       router.push(localeHref(locale, `/games/${encodeURIComponent(id)}`));
     } catch (e) {
-      setSaveError((e as Error).message);
+      setSaveError(errorLine(e));
     }
   }
 
@@ -253,7 +286,7 @@ function Game({ game, names, update, leave }: { game: OpeningGame; names: Names;
   return (
     <Split label={t('play.gameLabel')} head={(
       <>
-        {title(nameOf(game, names, named, t('openings.play.title')), heading)}
+        <Title text={nameOf(game, names, named, t('nav.play'))} ref={heading} />
         <p className="mt-1 text-ink-soft">{t(`play.youPlay.${game.you}`)} {t('play.opponent')}: {name}</p>
       </>
     )} board={(
@@ -266,11 +299,11 @@ function Game({ game, names, update, leave }: { game: OpeningGame; names: Names;
       {over ? (
         <ResultBlock verdict={result} verdictTestid="play-result" actions={(
           <>
-            <Button variant="primary" onClick={review}>{t('openings.play.review')}</Button>
-            <Button variant="quiet" onClick={() => update({ ...game, moves: game.moves.slice(0, game.start), resigned: undefined, saved: undefined })}>{t('openings.play.again')}</Button>
+            {moved && <Button variant="primary" onClick={review}>{t('openings.play.review')}</Button>}
+            <Button variant="quiet" onClick={() => update({ ...game, moves: game.moves.slice(0, game.start), resigned: undefined, ended: undefined, saved: undefined })}>{t('openings.play.again')}</Button>
             <Button variant="quiet" onClick={leave}>{t('play.newGame')}</Button>
           </>
-        )}><p className="max-w-[40rem]">{t('openings.play.reviewNote')}</p></ResultBlock>
+        )}>{moved && <p className="max-w-[40rem]">{t(early && !game.saved ? 'openings.play.earlyNote' : 'openings.play.reviewNote')}</p>}</ResultBlock>
       ) : (
         <>
           {game.guide && <p aria-live="polite" data-testid="play-note" className="min-h-12 max-w-[40rem]">{note}</p>}
@@ -281,15 +314,16 @@ function Game({ game, names, update, leave }: { game: OpeningGame; names: Names;
       {saveError && <p role="alert" className="text-danger">{t('openings.play.saveFailed', { error: saveError })}</p>}
       {failed && (
         <div role="alert" className="space-y-2">
-          <p className="font-bold text-danger">{t('play.botFailed')}</p>
+          <p className="font-bold text-danger">{t(navigator.onLine ? 'play.botFailed' : 'play.botOffline')}</p>
           <Button onClick={redo}>{t('play.tryAgain')}</Button>
         </div>
       )}
-      <div className="max-h-40 overflow-y-auto"><LineList moves={game.moves} label={t('play.movesLabel')} /></div>
+      {/* reversed, a box opens at its foot, and the key opens it again after each move: the latest move is in view */}
+      <div key={n} className="flex max-h-40 flex-col-reverse overflow-y-auto"><LineList moves={game.moves} label={t('play.movesLabel')} /></div>
       {!over && (
         <div className="flex flex-wrap gap-x-5 gap-y-3">
           <Button disabled={back === game} onClick={() => { setFailed(false); update(back); }}>{t('openings.play.takeBack')}</Button>
-          <Button onClick={() => { const r = resign(state, game.you); if (r !== state) update({ ...game, resigned: true }); }}>{t('play.resign')}</Button>
+          <Button onClick={() => { const r = resign(state, game.you); if (r !== state && window.confirm(t('play.resignAsk'))) update({ ...game, resigned: true }); }}>{t('play.resign')}</Button>
           <Button variant="quiet" onClick={leave}>{t('play.newGame')}</Button>
           {game.guide && <Link href={`/openings/${game.guide}`} className="link min-h-11 content-center">{t('openings.play.guide')}</Link>}
         </div>

@@ -26,6 +26,8 @@ export const getDepth = async () => {
   const v = await get('depth');
   return v === undefined ? ((await getLevel()) === 'strong' ? STRONG_DEPTH : DEFAULT_DEPTH) : clampDepth(v);
 };
+/** Whether the player chose a depth, rather than following the level's. */
+export const depthChosen = async () => (await get('depth')) !== undefined;
 export const setDepth = (v: unknown) => put('depth', clampDepth(v));
 
 /** The review's live engine. `seconds` 0 searches to `depth`; otherwise it searches for that long. */
@@ -61,6 +63,9 @@ export const pgnPlayerName = async () => { const u = await getUsernames(); retur
 export const getPgnNames = async () => str(await get('pgnNames'));
 export const setPgnNames = (v: string) => put('pgnNames', str(v));
 export const setUsernames = (u: Usernames) => put('usernames', { lichess: str(u.lichess), chesscom: str(u.chesscom) });
+/** One site's name, the other left as stored now: another tab may have changed it since this one read them. */
+export const setUsername = (site: keyof Usernames, name: string) =>
+  db.transaction('rw', db.settings, async () => setUsernames({ ...(await getUsernames()), [site]: name }));
 /** After Sign in with Lichess or a first import: that name becomes the site's username, unless one was already set. Returns the name in use. */
 export async function adoptLichessName(name: string, site: keyof Usernames = 'lichess'): Promise<string> {
   const u = await getUsernames();
@@ -204,3 +209,10 @@ export async function getStatSpeeds(): Promise<Speed[]> {
   return speeds;
 }
 export const setStatSpeeds = (v: Speed[]) => put('statSpeeds', clampSpeeds(v));
+/** One speed ticked or not, the others as stored now (another tab may have changed them). Returns the speeds counted. */
+export const setStatSpeed = (s: Speed, on: boolean): Promise<Speed[]> =>
+  db.transaction('rw', db.settings, db.games, async () => {
+    const now = await getStatSpeeds(), next = SPEEDS.filter((x) => (x === s ? on : now.includes(x)));
+    await setStatSpeeds(next);
+    return next;
+  });

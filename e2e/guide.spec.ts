@@ -37,7 +37,7 @@ test("/guide draws the loop with Otto where a new player is, then the week's ste
 });
 
 test("the Index and the landing page lead to the guide", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/more");
   await expect(page.getByRole("link", { name: "Guide: how it works, in pictures" })).toHaveAttribute("href", "/guide");
   await (await navLink(page, "Main", "Guide")).click();
   await expect(page).toHaveURL(/\/guide$/);

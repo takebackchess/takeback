@@ -5,7 +5,7 @@ import { FIELD, GroupHead, NOTE, Row } from '@/components/settings/Entry';
 import { Section } from '@/components/settings/Section';
 import { useT } from '@/components/i18n/I18nProvider';
 import { PREFS_EVENT } from '@/components/prefs/PrefsProvider';
-import { DEFAULT_DEPTH, MAX_DEPTH, MIN_DEPTH, clampDepth, getDepth, getUsernames, setDepth, setUsernames, type Usernames } from '@/lib/settings';
+import { DEFAULT_DEPTH, MAX_DEPTH, MIN_DEPTH, clampDepth, depthChosen, getDepth, getUsernames, setDepth, setUsername } from '@/lib/settings';
 import { USERNAME, validUsername, type Site } from '@/lib/import/check';
 
 const SITE_NAME: Record<Site, string> = { lichess: 'Lichess', chesscom: 'Chess.com' };
@@ -19,7 +19,6 @@ export default function Preferences() {
   const [depth, setDepthValue] = useState(String(DEFAULT_DEPTH));
   const loaded = useRef(''); // the depth as stored: written only when changed, so an unset depth keeps following the level
   const [message, setMessage] = useState('');
-  const saved = useRef<Usernames>({ lichess: '', chesscom: '' }); // the names as stored: a name that breaks the site's rule isn't
   const [bad, setBad] = useState<Partial<Record<Site, boolean>>>({}); // shown once the field is left
   const touched = useRef(false); // an edit not stored yet: a late load must not wipe it
   const unsaved = useRef<Partial<Record<Site, boolean>>>({}); // a name typed that breaks the rule: a load keeps it, not the rest
@@ -27,14 +26,14 @@ export default function Preferences() {
 
   useEffect(() => {
     let alive = true;
-    const load = () => Promise.all([getUsernames(), getDepth()]).then(([u, d]) => {
+    const load = () => Promise.all([getUsernames(), getDepth(), depthChosen()]).then(([u, d, chosen]) => {
       if (!alive || touched.current) return;
       if (!unsaved.current.lichess) setLichess(u.lichess);
       if (!unsaved.current.chesscom) setChesscom(u.chesscom);
-      saved.current = u;
       setDepthValue(String(d));
       // a level picked above moves a depth that follows it: the field shows the new one, and the line under it says so
-      if (loaded.current && loaded.current !== String(d)) setMessage(t('settings.depth.now', { depth: d }));
+      // (not of a depth the player chose, brought by a restore)
+      if (!chosen && loaded.current && loaded.current !== String(d)) setMessage(t('settings.depth.now', { depth: d }));
       loaded.current = String(d);
     }, () => {});
     void load();
@@ -53,8 +52,7 @@ export default function Preferences() {
     unsaved.current = { ...unsaved.current, [site]: !fine(site, v) };
     if (unsaved.current[site]) return;
     setBad((b) => ({ ...b, [site]: false }));
-    saved.current = { ...saved.current, [site]: v };
-    store(setUsernames(saved.current));
+    store(setUsername(site, v));
   };
   const leaveName = (e: React.FocusEvent<HTMLInputElement>) => {
     const site = e.target.name as Site;

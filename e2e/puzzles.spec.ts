@@ -77,6 +77,32 @@ test("hub: one drill to do now, then goals with their drills, then the whole she
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("hub doors: five side by side on a wide screen, the open list under them all; rows on a phone; a link opens its door", async ({ page }) => {
+  await servePuzzles(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/puzzles#think");
+  const doors = page.locator("details[name=puzzle-goal] > summary");
+  const box = async (l: ReturnType<Page["locator"]>) => (await l.boundingBox())!;
+  await expect(page.locator("#think")).toHaveAttribute("open", "");
+  await expect(doors.nth(2)).toBeInViewport({ ratio: 1 });
+  const tops = await doors.evaluateAll((all) => all.map((x) => Math.round(x.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+  const [first, last, list] = [await box(doors.first()), await box(doors.last()), await box(page.locator("#think ul"))];
+  expect(list.y).toBeGreaterThanOrEqual(last.y + last.height - 1);
+  expect([Math.round(list.x), Math.round(list.x + list.width)]).toEqual([Math.round(first.x), Math.round(last.x + last.width)]);
+  // the keyboard opens a door, and its drills are the next stops
+  await doors.last().focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#quick ul")).toBeVisible();
+  await expect(page.locator("#think ul")).toBeHidden();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#quick").getByRole("link", { name: "Streak", exact: true })).toBeFocused();
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect((await box(doors.nth(1))).y).toBeGreaterThan((await box(doors.first())).y + 60);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("the whole board and the move box are in the window without scrolling", async ({ page }) => {
   await servePuzzles(page);
   for (const [width, height] of [[1366, 700], [1366, 650], [1920, 950]]) {
@@ -147,7 +173,7 @@ test("focus: only the board and the move box, through the next puzzle, until Esc
 
 /** A club player: rated puzzles start at 1500, the fixtures' level, and a miss costs points. */
 async function atClub(page: Page) {
-  await page.goto("/");
+  await page.goto("/more");
   await page.getByRole("radio", { name: "Club or online" }).click();
   await expect.poll(() => page.evaluate(() => new Promise((res) => {
     const open = indexedDB.open("blindspot");
@@ -201,12 +227,15 @@ test("rated: solve raises the rating, next puzzle, wrong move fails; fits 375 px
   expect(solutionBtn.y).toBeGreaterThan(statusBox.y);
   expect(solutionBtn.y).toBeLessThan((await page.getByLabel("Your move").boundingBox())!.y);
 
-  // A retry plays the same puzzle again and is not rated again.
+  // Taking the move back goes on with the same puzzle, which is not rated again; the whole line again is offered only later in a line.
+  await expect(page.locator("[data-state]")).toHaveAttribute("data-state", "missed");
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
   const rating = page.getByTestId("puzzle-rating");
   const rated = await rating.textContent();
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("button", { name: "Take it back" }).click();
   await expect(root).toHaveAttribute("data-puzzle-id", id2);
   await expect(status).toContainText("Your turn");
+  await expect(page.locator("[data-state]")).toHaveAttribute("data-state", "turn");
   await typeMove(page, "Zz9");
   await expect(status).toHaveText("Not a legal move: 'Zz9'");
   await typeMove(page, wrong.from + wrong.to + (wrong.promotion ?? ""));
@@ -284,7 +313,7 @@ test("due: an answer that couldn't be saved says so, without a date for its next
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await expect(page.getByTestId("puzzle-status")).toContainText("Your turn");
   await typeMove(page, "e1e8");
-  await expect(page.getByText(/Couldn't save this attempt/)).toBeVisible();
+  await expect(page.getByText(/Couldn't save this/)).toBeVisible();
   await page.waitForTimeout(500);
   await expect(page.getByTestId("due-next")).toHaveCount(0);
 });
@@ -391,8 +420,9 @@ test("mistakes: due card solved, due count drops", async ({ page }) => {
   expect(n).toBeGreaterThan(0);
 
   await page.goto("/puzzles/mistakes");
-  await expect(page.getByTestId("puzzle-status")).toContainText("Your turn");
-  await expect(page.getByText(/From your game/)).toBeVisible();
+  // the opponent's move that led there is named, as in a rated puzzle; the kind of mistake waits for the result
+  await expect(page.getByTestId("puzzle-status")).toContainText(/(White|Black) played .+ Your turn/);
+  await expect(page.getByText(/From your game\./)).toBeVisible();
   const id = (await page.locator("[data-puzzle-id]").getAttribute("data-puzzle-id"))!;
   // the card is the line from the stored bestLine: type the player's moves, the replies play themselves
   const card = await page.evaluate((id) => new Promise<{ fen: string; bestUci: string; bestLine?: string[] }>((res, rej) => {
@@ -473,7 +503,7 @@ test("critical moment: solved, then the shared result with the engine line, the 
   await expect(result.getByText("Found: b4 was the move.")).toBeVisible();
   await expect(result.getByTestId("critical-gap")).toHaveText("The second-best move would have cost 20% of your winning chances.");
   await expect(result.getByTestId("drill-line")).toHaveText(/^The engine's line: 9\. b4 Ba7 10\. b5 axb5 11\. axb5$/);
-  await expect(result).toContainText(/In the game you played .?h3.? \(0\.0\)\. It cost 10% of your winning chances\./);
+  await expect(result).toContainText(/In the game you played .?h3.? \(0\.0 for you\)\. It cost 10% of your winning chances\./);
   await expect(page.getByRole("button", { name: "Next puzzle" })).toHaveCount(1); // the result's own, not a second one
   await page.keyboard.press("ArrowRight");
   await expect(result.getByTestId("drill-line").locator('[aria-current="step"]')).toHaveText("9. b4");
@@ -761,7 +791,7 @@ async function slipOnSecondMove(page: Page) {
   return p;
 }
 
-test("one move back: after a wrong move, try again from that move; the first try stays the result", async ({ page }) => {
+test("take it back: after a wrong move, try again from that move; the first try stays the result", async ({ page }) => {
   await servePuzzles(page);
   await atClub(page);
   await page.goto("/puzzles/rated");
@@ -770,7 +800,8 @@ test("one move back: after a wrong move, try again from that move; the first try
   const rating = page.getByTestId("puzzle-rating");
   await expect(rating).toContainText(/\(-\d+\)/);
   const rated = await rating.textContent();
-  await page.getByRole("button", { name: "One move back" }).click();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible(); // the whole line, from its start
+  await page.getByRole("button", { name: "Take it back" }).click();
   await expect(status).toContainText("Back before your move.");
   await expect(page.getByLabel("Your move")).toBeEnabled();
   await typeMove(page, sans[2]);
@@ -800,7 +831,7 @@ test("show solution: the whole line from the start, stepped with the arrow keys,
   const { sans } = await slipOnSecondMove(page);
   await page.getByRole("button", { name: "Show solution" }).click();
   await expect(status).toContainText("The solution from the start");
-  for (const name of ["Try again", "One move back", "Show solution"]) await expect(page.getByRole("button", { name })).toHaveCount(0);
+  for (const name of ["Try again", "Take it back", "Show solution"]) await expect(page.getByRole("button", { name })).toHaveCount(0);
   // it opens on the first move of the line, not empty and not after the moves you found
   await expect(page.getByTestId("puzzle-solution")).toContainText(sans[0]);
   await expect(status).toContainText(`Solution: `);

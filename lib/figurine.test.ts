@@ -3,6 +3,8 @@ import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { splitMoves, splitPieces } from './figurine';
 import { figurines } from '@/components/chess/San';
+import { I18nProvider } from '@/components/i18n/I18nProvider';
+import type { Locale } from '@/lib/i18n/config';
 
 describe('splitPieces', () => {
   it('finds each SAN piece move: its letter, then the rest of the move', () => {
@@ -38,6 +40,14 @@ describe('figurines', () => {
     expect(out).toContain('<bdi dir="ltr">O-O</bdi>');
     expect(out).toContain('<bdi dir="ltr"><span class="whitespace-nowrap"><span class="fig fig-N">N</span>f6</span></bdi>');
     expect([...out].filter((c) => [0x200e, 0x200f, 0x2066, 0x2067, 0x2068, 0x2069].includes(c.charCodeAt(0)))).toEqual([]);
+  });
+  it('holds the letter of the page language under the figurine', () => {
+    const letters = (locale: Locale) => renderToStaticMarkup(createElement(I18nProvider, { locale, messages: {} } as Parameters<typeof I18nProvider>[0], figurines('Kf1 Qf1 Rf1 Bf1 Nf1')))
+      .replace(/<[^>]+>/g, '');
+    expect(letters('en')).toBe('Kf1 Qf1 Rf1 Bf1 Nf1');
+    expect(letters('de')).toBe('Kf1 Df1 Tf1 Lf1 Sf1');
+    expect(letters('es')).toBe('Rf1 Df1 Tf1 Af1 Cf1');
+    expect(letters('ru')).toBe('Крf1 Фf1 Лf1 Сf1 Кf1');
   });
   it('keeps a numbered line in one isolate, so it reads in order', () => {
     expect(html('המסע 12... Nf6 13. Bxe5')).toBe('המסע <bdi dir="ltr">12... <span class="whitespace-nowrap"><span class="fig fig-N">N</span>f6</span> 13. <span class="whitespace-nowrap"><span class="fig fig-B">B</span>xe5</span></bdi>');

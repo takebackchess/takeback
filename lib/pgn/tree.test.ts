@@ -59,3 +59,9 @@ it('names the first move it cannot play, and rejects unbalanced variations', () 
   expect(() => parsePgnTree('1. e4 e5)')).toThrow(PgnMoveError);
   expect(() => parsePgnTree('(1. e4)')).toThrow(PgnMoveError);
 });
+
+it('reads moves with the signs people add, and leaves the comments alone', () => {
+  const t = parsePgnTree('1. e4 a6 2. e5 d5 3. exd6 (e.p.) {e.p. ♘ ±} (3. ♘f3± e6 ±) 3... Qxd6++ *');
+  expect(lines(t.kids)).toEqual(['e4 a6 e5 d5 exd6 Qxd6', 'e4 a6 e5 d5 Nf3 e6']);
+  expect(t.kids[0].kids[0].kids[0].kids[0].kids[0].comment).toBe('e.p. ♘ ±');
+});

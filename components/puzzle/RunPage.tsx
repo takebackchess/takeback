@@ -1,12 +1,13 @@
 'use client';
 
-import Blank from '@/components/comic/Blank';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { PanelArt } from '@/components/comic/Panel';
 import RunPlayer from '@/components/puzzle/RunPlayer';
 import RunResult, { RunCells, RunVerdict } from '@/components/puzzle/RunResult';
 import { getRating } from '@/lib/puzzles/rating';
 import { startRating } from '@/lib/puzzles/runs/ladder';
-import { remainingMs, stormEvent, stormStart, type StormState } from '@/lib/puzzles/runs/storm';
+import { BONUS_MS, PENALTY_MS, STORM_MS, remainingMs, stormEvent, stormStart, type StormState } from '@/lib/puzzles/runs/storm';
+import { STREAK, TIMED } from '@/lib/comic/runs';
 import { ghostAt } from '@/lib/puzzles/runs/ghost';
 import { bestRun, ghostRun, saveRun } from '@/lib/puzzles/runs/store';
 import type { PuzzleRunRow } from '@/lib/types';
@@ -47,7 +48,7 @@ export default function RunPage({ mode }: { mode: Mode }) {
   const [run, setRun] = useState<Run | null>(null);
   const [now, setNow] = useState(0);
   const [say, setSay] = useState('');
-  const [saveError, setSaveError] = useState('');
+  const [unsaved, setUnsaved] = useState(false); // <SaveFailed> says why
   const runRef = useRef<Run | null>(null); // the source of truth; `run` mirrors it for rendering
   const mark = useRef(0);
   const saving = useRef<Promise<unknown>>(Promise.resolve());
@@ -79,7 +80,7 @@ export default function RunPage({ mode }: { mode: Mode }) {
     setRun(r);
     setNow(at);
     setSay('');
-    setSaveError('');
+    setUnsaved(false);
   }
 
   function update(next: Run) {
@@ -97,7 +98,7 @@ export default function RunPage({ mode }: { mode: Mode }) {
     // The run ends here, exactly once.
     if (next.solved + next.misses === 0) return;
     saving.current = saveRun({ mode, score: next.solved, misses: next.misses, combo: next.bestCombo, solves: next.solves, at: end, durationMs: end - next.startedAt })
-      .catch((e) => setSaveError(t('puzzles.runSaveFailed', { error: (e as Error).message })));
+      .catch(() => setUnsaved(true));
   }
 
   // The clock starts with the first puzzle on the board, not while it loads.
@@ -163,9 +164,28 @@ export default function RunPage({ mode }: { mode: Mode }) {
   else if (!info) body = <p className="text-ink-soft">{t('puzzles.loading')}</p>;
   else if (!run)
     body = (
-      <Blank action={<Button variant="primary" onClick={begin}>{t('puzzles.start')}</Button>}>
-        {mode === 'race' && (info.ghost ? t('puzzles.ghostSolved', { score: info.ghost.score }) : t('puzzles.noGhost'))}
-      </Blank>
+      <>
+        {/* the rules, drawn; a screen reader gets the sentence */}
+        <p className="sr-only">{mode === 'race' && `${t('puzzles.rules.storm')} `}{t(`puzzles.rules.${mode}`)}</p>
+        <div aria-hidden="true" className="c-rules">
+          {(timed ? TIMED : STREAK).map((p, i) => (
+            <div key={i} className="c-panel c-new">
+              <PanelArt p={p} />
+              {timed && <div className="c-bang">{[clock(STORM_MS), `+${BONUS_MS / 1000}`, `−${PENALTY_MS / 1000}`][i]}{i > 0 && <small> {t('puzzles.rule.sec')}</small>}</div>}
+            </div>
+          ))}
+        </div>
+        <div className="c-start">
+          <Button variant="primary" onClick={begin}>{t('puzzles.start')}</Button>
+          <div className="min-w-0">
+            <p className="text-title font-bold">
+              {!info.best ? t('puzzles.noRuns') : !info.best.score ? t('puzzles.noSolves')
+                : <T k="puzzles.yourBest" vars={{ score: info.best.score }} components={{ n: (x) => <span className="font-num">{x}</span> }} />}
+            </p>
+            {mode === 'race' && <p>{info.ghost ? t('puzzles.ghostSolved', { score: info.ghost.score }) : t('puzzles.noGhost')}</p>}
+          </div>
+        </div>
+      </>
     );
   else {
     const left = run.over ? 0 : remainingMs(run, now);
@@ -181,13 +201,14 @@ export default function RunPage({ mode }: { mode: Mode }) {
         previous={info.best?.score}
         attempted={run.solved + run.misses > 0}
         exhausted={run.exhausted}
+        unsaved={unsaved}
         onAgain={again}
       />
     );
     // a streak's board stays up after the run, with its figures, and its verdict goes beside the board (under it on
     // phones), so the end of a run doesn't push the board down
     figures = (!run.over || !timed) && (
-          <div className={`flex flex-wrap gap-x-10 gap-y-2 ${timed ? 'items-end' : 'items-center'}`}>
+          <div className={`run-figures flex flex-wrap gap-x-10 gap-y-2 ${timed ? 'items-end' : 'items-center'}`}>
             {timed && (
               <p className={BIG}>
                 <span className="sr-only">{t('puzzles.timeLeft')} </span>
@@ -230,17 +251,9 @@ export default function RunPage({ mode }: { mode: Mode }) {
   return (
     // overflow-x-clip: chessground file coords overhang the board by ~1 px at 375 px
     <main className={`${MAIN} overflow-x-clip`}>
-      {/* A fact, led by the mode's name: your best before a run; the full name stands in while loading, during a run
-          and after it, when the run's own fact is the result's verdict */}
-      <DrillHeader id="run-h" lead={run ? undefined : t(`puzzles.rules.${mode}`)} title={
-        run || !info ? t(`puzzles.runTitle.${mode}`)
-          : !info.best ? t('puzzles.noRuns', { mode: name })
-          : info.best.score > 0 ? <T k="puzzles.yourBest" vars={{ mode: name, score: info.best.score }} components={{ n: (x) => x }} />
-          : t('puzzles.noSolves', { mode: name })
-      } actions={figures} />
+      <DrillHeader id="run-h" title={t(`puzzles.runTitle.${mode}`)} actions={figures} />
       <div ref={region} tabIndex={-1} style={{ outline: 'none' }}>{body}</div>
       <p aria-live="polite" className="sr-only">{say}</p>
-      {saveError && <p role="alert" className="mt-4 font-bold text-danger">{saveError}</p>}
     </main>
   );
 }

@@ -12,7 +12,7 @@ import type { GameRow } from '@/lib/types';
 import { BLANK, SHEET, SHEET_HEAD, SheetHead } from './parts';
 
 /** A recent game: the move that decided it (the biggest drop not held back for your own review) and the time it got. */
-export type Recent = { game: GameRow; held: boolean; opening: string; move?: { ply: number; san: string; ms?: number } };
+export type Recent = { game: GameRow; held: boolean; opening: string; move?: { ply: number; san: string; fen: string; uci: string; ms?: number } };
 const PTS = { win: 1, draw: 0.5, loss: 0 } as const;
 
 /** The last few games as a sheet, drawn as /games draws a game: your result (a loss's 0 stays ink: a loss is not a
@@ -51,9 +51,9 @@ export default function RecentGames({ recent, actions, blank }: { recent: Recent
                 <th scope="row" className="py-2.5 pe-3 text-start font-normal">
                   <Link href={`/games/${encodeURIComponent(game.id)}${move ? `?ply=${move.ply}` : ''}`} aria-label={rowName(game, held ? undefined : move?.san)}
                     className="text-base font-bold text-ink no-underline [overflow-wrap:anywhere] after:absolute after:inset-0"><bdi>{name}</bdi></Link>
-                  {opening && <span className="block text-sm text-ink-soft">{named(opening)}</span>}
+                  {opening && <span className="block text-sm text-ink-soft [overflow-wrap:anywhere] hyphens-auto">{named(opening)}</span>}
                 </th>
-                <td className="py-2.5 text-end">
+                <td className="py-2.5 text-end [&>span]:justify-end">
                   {held ? <span className="text-sm text-ink-soft">{t('games.selfFirst')}</span>
                     : move ? (
                       <DecidingMove san={move.san} ms={move.ms} />

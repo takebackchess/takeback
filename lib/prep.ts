@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 import { db } from '@/lib/db';
-import { nameKeys, sideOf } from '@/lib/import/map';
+import { tagValue } from '@/lib/games/filter';
+import { nameKeys, sideOf, STANDARD } from '@/lib/import/map';
 import { splitPgns } from '@/lib/pgn/parse';
 import { posKey, REP_PLIES, repertoirePgn, type RepLine } from '@/lib/openings/repertoire';
 import { openingFamily, points } from '@/lib/openings';
@@ -50,13 +51,14 @@ export function openingPlies(pgn: string, n: number): { fen: string; san: string
   } catch { return null; }
 }
 
+
 /** An opponent's games from PGN text, as opponentBranches reads them: their colour from `name` (comma-separated names
  *  match as in the PGN import); games they didn't play are left out. Undated games count as new. The newest PGN_GAMES. */
 export function pgnGames(text: string, name: string, now = Date.now()): GameRow[] {
   const keys = nameKeys(name);
-  return splitPgns(text).flatMap((pgn): GameRow[] => {
+  return [...new Set(splitPgns(text).map((pgn) => pgn.trim()))].flatMap((pgn): GameRow[] => { // the same game twice counts once, as in the import
     const h = Object.fromEntries([...pgn.matchAll(/^\[(\w+)\s+"(.*)"\]\s*$/gm)].map((m) => [m[1], m[2]]));
-    const side = sideOf(h, keys);
+    const side = STANDARD.test(tagValue(h.Variant) ?? '') ? sideOf(h, keys) : undefined;
     const d = /^(\d{4})\.(\d\d)\.(\d\d)$/.exec(h.Date ?? '');
     const result = ['1-0', '0-1', '1/2-1/2'].includes(h.Result) ? h.Result : '*';
     return side ? [{ id: '', userColor: side, result, pgn, date: d ? Date.UTC(+d[1], +d[2] - 1, +d[3]) : now } as unknown as GameRow] : [];
@@ -99,15 +101,18 @@ export const sheetFromParam = (list: SavedSheet[], param: string | null) =>
 
 const sanOf = (fen: string, uci: string) => new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san;
 
-/** Their moves in the first PREP_PLIES plies of their games against `you`, transpositions merged; recent games come
+/** Their moves in the first PREP_PLIES plies of their games against `you`, transpositions merged under the move order most
+ *  of the games took; recent games come
  *  first (half every HALF_LIFE_DAYS), while the shown counts, shares and scores are exact. `every` (a PGN), or a sample
  *  of SMALL_SAMPLE games or fewer: all of them, even one played once, the PGN_BRANCHES most played; else at most
- *  MOVES_PER_POSITION per position reached in 1 of REACH_SHARE games, TOP_BRANCHES in all. */
+ *  MOVES_PER_POSITION per position reached in 1 of REACH_SHARE games, TOP_BRANCHES in all, and the moves
+ *  of theirs that lead to those. */
 export function opponentBranches(games: GameRow[], you: Side, lines: RepLine[], now = Date.now(), every = false): Branch[] {
   const them = you === 'white' ? 'black' : 'white';
   type Move = { san: string; uci: string; games: number; weight: number; points: number };
-  type Pos = { fen: string; path: string[]; reached: number; moves: Map<string, Move> };
-  const pos = new Map<string, Pos>();
+  /** `ways`: how many games came from each position before it (`posKey|SAN`); `path`: the first of them, whole. */
+  type Pos = { path: string[]; ways: Map<string, number>; reached: number; moves: Map<string, Move> };
+  const pos = new Map<string, Pos>(); // your positions too: a path runs through both sides' moves
   let read = 0;
   for (const g of games) {
     if (g.userColor !== them || g.result === '*') continue;
@@ -116,10 +121,13 @@ export function opponentBranches(games: GameRow[], you: Side, lines: RepLine[], 
     read++;
     const w = 0.5 ** (Math.max(0, now - g.date) / 864e5 / HALF_LIFE_DAYS);
     const points = g.result === '1/2-1/2' ? 0.5 : g.result === (them === 'white' ? '1-0' : '0-1') ? 1 : 0;
+    const met = new Set<string>();
     plies.forEach((p, i) => {
-      if (p.fen.split(' ')[1] !== them[0]) return;
       const k = posKey(p.fen);
-      const s = pos.get(k) ?? pos.set(k, { fen: p.fen, path: plies.slice(0, i).map((x) => x.san), reached: 0, moves: new Map() }).get(k)!;
+      if (met.has(`${k}|${p.uci}`)) return; // a game that repeats a position counts once for each move it played there (239)
+      met.add(`${k}|${p.uci}`);
+      const s = pos.get(k) ?? pos.set(k, { path: plies.slice(0, i).map((x) => x.san), ways: new Map(), reached: 0, moves: new Map() }).get(k)!;
+      if (i) { const way = `${posKey(plies[i - 1].fen)}|${plies[i - 1].san}`; s.ways.set(way, (s.ways.get(way) ?? 0) + 1); }
       s.reached++;
       const m = s.moves.get(p.uci) ?? s.moves.set(p.uci, { san: p.san, uci: p.uci, games: 0, weight: 0, points: 0 }).get(p.uci)!;
       m.games++;
@@ -127,22 +135,43 @@ export function opponentBranches(games: GameRow[], you: Side, lines: RepLine[], 
       m.points += points;
     });
   }
+  // the usual way to a position, step by step back to the start: a line then always runs on from the one before it
+  const pathTo = (k: string): string[] => {
+    const path: string[] = [], been = new Set<string>();
+    for (let at = k; ;) {
+      const [way] = [...pos.get(at)!.ways].sort((a, b) => b[1] - a[1])[0] ?? [];
+      if (!way) return path;
+      if (been.has(at)) return pos.get(k)!.path; // pieces going back and forth: no way leads to the start
+      been.add(at);
+      const [from, san] = way.split('|');
+      path.unshift(san);
+      at = from;
+    }
+  };
   const all = every || read <= SMALL_SAMPLE;
   const min = all ? 1 : Math.ceil(read / REACH_SHARE);
-  const out: Branch[] = [];
-  for (const s of pos.values()) {
-    if (s.reached < min) continue;
-    for (const m of [...s.moves.values()].sort((a, b) => b.weight - a.weight).slice(0, all ? undefined : MOVES_PER_POSITION)) {
-      const c = new Chess(s.fen);
-      c.move(m.san);
-      out.push({
-        path: s.path, fen: s.fen, after: c.fen(), san: m.san, uci: m.uci, games: m.games, weight: m.weight, share: m.games / s.reached,
+  // most played first; on a tie the earlier move, so a line reads top-down
+  const order = (a: { weight: number; path: string[] }, b: { weight: number; path: string[] }) => b.weight - a.weight || a.path.length - b.path.length;
+  const main = [...pos].filter(([k, s]) => k.split(' ')[1] === them[0] && s.reached >= min).flatMap(([k, s]) => {
+    const path = pathTo(k);
+    return [...s.moves.values()].sort((a, b) => b.weight - a.weight).slice(0, all ? undefined : MOVES_PER_POSITION).map((m) => ({ path, san: m.san, weight: m.weight }));
+  }).sort(order).slice(0, all ? PGN_BRANCHES : TOP_BRANCHES);
+  // with each, their earlier moves on its path, a third choice too: a line without its start would show the share of a later position
+  const out = new Map<string, Branch>();
+  for (const { path, san } of main) {
+    const c = new Chess();
+    [...path, san].forEach((played, i, line) => {
+      const fen = c.fen(), k = posKey(fen), id = `${k}|${played}`;
+      c.move(played);
+      const s = pos.get(k), m = s && [...s.moves.values()].find((x) => x.san === played);
+      if (!m || fen.split(' ')[1] !== them[0] || out.has(id)) return;
+      out.set(id, {
+        path: line.slice(0, i), fen, after: c.fen(), san: m.san, uci: m.uci, games: m.games, weight: m.weight, share: m.games / s.reached,
         score: m.points / m.games,
       });
-    }
+    });
   }
-  // most played first; on a tie the earlier move, so a line reads top-down
-  return withAnswers(out.sort((a, b) => b.weight - a.weight || a.path.length - b.path.length).slice(0, all ? PGN_BRANCHES : TOP_BRANCHES), you, lines);
+  return withAnswers([...out.values()].sort(order), you, lines);
 }
 
 /** Your answer after each of their moves, from your repertoire as it is now: a saved sheet is answered again when it
@@ -176,8 +205,9 @@ export function playedOnce(games: GameRow[], moves: MoveRow[]): Map<string, stri
 /** A sheet row: their moves from where a line splits to where it splits again, under the row it splits from. */
 export type Row = { depth: number; from: number /* plies before the row */; sans: string[]; branches: Branch[] };
 
-/** The branches as a tree, most played first: a row runs while each move of theirs has one follow-up on the sheet, and
- *  splits where you or they played different moves (5.Re1 and 5.d4 both under 4...Nxe4). A branch reached only by a
+/** The branches as a tree, most played first: a row runs while each move of theirs has one follow-up on the sheet,
+ *  played in as many games with the same score, so its figures are true of all of it; it splits where you or they played different moves
+ *  (5.Re1 and 5.d4 both under 4...Nxe4), or where some of the games went another way. A branch reached only by a
  *  transposition starts its own row from move 1. */
 export function prepRows(branches: Branch[]): Row[] {
   const full = (b: Branch) => [...b.path, b.san];
@@ -197,7 +227,7 @@ export function prepRows(branches: Branch[]): Row[] {
     row.branches.push(b);
     row.sans = full(b).slice(from);
     const next = kids.get(b) ?? [];
-    if (next.length === 1) walk(next[0], depth, from, row);
+    if (next.length === 1 && next[0].share === 1 && next[0].games === b.games && next[0].score === b.score) walk(next[0], depth, from, row);
     else for (const k of next) walk(k, depth + 1, full(b).length);
   };
   for (const b of kids.get(undefined) ?? []) walk(b, 0, 0);
@@ -217,7 +247,7 @@ export function prepPgn(branches: Branch[], you: Side, title: string, hole: (pla
       { color: you, path: b.path, fen: b.fen, answer: b.uci, weak: false, san: b.san },
       ...(l ? [{ color: you, path: [...b.path, b.san], fen: b.after, answer: l.answer, weak: l.weak, san: l.san }] : []),
     ];
-  }), you, title, hole);
+  }), you, title, hole, true);
 }
 
 /** Games and points per game (0-1) for one side. */

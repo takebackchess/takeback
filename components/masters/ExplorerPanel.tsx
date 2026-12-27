@@ -13,14 +13,16 @@ const LOOKUP_DELAY_MS = 400;
 
 type State = { fen: string; kind: 'data'; data: ExplorerResult } | { fen: string; kind: 'signin' | 'missing' | 'rejected' | 'rate' | 'error' };
 
-/** Masters' moves in `fen`, looked up on demand; `played` is the move the game went on with. */
-export default function ExplorerPanel({ fen, played }: { fen: string; played?: string }) {
+/** Masters' moves in `fen`, looked up on demand; `played` is the move the game went on with. Not `online` (the "Use
+ *  online sources" switch): nothing is asked and nothing shown. */
+export default function ExplorerPanel({ fen, played, online }: { fen: string; played?: string; online: boolean }) {
   const t = useT();
   const f = useFormat();
   const pct = (n: number, of: number) => f.percent(of ? n / of : 0);
   const [state, setState] = useState<State>();
 
   useEffect(() => {
+    if (!online) return;
     let alive = true; // a response for an earlier ply is dropped
     const show = (data: ExplorerResult) => alive && setState({ fen, kind: 'data', data });
     // Stepping through plies must not queue a network lookup per ply: only a ply the user stays on is fetched.
@@ -32,8 +34,9 @@ export default function ExplorerPanel({ fen, played }: { fen: string; played?: s
     }, LOOKUP_DELAY_MS);
     explorer.cached(fen).then((d) => { if (d) { clearTimeout(t); show(d); } }, () => {});
     return () => { alive = false; clearTimeout(t); };
-  }, [fen]);
+  }, [fen, online]);
 
+  if (!online) return null;
   const s = state?.fen === fen ? state : undefined;
   let body;
   if (!s) body = <p className="text-ink-soft">{t('masters.explorer.loading')}</p>;

@@ -11,13 +11,15 @@ const overall = (s: QueueState) => Math.min(100, Math.floor((100 * (s.finished +
 
 export default function QueueStatus() {
   const [s, setS] = useState<QueueState | null>(null);
+  const [ran, setRan] = useState(false); // a game waited or was analysed since this page opened
   const t = useT();
   useEffect(() => {
     void queue.start(); // resume after a reload; no-op when nothing is pending
-    return queue.subscribe(setS);
+    return queue.subscribe((x) => { setS(x); if (x.pending) setRan(true); });
   }, []);
   // start() reports 'running' before the queue has read the database; showing that flashes a line into the nav
-  if (!s || (s.status !== 'error' && s.pending === 0 && !(s.light && s.status !== 'idle'))) return null;
+  const shown = s && !(s.status !== 'error' && s.pending === 0 && !(s.light && s.status !== 'idle'));
+  if (!s || !(shown || ran)) return null;
   // a re-tagged game's deep pass alone: one quiet line, no count, no time left, no "keep this tab open"
   const quiet = s.light && s.status !== 'error';
   const label =
@@ -30,13 +32,16 @@ export default function QueueStatus() {
     : t('queue.waiting', { pending: s.pending });
   // after the first game of a run: the games left (the current one half done, on average) times the average so far
   const min = s.status === 'running' && s.msPerGame ? Math.max(1, Math.round((s.msPerGame * (s.pending - 0.5)) / 60_000)) : 0;
-  return (
-    <span role="status" className="text-sm" data-testid="queue-status">
+  // read out once a game, not at every percent, and once at the end (259); the same element throughout, or the end goes unsaid
+  const say = !shown ? (s.status === 'idle' ? t('queue.finished') : '') : s.status === 'running' && !quiet ? t('queue.runningNoTotal', { game: s.finished + 1, games: s.finished + s.pending }) : label;
+  return (<>
+    <span role="status" className="sr-only">{say}</span>
+    {shown && <span className="text-sm" data-testid="queue-status">
       {/* analysis runs in this tab: closing it stops the queue until the next visit */}
       {label}{s.status === 'running' && !quiet && `, ${min > 0 ? t('queue.keepOpenLeft', { min }) : t('queue.keepOpen')}`}{' '}
       {s.status === 'running' && <button className="link" onClick={() => queue.pause()}>{t('queue.pause')}</button>}
       {s.status === 'error' && <button className="link" onClick={() => void queue.start()}>{t('queue.retry')}</button>}
       {s.status === 'paused' && <button className="link" onClick={() => queue.resume()}>{t('queue.resume')}</button>}
-    </span>
-  );
+    </span>}
+  </>);
 }

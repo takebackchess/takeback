@@ -7,7 +7,9 @@ import { T } from '@/components/i18n/T';
 import { PREFS_EVENT } from '@/components/prefs/PrefsProvider';
 import { Button, ButtonLink, PageHeader } from '@/components/ui';
 import { sheetTitle } from '@/components/ui/Sheet';
+import { moveNo } from '@/lib/puzzles/line';
 import { queue } from '@/lib/analysis/queue';
+import { ownMove } from '@/lib/comic/own';
 import { db } from '@/lib/db';
 import { getMoves } from '@/lib/games';
 import { blindSpots, type Spot } from '@/lib/home/blindSpots';
@@ -24,6 +26,7 @@ import { countedOpportunities } from '@/lib/stats';
 import Patterns from './Patterns';
 import RecentGames, { type Recent } from './RecentGames';
 import WeekChart from './WeekChart';
+import { errorLine } from '@/lib/saving';
 
 type Data = {
   today: string; games: number; analysed: number; week: DayRow[]; names: Usernames;
@@ -61,7 +64,7 @@ async function load(): Promise<Data> {
     const spent = at && (await db.opportunities.get([game.id, at.ply]))?.spentMs;
     return {
       game, held: held.has(game.id), opening: openingName(game.pgn, moves.map((m) => m.san)),
-      move: at && { ply: at.ply, san: `${Math.ceil(at.ply / 2)}${at.ply % 2 ? '.' : '...'}${at.san}`, ms: spent },
+      move: at && { ply: at.ply, san: `${moveNo(at.fen)}${at.san}`, fen: at.fen, uci: at.uci, ms: spent },
     };
   }));
   return { ...base, spots, early: early && spots.length > 0, provisional, grid: { games: grid.games, cells: grid.rows.map((r) => r.cells) }, recent };
@@ -103,7 +106,7 @@ export default function SeasonSheet() {
       chesscom && importChesscom({ username: chesscom, max: MAX_FETCH }, setStatus, t),
     ]);
     const added = runs.reduce((n, r) => n + (r.status === 'fulfilled' && r.value ? r.value.added : 0), 0);
-    const errors = runs.flatMap((r) => (r.status === 'rejected' ? [r.reason instanceof TypeError ? t('import.unreachable') : (r.reason as Error).message] : []));
+    const errors = runs.flatMap((r) => (r.status === 'rejected' ? [r.reason instanceof TypeError ? t('import.unreachable') : errorLine(r.reason)] : []));
     if (added) queue.start();
     const set = runs.flatMap((r) => (r.status === 'fulfilled' && r.value && r.value.calibrated ? [r.value.calibrated] : []))[0];
     if (set) { setCalibrated(set); window.dispatchEvent(new Event(PREFS_EVENT)); } // a first fetch set the level: say so
@@ -125,7 +128,7 @@ export default function SeasonSheet() {
 
   return (<>
     {/* the one action (today's session) sits by the title, so a phone meets it before the sheets */}
-    <PageHeader art="profile" title={<span data-testid="overview-title" className={`block ${sheetTitle()}`}>{title}</span>}
+    <PageHeader art={ownMove(data.recent.find((r) => r.move)?.move) ?? 'profile'} title={<span data-testid="overview-title" className={`block ${sheetTitle()}`}>{title}</span>}
       actions={data.analysed > 0 && <div data-testid="overview-next"><ButtonLink variant="primary" href="/">{t('home.session.title')}</ButtonLink></div>} />
     <div className="grid gap-x-6 gap-y-6 lg:grid-cols-12">
       {/* phones: a blank sheet puts its one action (the margin) first */}

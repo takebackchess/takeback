@@ -13,7 +13,7 @@ import { SectionHead } from '@/components/ui';
 import DrillHeader from '@/components/puzzle/DrillHeader';
 import { COL_HEAD, ROW_CELLS, ROW_FIGURE, Sheet } from '@/components/ui/Sheet';
 import { useFormat, useT } from '@/components/i18n/I18nProvider';
-import { formatScore } from '@/lib/analysis/score';
+import { yourScore } from '@/lib/analysis/score';
 import { disposeRefuteEngine, topMoves } from '@/lib/puzzles/refute';
 import { gradePositional, loadPositional, positionalProgress, type Graded, type PositionalCandidate, type PositionalStats } from '@/lib/puzzles/positional';
 import { toSan } from '@/lib/play/game';
@@ -37,7 +37,6 @@ function PositionalPage() {
   const [attempts, setAttempts] = useState<AttemptRow[]>([]);
   const [now, setNow] = useState(0);
   const [error, setError] = useState('');
-  const [saveError, setSaveError] = useState('');
   const [i, setI] = useState(0);
   const [grading, setGrading] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -88,8 +87,7 @@ function PositionalPage() {
     // a move the engine couldn't evaluate in time is shown, not counted
     if (g.grade !== 'unknown') {
       const a: AttemptRow = { puzzleId: p.id, mode: 'positional', solved: g.credit >= 0.5, credit: g.credit, lossCp: g.lossCp, timeMs: at - started.current, at, ...(p.tag && { tag: p.tag }) };
-      setAttempts((xs) => [...xs, a]);
-      recordAttempt(a).catch((e) => setSaveError(t('puzzles.saveFailed', { error: (e as Error).message })));
+      void recordAttempt(a).then(() => setAttempts((xs) => [...xs, a]), () => {}); // not stored: not in the list, <SaveFailed> says it
     }
   }
 
@@ -168,12 +166,12 @@ function PositionalPage() {
                   <h3 className="font-semibold">{t('puzzles.positional.top')}</h3>
                   <ol className="mt-1 list-decimal ps-6 tabular-nums" data-testid="positional-top">
                     {result.top.slice(0, 3).map((l) => (
-                      <li key={l.uci}>{figurines(san(l.uci))} {formatScore(l.score)}{l.uci === result.uci && `, ${t('puzzles.positional.yours')}`}</li>
+                      <li key={l.uci}>{figurines(san(l.uci))} {yourScore(l.score, p.userColor, t)}{l.uci === result.uci && `, ${t('puzzles.positional.yours')}`}</li>
                     ))}
                   </ol>
                 </div>
               )}
-              {result.mine && <p>{figurines(t('puzzles.positional.mine', { san: result.played ?? '', score: formatScore(result.mine) }))}</p>}
+              {result.mine && <p>{figurines(t('puzzles.positional.mine', { san: result.played ?? '', score: yourScore(result.mine, p.userColor, t) }))}</p>}
             </DrillResult>
           )}
         </div>
@@ -187,7 +185,6 @@ function PositionalPage() {
       <DrillHeader title={t('puzzles.positional.title')} lead={t('puzzles.positional.intro')} actions={<FromDue />} />
       <div ref={region} tabIndex={-1} className="outline-none">{body}</div>
       <p aria-live="polite" className="sr-only" data-testid="positional-say">{say || (prompt && `${prompt} ${t('puzzles.positional.status')}`)}</p>
-      {saveError && <p role="alert" className="mt-4 font-bold text-danger">{saveError}</p>}
       {score}
     </main>
   );

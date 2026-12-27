@@ -97,7 +97,7 @@ export function buildReport({ games, attempts, opps, stamps, rating, imported, p
     const tries = all.filter((x) => x.mode !== 'judge' && x.mode !== 'compare'); // calibration answers and two-way picks, not puzzles: kept out of totals and solve rate
     const rs = runs.filter((r) => at(r.at)); // a run is stored when it ends
     // shortcut: a cycle keeps no time per puzzle, so all of it counts on the day it finished (or last changed); store per-day counts if weeks must split
-    const cs = (cycle?.cycles ?? []).filter((c) => at(c.finishedAt ?? cycle!.at ?? c.startedAt));
+    const cs = [...(cycle?.past ?? []), ...(cycle?.cycles ?? [])].filter((c) => at(c.finishedAt ?? cycle!.at ?? c.startedAt));
     const sum = (xs: number[]) => xs.reduce((x, y) => x + y, 0);
     const run = sum(rs.map((r) => r.solves.length + r.misses)), cyc = sum(cs.map((c) => c.done));
     return {

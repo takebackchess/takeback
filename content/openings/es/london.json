@@ -17,7 +17,7 @@
     ["Retírate y deja que cambien las negras.", "Si las negras cambian en g3, retomas con el peón h y la torre de h1 gana una columna abierta."],
     ["Pon el rey a salvo.", "Las negras casi han terminado su desarrollo."],
     ["Apunta el segundo alfil al rey.", "Mira a h7. Junto con un caballo en e5, ya es un ataque."],
-    ["Dale una diagonal al último alfil.", "El alfil va a b7 y vigila e4."]
+    ["Dale una diagonal al último alfil.", "El alfil va a b7 y defiende el caballo de c6."]
   ],
   "plans": {
     "w": ["Pon un caballo en e5 y apóyalo con f2-f4.", "Enroca y después lleva la dama a f3 o e2.", "Si el centro sigue cerrado, ataca al rey. Si no, juega e3-e4."],

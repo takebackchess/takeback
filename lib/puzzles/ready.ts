@@ -1,5 +1,6 @@
 import { dataVersion, db } from '@/lib/db';
 import { heldBack } from '@/lib/review/self';
+import { isDue } from '@/lib/srs';
 import { countsInStats } from '@/lib/stats';
 import type { AttemptRow, MoveRow } from '@/lib/types';
 import { loadCards, loadKnown, NEW_PER_DAY, queue } from '@/lib/endgames/progress';
@@ -86,7 +87,7 @@ async function read(now: number): Promise<Counts> {
   return {
     // shortcut: the newest 200 games' moments only, where the drill takes every game's; a big library has a session's worth there anyway
     critical: { n: games.flatMap((g) => g.critical ?? []).filter((c) => !restCritical.has(c.id)).length, why: 'importMore' },
-    playout: { n: playouts.filter((p) => !p.card || p.card.due <= now).length, why: playouts.length ? 'nothingDue' : 'importMore' },
+    playout: { n: playouts.filter((p) => !p.card || isDue(p.card, now)).length, why: playouts.length ? 'nothingDue' : 'importMore' },
     clock: { n: clockN, why: clockWhy(games.length, moves, tries('clock').length > 0) },
     threat: count('threat', threatCandidates(games, moves, rest('threat')).length),
     defence: count('defence', defenceCandidates(games, moves, mistakes, rest('defence')).length),

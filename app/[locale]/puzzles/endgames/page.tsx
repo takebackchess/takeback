@@ -8,7 +8,8 @@ import MoveInput from '@/components/play/MoveInput';
 import { Button, ButtonLink, SectionHead } from '@/components/ui';
 import DrillHeader from '@/components/puzzle/DrillHeader';
 import { useFormat, useT } from '@/components/i18n/I18nProvider';
-import { apply, newGame, toSan, turn, type GameState, type Side } from '@/lib/play/game';
+import { askedFrom, isDue } from '@/lib/srs';
+import { apply, newGame, resultText, toSan, turn, type GameState, type Side } from '@/lib/play/game';
 import { lineTokens } from '@/lib/puzzles/line';
 import { moveWords } from '@/lib/speech/moves';
 import { endgameType, type EndgameType } from '@/lib/analysis/motifs';
@@ -21,6 +22,7 @@ import {
 } from '@/lib/endgames/progress';
 import { usePrefs } from '@/components/prefs/PrefsProvider';
 import { newPaused } from '@/lib/plan/tournament';
+import { saveResult, sayAgain } from '@/lib/saving';
 import { figurines, San } from '@/components/chess/San';
 import ResultBlock from '@/components/puzzle/ResultBlock';
 import { T } from '@/components/i18n/T';
@@ -32,6 +34,7 @@ const LOOK_MS = 4000; // the attacker's lookahead budget a move: past it, the pl
 
 type Drill = { p: Position; state: GameState; made: number; tb: Tb | null /* the position on the board, once it is your move */ };
 type Why = 'mate' | 'convert' | 'drawn' | 'held' | 'dead' | 'rules' | 'limit' | 'slipWin' | 'slipDraw' | 'resigned';
+const BETTER_MAX = 3; // moves named after a slip; with more, how many there were
 type End = { pass: boolean; why: Why; better: string[] };
 /** "I know this: test me": the chapter's test positions and each one's result so far. */
 type Test = { type: EndgameKind; list: Position[]; results: boolean[] };
@@ -60,7 +63,6 @@ function EndgamesPage() {
   const [now, setNow] = useState(0);
   const [perDay, setPerDay] = useState(NEW_PER_DAY); // new positions a day; none just before and during a tournament
   const [loadError, setLoadError] = useState('');
-  const [saveError, setSaveError] = useState('');
   const [drill, setDrill] = useState<Drill | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -110,9 +112,15 @@ function EndgamesPage() {
     if (mine === gen.current) setDrill({ ...d, tb });
   });
 
+  /** Why it ended; a draw says which one, stalemate or a repetition (293). */
+  const whyText = (d: Drill, e: End) => {
+    const drew = d.state.status === 'stalemate' || d.state.status === 'draw' ? resultText(d.state, sideOf(d.p), t) : '';
+    return drew && (e.why === 'drawn' || e.why === 'rules') ? drew : `${drew} ${t(`puzzles.endgames.why.${e.why}`, { limit: d.p.limit })}`.trim();
+  };
+
   function finish(d: Drill, e: End) {
     setEnd(e);
-    const ended = t('puzzles.endgames.ended', { verdict: t(e.pass ? 'puzzles.endgames.passed' : 'puzzles.endgames.failed'), why: t(`puzzles.endgames.why.${e.why}`, { limit: d.p.limit }) });
+    const ended = t('puzzles.endgames.ended', { verdict: t(e.pass ? 'puzzles.endgames.passed' : 'puzzles.endgames.failed'), why: whyText(d, e) });
     setMessage(`${said.current ? `${said.current} ` : ''}${ended}`);
     said.current = '';
     // a test isn't practice: no card; passing the whole test marks the chapter known
@@ -120,12 +128,13 @@ function EndgamesPage() {
       const results = [...test.results, e.pass];
       setTest({ ...test, results });
       if (testOutcome(results, test.list.length) === 'passed')
-        markKnown(test.type).then(() => setKnown((k) => new Set(k).add(test.type)), (err) => setSaveError(t('puzzles.saveFailed', { error: (err as Error).message })));
+        saveResult(markKnown(test.type)).then(() => setKnown((k) => new Set(k).add(test.type)), () => {});
       return;
     }
     // the card's review time is "now" for the list, so no clock is read here
-    recordEndgame(d.p.id, e.pass).then((card) => { setCards((c) => ({ ...c, [d.p.id]: card })); setNow(card.last_review ?? card.due); },
-      (err) => setSaveError(t('puzzles.saveFailed', { error: (err as Error).message })));
+    // <SaveFailed> says it when one of these is not stored
+    saveResult(recordEndgame(d.p.id, e.pass)).then((card) => { setCards((c) => ({ ...c, [d.p.id]: card })); setNow(card.last_review ?? card.due); },
+      () => {});
   }
 
   const reply = (d: Drill) => step(async () => {
@@ -174,7 +183,7 @@ function EndgamesPage() {
     const why: Why = v === 'won' ? (state.status === 'checkmate' ? 'mate' : 'convert')
       : v === 'held' ? (over ? 'drawn' : deadDraw(state.fen, sideOf(d.p), m.category) ? 'dead' : 'held')
       : slip ? (d.p.goal === 'win' ? 'slipWin' : 'slipDraw') : over ? 'rules' : 'limit';
-    finish(next, { pass: v !== 'failed', why, better: slip ? d.tb!.moves.filter((x) => keeps(d.p.goal, x.category)).slice(0, 3).map((x) => x.san) : [] });
+    finish(next, { pass: v !== 'failed', why, better: slip ? d.tb!.moves.filter((x) => keeps(d.p.goal, x.category)).map((x) => x.san) : [] });
   }
 
   function start(p: Position) {
@@ -274,7 +283,7 @@ function EndgamesPage() {
             {/* many ideas give the solution away: shown once the position has been played */}
             {c && <p className="mt-0.5 text-ink-soft">{t(`puzzles.endgames.idea.${p.idea}`)}</p>}
             <p className={`mt-1 text-sm ${s === 'due' ? 'font-semibold text-accent' : 'text-ink-soft'}`}>
-              {c && c.due > now ? t(`puzzles.endgames.state.${s}`, { when: fmt.fromNow(c.due, now) }) : t(`puzzles.endgames.state.${s}`)}
+              {c && !isDue(c, now) ? t(`puzzles.endgames.state.${s}`, { when: fmt.fromNow(askedFrom(c, now), now) }) : t(`puzzles.endgames.state.${s}`)}
             </p>
           </div>
           {named && p === next[0] && (
@@ -327,13 +336,13 @@ function EndgamesPage() {
                   const name = t(`puzzles.endgames.type.${ty}`);
                   // test out, or once known bring its new positions back: on the chapter's line, folded or not
                   const action = known.has(ty)
-                    ? { label: t('puzzles.endgames.unknown'), run: () => unmarkKnown(ty).then(() => setKnown((k) => { const n = new Set(k); n.delete(ty); return n; }), (err) => setSaveError(t('puzzles.saveFailed', { error: (err as Error).message }))) }
+                    ? { label: t('puzzles.endgames.unknown'), run: () => { sayAgain(); void saveResult(unmarkKnown(ty)).then(() => setKnown((k) => { const n = new Set(k); n.delete(ty); return n; }), () => {}); } }
                     : { label: t('puzzles.endgames.testMe'), run: () => startTest(ty) };
                   // chapters fold; the one holding the next position (due, else new) starts open
                   return (
                     <div key={ty} className="relative border-b border-rule">
                       {/* first in the DOM, so Tab reaches it before the chapter's rows; drawn on the chapter's line */}
-                      <Button variant="quiet" className="absolute end-0 top-0 z-10 text-sm" data-testid={`endgame-test-${ty}`} onClick={action.run}>
+                      <Button variant="quiet" className="absolute end-0 top-0 z-10 text-sm max-[20rem]:static" data-testid={`endgame-test-${ty}`} onClick={action.run}>
                         {action.label}<span className="sr-only"> {name}</span>
                       </Button>
                       <details open={next[0]?.type === ty} data-testid={`endgame-chapter-${ty}`}>
@@ -390,8 +399,8 @@ function EndgamesPage() {
                 {!test && <Button onClick={() => start(p)}>{t('puzzles.endgames.again')}</Button>}
                 {(!test || testNext) && <Button variant="quiet" onClick={back}>{t('puzzles.endgames.back')}</Button>}
               </>}>
-                <p className="text-ink-soft">{t(`puzzles.endgames.why.${end.why}`, { limit: p.limit })}</p>
-                {end.better.length > 0 && <p className="text-ink-soft">{figurines(t('puzzles.endgames.better', { moves: end.better.join(', ') }))}</p>}
+                <p className="text-ink-soft">{whyText(drill, end)}</p>
+                {end.better.length > 0 && <p className="text-ink-soft">{figurines(t(end.better.length > BETTER_MAX ? 'puzzles.endgames.betterMore' : 'puzzles.endgames.better', { count: end.better.length, moves: end.better.slice(0, BETTER_MAX).join(', ') }))}</p>}
                 {outcome && outcome !== 'going' && <p data-testid="endgame-test-result" className={`font-semibold ${outcome === 'passed' ? '' : 'text-danger'}`}>{t(outcome === 'passed' ? 'puzzles.endgames.testPassed' : 'puzzles.endgames.testFailed')}</p>}
                 {!test && !fromDue && !after && <p className="text-ink-soft">{t('puzzles.endgames.nothingDue')}</p>}
               </ResultBlock>
@@ -440,7 +449,6 @@ function EndgamesPage() {
       {/* in a drill, the rated puzzles' small headline on phones, so the move box stays on the first screen */}
       <DrillHeader title={t('puzzles.endgames.title')} lead={drill ? undefined : t('puzzles.endgames.intro')} />
       <p role="status" className="sr-only" data-testid="endgame-say">{message}</p>
-      {saveError && <p role="alert" className="mb-4 font-bold text-danger">{saveError}</p>}
       {body}
     </main>
   );

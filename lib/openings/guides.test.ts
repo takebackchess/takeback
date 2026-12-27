@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { LOCALES } from '@/lib/i18n/config';
-import { after, BASICS, guideFor, GUIDES, loadBasics, loadGuide, numbered, sans } from './guides';
+import { after, BASICS, guideFor, GUIDES, judgeBasics, loadBasics, loadGuide, numbered, sans } from './guides';
 
 const legal = (line: string[]) => { const c = new Chess(); for (const m of line) expect(c.move(m).san).toBe(m); return c; };
 
@@ -47,6 +47,19 @@ describe('opening guides', () => {
     expect(guideFor('B22')?.id).toBe('sicilian');
     expect(guideFor("Queen's Gambit Declined")?.id).toBe('queens-gambit');
     expect(guideFor('Vienna Game')).toBeUndefined();
+  });
+
+  it('takes every knight or bishop that comes out safely, and says when it would be lost', () => {
+    const of = (id: string) => {
+      const b = BASICS.find((x) => x.id === id)!, out: Record<string, string[]> = { right: [], loses: [], other: [] };
+      for (const san of new Chess(after(b.line).fen).moves()) out[judgeBasics(b, san)].push(san);
+      return { right: out.right.sort(), loses: out.loses, other: out.other };
+    };
+    expect(of('develop')).toMatchObject({ right: ['Bb5', 'Bc4', 'Bd3', 'Be2', 'Na3', 'Nc3', 'Ne2', 'Nf3', 'Nh3'], loses: ['Ba6'] });
+    const once = of('once');
+    expect(once).toMatchObject({ right: ['Bb5', 'Bc4', 'Bd3', 'Be2', 'Na3', 'Nc3'], loses: ['Ba6'] });
+    expect(once.other).toEqual(expect.arrayContaining(['Ng1', 'Nxe5', 'Qe2', 'd4'])); // out already, the queen, a pawn
+    expect(of('castle').right).toEqual(['O-O']);
   });
 
   it('reads a position and a move number out of a line', () => {

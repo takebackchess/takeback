@@ -80,15 +80,20 @@ export const dropTombs = (drop: (x: Tomb) => boolean) => writeTombs(loadTombs().
 // A hybrid clock: wall time, but always past every stamp this device has seen, its own or another device's, so a
 // device whose clock runs ahead can't outrank edits made after its rows arrived. The high-water mark lives in
 // localStorage, so every tab shares it.
-const CLOCK_KEY = 'blindspot:clock';
+export const CLOCK_KEY = 'blindspot:clock';
 let clock = 0; // this tab's mark, for when storage is blocked
 const stored = () => { try { return Number(localStorage.getItem(CLOCK_KEY)) || 0; } catch { return 0; } };
 /** Notes a stamp seen here or from another device: every later stamp here comes after it. */
 export function seeTime(t: number) {
-  t = Math.min(t, Date.now() + 864e5); // a device with its clock far ahead can't drag every other device's stamps along
   const hw = Math.max(clock, stored());
   clock = Math.max(hw, t);
   if (clock > hw) try { localStorage.setItem(CLOCK_KEY, String(clock)); } catch { /* storage blocked */ }
+}
+/** Forgets a high-water mark from a visit with a wrong clock: past `limit` it goes back to `now`, both by the server's clock. */
+export function mendClock(now: number, limit: number) {
+  if (Math.max(clock, stored()) <= limit) return;
+  clock = now;
+  try { localStorage.setItem(CLOCK_KEY, String(now)); } catch { /* storage blocked */ }
 }
 /** The next stamp: now, or just past the latest stamp seen if that is later. */
 export function tick(): number {
@@ -153,6 +158,9 @@ for (const t of db.tables) {
     m.set(id(obj), { t: t.name, k: rowKey(obj, k), at: tick() });
   });
 }
+
+// a damaged mistake has no list of labels, and its first reader would stop the page: it is read as one without labels
+db.mistakes.hook('reading', (m) => (!m || Array.isArray(m.tags) ? m : { ...m, tags: [] }));
 
 const WIPED_KEY = 'blindspot:wiped';
 /** This tab was open when another one deleted all data: it has just been loaded afresh, and says so once. */

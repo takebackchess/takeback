@@ -55,6 +55,12 @@ describe('targets', () => {
     expect(faced.has(`white:${posKey(T)}:Nf6`)).toBe(true);
     expect(faced.has(`white:${posKey(fenAfter('e4', 'e5', 'Nf3', 'Nc6'))}`)).toBe(true);
   });
+  it('a reply one of your files answers is no gap', () => {
+    const after = fenAfter('e4', 'e5', 'Nf3', 'd6');
+    const { targets, faced } = prepTargets(GAMES, MOVES, LINES, new Map([[`white:${posKey(after)}`, new Map([['d2d4', 'd4']])]]));
+    const r = res(T, 100, [mv('d6', 50), mv('f5', 50)]);
+    expect(gapsAt(targets.find((t) => posKey(t.fen) === posKey(T))!, r, faced).map((g) => g.san)).toEqual(['f5']);
+  });
   it('as Black start before the first move', () => {
     const g = [game('k1', 'black'), game('k2', 'black')];
     const m = [...rows('k1', ['e4', 'c5', 'Nf3']), ...rows('k2', ['e4', 'c5', 'Nf3'])];

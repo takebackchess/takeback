@@ -23,11 +23,11 @@ const MAIN: (readonly [string, MsgKey])[] = [['/', 'nav.today'], ['/games', 'nav
 const groups = (strong: boolean): Group[] => [
   { key: 'nav.group.start', links: [['/', 'nav.home'], ['/overview', 'nav.overview'], ['/guide', 'nav.guide']] },
   { key: 'nav.group.review', links: [['/games', 'nav.games'], ['/wall', 'wall.title'], ['/prep', 'nav.prep']] },
-  { key: 'nav.group.train', links: [['/due', 'nav.due'], ['/puzzles', 'nav.puzzles'], ...(strong ? [] : SIDE)] },
+  { key: 'nav.group.train', links: [...(strong ? [] : [['/otto', 'otto.nav'] as const]), ['/due', 'nav.due'], ['/puzzles', 'nav.puzzles'], ['/openings/play', 'nav.play'], ...(strong ? [] : SIDE)] },
   { key: 'nav.group.progress', links: [['/plan', 'nav.plan'], ['/profile', 'nav.profile'], ['/report', 'nav.report']] },
   { key: 'nav.group.study', links: [['/learn', 'learn.lessons.title'], ['/openings', 'nav.openings'], ['/puzzles/repertoire', 'nav.repertoire'], ...(strong ? [] : [['/masters', 'nav.masters'] as const])] },
   // every column has its heading, so all the first links sit on one line
-  { key: 'nav.group.more', links: [...(strong ? [['/memory', 'nav.memory'], ['/blindfold', 'nav.blindfold'], ['/masters', 'nav.masters']] as const : []),
+  { key: 'nav.group.more', links: [...(strong ? [['/memory', 'nav.memory'], ['/blindfold', 'nav.blindfold'], ['/masters', 'nav.masters'], ['/otto', 'otto.nav']] as const : []),
     ['/import', 'nav.import'], ['/settings', 'nav.settings'], ['/homework', 'homework.title'], ['/learn#glossary', 'footer.learn']] },
 ];
 
@@ -97,8 +97,9 @@ export function NavBar({ path, due = 0 }: { path: string | null; due?: number })
     if (which !== 'menu') requestAnimationFrame(() => (list.current?.querySelector<HTMLElement>('[aria-current]') ?? list.current?.querySelector<HTMLElement>('a'))?.focus());
   };
   const close = () => { setOpened(null); if (which) document.getElementById(`nav-btn-${which}`)?.focus(); };
-  // a count, not a miss (the button's label says what it counts): a plain figure in the bar's own ink, never red, never a pill
-  const badge = due > 0 && <span className="font-num text-lg font-bold leading-none">{due}</span>;
+  // how many positions are due, in words, where the bar has room for them; under lg a dot says the Index holds something,
+  // and the count stands there beside "Due today". On /due the page shows its own count
+  const words = due > 0 && here !== '/due';
 
   return (
     <nav
@@ -114,9 +115,9 @@ export function NavBar({ path, due = 0 }: { path: string | null; due?: number })
         <Link href="/" aria-label={`Takeback${t('nav.homeSuffix')}`} className="me-4 inline-flex min-h-11 shrink-0 items-center gap-2.5 font-display text-[1.875rem] font-bold leading-none text-on-hall no-underline hover:text-on-hall">
           <Mark />Takeback
         </Link>
-        {/* someone new on the home page has no games or plan yet: two links into the page instead (globals.css .nav-visit) */}
-        <p className="nav-visit gap-x-6 text-on-hall [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:font-semibold [&>a]:text-on-hall [&>a]:no-underline [&>a]:hover:underline">
-          <Link href="/#how-h">{t('home.how.title')}</Link><Link href="/#train-h">{t('home.train.title')}</Link>
+        {/* someone new gets Otto's comic and one door to all the rest: no menu, no pages of the daily loop (globals.css .nav-visit) */}
+        <p className="nav-visit ms-auto text-on-hall [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:font-semibold [&>a]:text-on-hall [&>a]:no-underline [&>a]:hover:underline">
+          <Link href="/more">{t('otto.else')}</Link>
         </p>
         <ul className="nav-days hidden items-center gap-x-1 lg:flex">
           {MAIN.map(([href, key]) => (
@@ -131,9 +132,10 @@ export function NavBar({ path, due = 0 }: { path: string | null; due?: number })
         </ul>
         <span className="min-w-0 text-end empty:hidden max-lg:order-last max-lg:basis-full max-lg:pb-2 max-lg:text-start lg:ms-auto"><QueueStatus /></span>
         {/* D12: one line at every width; the Index button opens every group in a panel under the bar */}
+        {words && <Link href="/due" data-testid="nav-due-link" className="ms-auto hidden min-h-11 items-center px-2 font-semibold text-on-hall no-underline hover:text-on-hall hover:underline lg:inline-flex">{t('due.count', { count: due })}</Link>}
         <button id="nav-btn-menu" type="button" aria-label={due > 0 ? `${t('nav.menu')}, ${t('nav.due')}: ${due}` : undefined} onClick={toggleMenu} aria-expanded={which === 'menu'} aria-controls="nav-index"
-          className="ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 font-semibold text-on-hall transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--on-hall)_14%,transparent)]">
-          {t('nav.menu')}{badge}<Chevron up={which === 'menu'} />
+          className={`${words ? 'max-lg:ms-auto' : 'ms-auto'} inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 font-semibold text-on-hall transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--on-hall)_14%,transparent)]`}>
+          {t('nav.menu')}{words && <span aria-hidden="true" className="size-2 rounded-full bg-current lg:hidden" />}<Chevron up={which === 'menu'} />
         </button>
       </div>
       <div id="nav-index" ref={list} hidden={which !== 'menu'} className="max-h-[calc(100svh-3.5rem)] overflow-y-auto border-b-[1.5px] border-ink bg-surface px-1 py-2 text-ink sm:px-3 lg:px-7">

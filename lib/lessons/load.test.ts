@@ -4,9 +4,9 @@ import type { Tag } from '@/lib/analysis/tags';
 import { db } from '@/lib/db';
 import { PuzzleLoadError } from '@/lib/puzzles/data';
 import { measured } from '@/lib/rates';
-import type { MistakeRow, MoveRow, OpportunityRow } from '@/lib/types';
+import type { AttemptRow, MistakeRow, MoveRow, OpportunityRow } from '@/lib/types';
 import { OWN_MIN, type Pos } from './lesson';
-import { TooFewError, buildLesson, isStrong, markOf, pickOwn, readyLesson } from './load';
+import { TooFewError, buildLesson, isStrong, markOf, pickOwn, readyLesson, stillFits, teaches } from './load';
 
 const at = (d: number, h = 12) => new Date(2026, 10, d, h).getTime();
 const FEN = '6k1/5ppp/8/8/8/8/5PPP/4R1K1 b - - 0 1';
@@ -58,16 +58,30 @@ it('a pattern with no puzzle themes is your own mistakes alone: no puzzle asked 
 });
 
 it('with fewer than three of your own on such a pattern: no lesson, and how many there are', async () => {
-  await db.mistakes.bulkAdd([mistake('g1:10', ['pawn_break'], 40), mistake('g1:20', ['missed_fork'], 30, WHITE[1])]);
-  const few = await buildLesson('pawn_break', at(2)).catch((e) => e);
+  await db.mistakes.bulkAdd([mistake('g1:10', ['passive_piece'], 40), mistake('g1:20', ['missed_fork'], 30, WHITE[1])]);
+  const few = await buildLesson('passive_piece', at(2)).catch((e) => e);
   expect(few).toBeInstanceOf(TooFewError);
   expect(few).toMatchObject({ have: 1, need: OWN_MIN });
   await expect(buildLesson('conversion', at(2))).rejects.toMatchObject({ have: 0, need: 3 });
   expect(fetch).not.toHaveBeenCalled();
 });
 
-it('strong already: a chance in ten recent games with at most one in ten missed, and training that does not say otherwise', () => {
-  expect(isStrong({ missed: 1, available: 12 }, { missed: 0, available: 0 })).toBe(true);
+it('asks for a pawn break only where one is best, and calls technique only what wins no material by itself (284, 285)', () => {
+  const at284 = '1r3k2/2pQ1n2/3p4/2p1p3/P3P3/1P6/7K/8 w - - 0 1', at285 = '8/4k3/2R1n1p1/4p3/4N2P/1r6/5PK1/8 w - - 0 1';
+  expect(teaches('pawn_break', { fen: at284, bestUci: 'd7c7' }, [])).toBe(false);
+  expect(teaches('pawn_break', { fen: at284, bestUci: 'b3b4' }, [])).toBe(true);
+  const fork = ['c6e6', 'e7e6', 'e4c5', 'e6d5', 'c5b3'];
+  expect(teaches('endgame_technique', { fen: at285, bestUci: 'c6e6' }, fork)).toBe(false);
+  expect(teaches('conversion', { fen: at285, bestUci: 'c6e6' }, fork)).toBe(false);
+  expect(teaches('endgame_technique', { fen: at285, bestUci: 'c6a6' }, ['c6a6', 'b3b2', 'g2g3'])).toBe(true);
+  expect(teaches('endgame_technique', { fen: '8/P7/8/8/8/4k3/8/K7 w - - 0 1', bestUci: 'a7a8q' }, ['a7a8q'])).toBe(true); // a pawn that queens is technique
+  expect(teaches('missed_fork', { fen: at285, bestUci: 'c6e6' }, fork)).toBe(true);
+});
+
+it('strong already: a chance in ten recent games with at most one in ten missed, and training that says so too', () => {
+  expect(isStrong({ missed: 1, available: 12 }, { missed: 0, available: 0 })).toBe(false); // never trained: the explanation is not skipped
+  expect(isStrong({ missed: 1, available: 12 }, { missed: 0, available: 4 })).toBe(false); // too few tries to say
+  expect(isStrong({ missed: 1, available: 12 }, { missed: 1, available: 5 })).toBe(true);
   expect(isStrong({ missed: 1, available: 12 }, { missed: 2, available: 10 })).toBe(true);
   expect(isStrong({ missed: 1, available: 12 }, { missed: 3, available: 10 })).toBe(false);
   expect(isStrong({ missed: 2, available: 12 }, { missed: 0, available: 10 })).toBe(false);
@@ -111,6 +125,8 @@ it('your own positions come first, with the line that shows why the game move fa
 
 it('strong already: no try, no guided positions, the mix and the check', async () => {
   await db.opportunities.bulkAdd(games('missed_fork', 1, 12));
+  expect((await buildLesson('missed_fork', at(2), () => 0)).strong).toBe(false); // in the games alone
+  await db.puzzleAttempts.bulkAdd(Array.from({ length: 5 }, (_, i) => ({ puzzleId: `t${i}`, mode: 'theme', theme: 'fork', themes: ['fork'], solved: true, timeMs: 1, at: at(1) }) as AttemptRow));
   const l = await buildLesson('missed_fork', at(2), () => 0);
   expect(l).toMatchObject({ strong: true, guided: [] });
   expect(l.try).toBeUndefined();
@@ -157,4 +173,14 @@ it('readyLesson: a lesson from your own games alone is offered once it has enoug
   expect(await readyLesson('wrong_trade')).toBeUndefined(); // a repeated position counts once
   await db.mistakes.add(mistake('d:1', ['wrong_trade'], 30, WHITE[2]));
   expect(await readyLesson('wrong_trade')).toBe('wrong_trade');
+});
+
+it('a kept lesson no longer fits once a label of one of its positions was corrected', async () => {
+  await db.mistakes.bulkAdd([mistake('g1:10', ['missed_fork'], 40), mistake('g1:20', ['missed_pin'], 30, WHITE[1])]);
+  const l = await buildLesson('missed_fork', at(2), () => 0);
+  expect(await stillFits(l)).toBe(true);
+  await db.mistakes.update('g1:20', { tags: ['hung_piece'] }); // among the mixed positions, on another pattern
+  expect(await stillFits(l)).toBe(false);
+  await db.mistakes.delete('g1:20'); // its game is gone: nothing says the lesson is wrong
+  expect(await stillFits(l)).toBe(true);
 });
