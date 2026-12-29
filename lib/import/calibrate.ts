@@ -1,6 +1,6 @@
 import { db } from '@/lib/db';
 import { levelChosen, setLevel, type Level } from '@/lib/settings';
-import { saveRating } from '@/lib/puzzles/rating';
+import { ratingProvisional, saveRating, type PuzzleRating } from '@/lib/puzzles/rating';
 import type { GameRow } from '@/lib/types';
 
 export type Calibration = { level: Level; rating: number };
@@ -31,7 +31,7 @@ export async function mayCalibrate(): Promise<boolean> {
 
 /**
  * After the first import with ratings (`may`: mayCalibrate() before it): set the level from the median of your
- * recent game ratings, and seed the puzzle rating there while no puzzle has been played. Returns what it set, or
+ * recent game ratings, and the puzzle rating with it while it is only a guess. Returns what it set, or
  * nothing when it left things alone (no game has a rating yet: the next import tries again).
  */
 export async function calibrate(may: boolean): Promise<Calibration | undefined> {
@@ -44,8 +44,10 @@ export async function calibrate(may: boolean): Promise<Calibration | undefined> 
   const n = (s: GameRow['source']) => games.filter((g) => g.source === s).length;
   const source = (['lichess', 'chesscom', 'pgn'] as const).reduce((a, b) => (n(b) > n(a) ? b : a));
   const level = levelFor(rating, source);
-  // a stored puzzle rating means puzzles were played (lib/puzzles/rating.ts): that one stays
-  if (!(await db.settings.get('puzzleRating'))) await saveRating({ rating, n: 0 });
+  // A settled puzzle rating stays. A provisional one began at a guess, 300 for someone new: your games know better, but
+  // take nothing you earned (362). `n` stays: it counts the puzzles played, and decides between two devices (lib/sync.ts).
+  const old = (await db.settings.get('puzzleRating'))?.value as PuzzleRating | undefined;
+  if (!old || (ratingProvisional(old.n) && old.rating < rating)) await saveRating({ rating, n: old?.n ?? 0 });
   await setLevel(level);
   await db.settings.put({ key: CALIBRATED_KEY, value: { level, rating } });
   return { level, rating };

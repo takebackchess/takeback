@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ahead, boardOf, cut, DAYS, EMPTY, finish, mates, moved, movesOf, piecesOf, reachOf, readBook, replyTo, waiting, type OttoBook } from './play';
+import { ahead, boardOf, cut, DAYS, EMPTY, finish, FIRST, mates, moved, movesOf, piecesOf, reachOf, readBook, replyTo, titleKey, waiting, type OttoBook } from './play';
 import { WEEK } from './story';
 import en from '@/messages/en/otto.json';
 
@@ -80,4 +80,15 @@ it('knows which book is further on (338)', () => {
   expect(ahead(at(1), at(0))).toBe(true);
   expect(ahead(at(1), at(1))).toBe(false);
   expect(ahead({ ...done, at: '2026-03-03' }, done)).toBe(true);
+});
+
+it('the first page: its title, its order, and a game further on wins between two tabs', () => {
+  const now = (moves: string[]): OttoBook => ({ ...EMPTY, now: { q: FIRST, n: 2, missed: [] }, first: { moves } });
+  expect(waiting(EMPTY, '2026-03-02')).toEqual(FIRST);
+  expect(titleKey(0, EMPTY)).toBe('otto.first.title');
+  expect(titleKey(0, now(['e2e4', 'e7e5']))).toBe('otto.first.title');
+  expect(titleKey(0, { ...EMPTY, now: { q: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]], n: 1, missed: [] } })).toBe('otto.1.title'); // begun before the short page came
+  expect(titleKey(0, { days: [{ at: '2026-03-01', missed: [] }], back: [] })).toBe('otto.1.title');
+  expect(ahead(now(['e2e4', 'e7e5']), now([]))).toBe(true);
+  expect(ahead(now([]), now(['e2e4', 'e7e5']))).toBe(false);
 });

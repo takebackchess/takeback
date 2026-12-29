@@ -35,8 +35,9 @@ describe('endgame cards', () => {
   it('says new, due, learning or learned', async () => {
     const c = await recordEndgame('opp-1', true, now);
     expect(stateOf(undefined, now)).toBe('new');
-    expect(stateOf(c, now)).toBe('learning'); // a first pass still goes through FSRS's short steps
-    expect(stateOf({ ...c, state: State.Review }, now)).toBe('learned');
+    expect(stateOf(c, now)).toBe('learning'); // a first pass: not learned before one on another day
+    expect(stateOf({ ...c, reps: 2 }, now)).toBe('learned');
+    expect(stateOf({ ...c, reps: 3, state: State.Relearning }, now)).toBe('learning'); // missed last time
     expect(stateOf(c, c.due)).toBe('due');
   });
 });
@@ -144,5 +145,5 @@ it('a position passed late in the day is asked from the start of its day, not fr
   const card = { due: new Date(2026, 5, 14, 23, 30).getTime(), last_review: late, scheduled_days: 4, reps: 3, state: 2 } as EndgameCard;
   expect(stateOf(card, new Date(2026, 5, 13, 23, 59).getTime())).toBe('learned');
   expect(stateOf(card, new Date(2026, 5, 14, 0, 1).getTime())).toBe('due');
-  expect(stateOf({ ...card, due: late + 600_000, scheduled_days: 0 }, late)).not.toBe('due'); // minutes stay minutes
+  expect(stateOf({ ...card, due: late + 600_000, scheduled_days: 0 }, late)).not.toBe('due'); // answered today: tomorrow at the earliest (415)
 });

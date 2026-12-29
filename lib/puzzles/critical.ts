@@ -41,7 +41,7 @@ export const gameCritical = (g: GameRow, moves: MoveRow[]): Critical[] | null =>
   moves.some((m) => m.gap !== undefined) ? criticalMoments([g], moves) : null;
 
 /** Done games carry their critical moments (saved at analysis); games done before that are worked out once here. */
-async function doneGames(): Promise<GameRow[]> {
+export async function doneGames(): Promise<GameRow[]> {
   const games = await db.games.where('analysis').equals('done').toArray();
   const missing = games.filter((g) => g.critical === undefined);
   if (missing.length) {

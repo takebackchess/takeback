@@ -7,9 +7,12 @@ import { usePathname } from 'next/navigation';
 import QueueStatus from '@/components/QueueStatus';
 import { useT } from '@/components/i18n/I18nProvider';
 import { splitLocale } from '@/lib/i18n/config';
+import { SET_END_EVENT } from '@/lib/setEndEvent';
 import type { MsgKey } from '@/lib/i18n/t';
 import { usePrefs } from '@/components/prefs/PrefsProvider';
 import { setSolo } from '@/lib/solo';
+import { saveResult } from '@/lib/saving';
+import { skipOtto } from '@/lib/settings';
 
 type Group = { key: MsgKey; links: readonly (readonly [string, MsgKey])[] };
 const SIDE: (readonly [string, MsgKey])[] = [['/blindfold', 'nav.blindfold'], ['/memory', 'nav.memory']];
@@ -25,17 +28,26 @@ const groups = (strong: boolean): Group[] => [
   { key: 'nav.group.review', links: [['/games', 'nav.games'], ['/wall', 'wall.title'], ['/prep', 'nav.prep']] },
   { key: 'nav.group.train', links: [...(strong ? [] : [['/otto', 'otto.nav'] as const]), ['/due', 'nav.due'], ['/puzzles', 'nav.puzzles'], ['/openings/play', 'nav.play'], ...(strong ? [] : SIDE)] },
   { key: 'nav.group.progress', links: [['/plan', 'nav.plan'], ['/profile', 'nav.profile'], ['/report', 'nav.report']] },
-  { key: 'nav.group.study', links: [['/learn', 'learn.lessons.title'], ['/openings', 'nav.openings'], ['/puzzles/repertoire', 'nav.repertoire'], ...(strong ? [] : [['/masters', 'nav.masters'] as const])] },
+  { key: 'nav.group.study', links: [['/learn', 'learn.lessons.title'], ['/openings', 'nav.openings'], ['/openings/find', 'openings.find.title'], ['/puzzles/repertoire', 'nav.repertoire'], ...(strong ? [] : [['/masters', 'nav.masters'] as const])] },
   // every column has its heading, so all the first links sit on one line
   { key: 'nav.group.more', links: [...(strong ? [['/memory', 'nav.memory'], ['/blindfold', 'nav.blindfold'], ['/masters', 'nav.masters'], ['/otto', 'otto.nav']] as const : []),
     ['/import', 'nav.import'], ['/settings', 'nav.settings'], ['/homework', 'homework.title'], ['/learn#glossary', 'footer.learn']] },
 ];
 
-// The review queue's size beside "Due today", read again a moment after each page change (work there lowers it).
+// The beginner's Index: one page for today's work (Today), and what a first month needs.
+const FEW: Group[] = [
+  { key: 'nav.group.start', links: [['/', 'nav.home'], ['/otto', 'otto.nav'], ['/guide', 'nav.guide']] },
+  { key: 'nav.group.train', links: [['/puzzles', 'nav.puzzles'], ['/openings/find', 'openings.find.title'], ['/openings/play', 'nav.play'], ['/learn', 'learn.lessons.title']] },
+  { key: 'nav.group.more', links: [['/games', 'nav.games'], ['/import', 'nav.import'], ['/settings', 'nav.settings']] },
+];
+
+// The review queue's size beside "Due today", read again a moment after each page change and each
+// finished set (work there lowers it).
 // Loaded on demand, so the queue's code stays out of every page's first load.
 // lib/plan/due.ts keeps the total until the data changes. On /due itself the queue shows its own count: no recount there.
 function useDue(path: string | null): number {
   const [due, setDue] = useState(0);
+  const [sets, setSets] = useState(0);
   const onQueue = !!path && splitLocale(path)[1] === '/due';
   useEffect(() => {
     if (onQueue) return;
@@ -44,7 +56,12 @@ function useDue(path: string | null): number {
       void import('@/lib/plan/due').then(({ dueTotal }) => dueTotal()).then((n) => alive && setDue(n), () => {});
     }, 1000);
     return () => { alive = false; clearTimeout(timer); };
-  }, [path, onQueue]);
+  }, [path, onQueue, sets]);
+  useEffect(() => {
+    const over = () => setSets((n) => n + 1);
+    window.addEventListener(SET_END_EVENT, over);
+    return () => window.removeEventListener(SET_END_EVENT, over);
+  }, []);
   return due;
 }
 
@@ -72,7 +89,10 @@ export default function Nav() {
 
 export function NavBar({ path, due = 0 }: { path: string | null; due?: number }) {
   const t = useT();
-  const GROUPS = groups(usePrefs().level === 'strong');
+  const { level, chosen, setLevel } = usePrefs();
+  // a beginner's Index is one short list; the rest is one press away (353)
+  const [all, setAll] = useState(false), short = level === 'new' && !all;
+  const GROUPS = short ? FEW : groups(level === 'strong');
   const here = path && splitLocale(path)[1];
   const under = (href: string) => (href === '/' ? here === '/' : here === href || !!here?.startsWith(href + '/'));
   // the deepest link that holds the page: on /puzzles/repertoire that is Your repertoire, not Puzzles
@@ -112,12 +132,13 @@ export function NavBar({ path, due = 0 }: { path: string | null; due?: number })
     >
       <div className="flex min-h-14 flex-wrap items-center gap-x-4 px-4 sm:px-6 lg:px-10">
         {/* the name starts with the visible text (WCAG label-in-name): "Takeback, home"; an sr-only span would join as "Takeback , home" */}
-        <Link href="/" aria-label={`Takeback${t('nav.homeSuffix')}`} className="me-4 inline-flex min-h-11 shrink-0 items-center gap-2.5 font-display text-[1.875rem] font-bold leading-none text-on-hall no-underline hover:text-on-hall">
+        <Link href="/" aria-label={`Takeback${t('nav.homeSuffix')}`} className="inline-flex min-h-11 shrink-0 sm:me-4 items-center gap-2.5 font-display text-[1.875rem] font-bold leading-none text-on-hall no-underline hover:text-on-hall">
           <Mark />Takeback
         </Link>
-        {/* someone new gets Otto's comic and one door to all the rest: no menu, no pages of the daily loop (globals.css .nav-visit) */}
-        <p className="nav-visit ms-auto text-on-hall [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:font-semibold [&>a]:text-on-hall [&>a]:no-underline [&>a]:hover:underline">
-          <Link href="/more">{t('otto.else')}</Link>
+        {/* someone new gets Otto's comic and one door to all the rest, kept open once used: no menu, no pages of the daily loop (globals.css .nav-visit) */}
+        <p className="nav-visit ms-auto text-on-hall [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:font-semibold [&>a]:text-on-hall [&>a]:underline [&>a]:underline-offset-4">
+          {/* from the first page, by someone who has said nothing: the puzzles behind it begin easy (347) */}
+          <Link href="/more" onClick={() => { if (here === '/' && !chosen) setLevel('new', true).catch(() => {}); void saveResult(skipOtto()).catch(() => {}); }}><span>{t('otto.skip')}</span><span>{t('otto.toApp')}</span></Link>
         </p>
         <ul className="nav-days hidden items-center gap-x-1 lg:flex">
           {MAIN.map(([href, key]) => (
@@ -139,8 +160,8 @@ export function NavBar({ path, due = 0 }: { path: string | null; due?: number })
         </button>
       </div>
       <div id="nav-index" ref={list} hidden={which !== 'menu'} className="max-h-[calc(100svh-3.5rem)] overflow-y-auto border-b-[1.5px] border-ink bg-surface px-1 py-2 text-ink sm:px-3 lg:px-7">
-        {/* six groups: two, three or six to a row, never a row with one left over */}
-        <div className="grid max-w-[88rem] grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 xl:gap-x-4">
+        {/* six groups: two, three or six to a row, never a row with one left over; a beginner's three have a row, or a column on a phone */}
+        <div className={`grid max-w-[88rem] sm:grid-cols-3 xl:gap-x-4 ${short ? '' : 'grid-cols-2 lg:grid-cols-6'}`}>
         {GROUPS.map((g, gi) => (
           <div key={gi} className="min-w-0 py-1.5" role="group" aria-labelledby={`nav-index-${gi}`}>
             <p id={`nav-index-${gi}`} className="mx-3 mb-1 border-b-[1.5px] border-ink pb-1 font-bold">{t(g.key)}</p>
@@ -158,6 +179,7 @@ export function NavBar({ path, due = 0 }: { path: string | null; due?: number })
           </div>
         ))}
         </div>
+        {short && <button type="button" data-testid="nav-all" onClick={() => { setAll(true); requestAnimationFrame(() => list.current?.querySelector<HTMLElement>('a')?.focus()); }} className="mx-3 min-h-11 font-semibold link">{t('nav.all')}</button>}
       </div>
     </nav>
   );

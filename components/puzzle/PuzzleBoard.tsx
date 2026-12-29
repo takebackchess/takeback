@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Chess } from 'chess.js';
 import Board from '@/components/Board';
 import { describePosition } from '@/lib/puzzles/describe';
@@ -14,6 +14,7 @@ import { buttonClass } from '@/components/ui';
 import { useLocale, useT } from '@/components/i18n/I18nProvider';
 import { localSan, sanFromLocal } from '@/lib/play/notation';
 import { usePrefs } from '@/components/prefs/PrefsProvider';
+import EnginePanel, { useLiveEngine } from '@/components/review/EnginePanel';
 import { getCalc, getCands, setCalc, setCands as saveCands } from '@/lib/settings';
 import { judgeCandidates, MAX_CANDS, MIN_CANDS, uciOf, type Judged } from '@/lib/puzzles/candidates';
 import { keyIs } from '@/lib/keys';
@@ -37,6 +38,8 @@ type Props = {
     /** the move that ended it, solved: what its panel shows */
     art?: { fen: string; uci: string };
     cands?: number; bestListed?: boolean; missedKinds?: string[] /* candidates listed first; reported once the engine has looked */ }) => void;
+  /** Solved after all, once `onDone` has told the first try: taken back, or tried again. Homework keeps it (356). */
+  onLater?: () => void;
   onNext?: () => void;
   /** The next button's words where the next thing is not a puzzle (a lesson step). */
   nextText?: string;
@@ -103,10 +106,18 @@ const parseUci = (u: string) => ({ from: u.slice(0, 2), to: u.slice(2, 4), promo
 const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && e.target.matches('input, textarea, select, [contenteditable]');
 
 type Played = { san: string; reply: string; replySan: string; mid: string /* the position before the reply */ };
-type Solution = { steps: { fen: string; san: string; last: [string, string] }[]; at: number };
+type Step = { fen: string; san: string; last: [string, string] };
+/** The board stepped back from where the puzzle stands, or on moves of your own (`own`: how many of the line's come before them). */
+type Walk = { steps: Step[]; at: number; own?: number };
+/** The positions after each move; stops at one that is not legal there. */
+function stepsOf(fen: string, ucis: string[]): Step[] {
+  const c = new Chess(fen), out: Step[] = [];
+  for (const u of ucis) { const m = tryMove(c, u); if (!m) break; out.push({ san: m.san, fen: c.fen(), last: [m.from, m.to] }); }
+  return out;
+}
 
 /** `retry`: a second try at the same puzzle, which reports nothing: the first try is the result. `misses`: wrong tries so far. */
-function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, onShown, fast, autoFocus, children, review, alternative, kind, ask, result, resultView, alsoText, tree, clockOnTouch, lead, under, plain: asked, option, comesBack, retryText, mark, retry, onRetry, calc, onCalc, listFirst, onListFirst, misses, onMiss }:
+function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nextText, onShown, fast, autoFocus, children, review, alternative, kind, ask, result, resultView, alsoText, tree, clockOnTouch, lead, under, plain: asked, option, comesBack, retryText, mark, retry, onRetry, calc, onCalc, listFirst, onListFirst, misses, onMiss }:
   Props & { retry: boolean; onRetry: () => void; calc: boolean; onCalc: (on: boolean) => void; listFirst: boolean; onListFirst: (on: boolean) => void;
     misses: number; onMiss: () => void }) {
   const t = useT();
@@ -137,7 +148,9 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
   const [boardKey, setBoardKey] = useState(0);
   const [status, setStatus] = useState(''); // set after mount: a live region that mounts with text is often not read
   const illegal = useRef(''); // the last "not a legal move": an empty Enter takes it away
-  const [sol, setSol] = useState<Solution>(); // the solution, stepped through from the start position
+  const [sol, setSol] = useState<Step[]>(); // the solution, stepped through from the start position
+  const [trail, setTrail] = useState<string[]>([]); // the moves on the board since start.fen, to step back through (386)
+  const [walk, setWalk] = useState<Walk>(); // unset: the board stands where the puzzle does
   const [stepSay, setStepSay] = useState(''); // the step just shown: read out, not printed (the line beside ‹ › prints it)
   const [text, setText] = useState('');
   const [arrow, setArrow] = useState<{ from: string; to: string }>();
@@ -176,6 +189,10 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
   const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
   const exhausted = !fast && misses >= TRIES;
   const listing = calc && listFirst && !fast && !retry && !listed && phase === 'play';
+
+  const base = sol ?? stepsOf(start.fen, trail);
+  const at = walk?.at ?? base.length;
+  const canWalk = !fast && base.length > 0 && !(phase === 'over' ? result : calc || phase !== 'play'); // a result of the caller's own steps through its own line
 
   const phaseNow = useRef(phase);
   useEffect(() => { phaseNow.current = phase; });
@@ -219,13 +236,15 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the puzzle becomes playable
   }, [phase, calc, backs, listing]);
 
-  useEffect(() => {
+  useLayoutEffect(() => { // with the paint, not after it: a quick second press would step from the old place
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || typing(e)) return;
+      const arrow = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+      // the arrows step from the move box too, while nothing is typed in it
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || (typing(e) && !(arrow && e.target === input.current && !input.current?.value))) return;
       if (keyIs(e, 'f')) setFlipped((x) => !x);
       else if (!fast && keyIs(e, 'z')) setSolo(!soloOn());
-      // the solution steps like a game review: left back, right on
-      else if (sol && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) step(sol.at + (e.key === 'ArrowRight' ? 1 : -1));
+      // the moves step like a game review: left back, right on
+      else if (canWalk && arrow) step(at + arrow);
       // Enter on a button or link is that control's own
       else if (!fast && !result && phase === 'over' && onNext && (keyIs(e, 'n') || (e.key === 'Enter' &&!(e.target as HTMLElement).closest?.('a, button')))) onNext();
       else return;
@@ -233,8 +252,8 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- step reads only sol and props fixed for this puzzle
-  }, [fast, phase, onNext, sol]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- step reads only these and props fixed for this puzzle
+  }, [fast, phase, onNext, sol, trail, walk, canWalk]);
 
   const solving = sol !== undefined;
   useEffect(() => {
@@ -268,7 +287,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
     if (art && !fast) setDrawn(newEnding(art.fen, art.uci));
     setPhase('over');
     setOutcome(solved ? 'solved' : 'failed');
-    if (doneRef.current || retry) return;
+    if (doneRef.current || retry) { if (solved) onLater?.(); return; }
     doneRef.current = true;
     const consumed = cur.path.length; // your moves and their replies
     const of = Math.ceil(cur.total / 2);
@@ -328,6 +347,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
       return;
     }
     sendMove();
+    setWalk(undefined); // a move typed while stepping back is played where the puzzle stands
     let left = cur.s.solutionLeft();
     let step = cur.s.play(input);
     if (step.kind === 'wrong' && fast) {
@@ -355,6 +375,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
       setStatus(t('puzzles.board.checking'));
       setFen(probe.fen());
       setLastMove([move.from, move.to]);
+      setTrail([...cur.path, uci]);
       const preferred = tryMove(new Chess(before), left[0])?.san ?? left[0];
       const token = attempt.current;
       (async () => {
@@ -368,6 +389,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
         if (more || sound || credit === undefined) { // the engine could not say (offline, a cold start): that is no miss either
           setFen(before);
           setLastMove(safeLast.current);
+          setTrail([...cur.path]);
           setStatus(t(more ? 'puzzles.board.stronger' : sound ? 'puzzles.rep.goodToo' : 'puzzles.board.cantCheck', { played: move.san }));
           setPhase('play');
           return;
@@ -388,6 +410,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
         const best = tryMove(new Chess(before), left[0]);
         setFen(before);
         setLastMove(safeLast.current);
+        setTrail([...cur.path]);
         setArrow(best && { from: best.from, to: best.to });
         // W20: a move the file marks as refuted says so, with the file's refutation
         setStatus(coach ? coach.say : best ? t(kind === 'own' ? 'puzzles.rep.missOwn' : kind === 'fix' ? 'puzzles.rep.missFix' : 'puzzles.rep.miss', { played: move!.san, san: best.san }) : t('puzzles.board.wrong'));
@@ -401,6 +424,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
       const tail = goOn ? ` ${t('puzzles.board.movingOn')}` : '';
       setFen(probe.fen());
       setLastMove([move!.from, move!.to]);
+      setTrail([...cur.path, uci]);
       setStatus(t('puzzles.board.wrong') + tail);
       finish(false);
       onMiss();
@@ -409,6 +433,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
         const m = coach.refuted.map((u) => tryMove(probe, u)).filter((x) => !!x).at(-1);
         setFen(probe.fen());
         if (m) setLastMove([m.from, m.to]);
+        setTrail([...cur.path, uci, ...coach.refuted]);
         setStatus(coach.say + tail);
         setNoted({ played: [...cur.path, uci, ...coach.refuted], n: coach.refuted.length + 1 });
       } else {
@@ -424,6 +449,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
           if (m) {
             setFen(probe.fen());
             setLastMove([m.from, m.to]);
+            setTrail([...cur.path, uci, replies[0]]);
           }
           setStatus(novice ? `${t('puzzles.board.failed')} ${plainly}${tail}` : (m ? t('puzzles.board.failedAfter', { move: move!.san, reply: m.san }) : t('puzzles.board.failed'))
             + (why ? ` ${'piece' in why ? t(`puzzles.why.${why.k}.${why.piece}`) : t(`puzzles.why.${why.k}`)}` : '') + tail);
@@ -443,6 +469,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
     safeLast.current = last;
     if (reply) setLine((l) => [...l, reply.san]);
     cur.path.push(uci, ...(replyUci ? [replyUci] : []));
+    setTrail([...cur.path]);
     setNoted({ played: [...cur.path], n: replyUci ? 2 : 1 });
     const said = reply ? ` ${played(reply.san)}` : '';
     const right = also !== undefined && alsoText ? alsoText(also) : t('puzzles.board.correct');
@@ -476,6 +503,8 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
     setDrawn(undefined);
     setOutcome(undefined);
     setFen(cur.s.fen()); // a wrong move never entered the session
+    setTrail([...cur.path]);
+    setWalk(undefined);
     setNoted(undefined);
     setLastMove(safeLast.current);
     setStatus(`${t('puzzles.board.backDone')} ${yourTurn}`);
@@ -491,9 +520,9 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
     attempt.current++;
     tellShown();
     setDrawn(newEnding(start.fen, start.solution[0]));
-    const c = new Chess(start.fen);
-    const steps = start.solution.map((u) => ({ san: c.move(parseUci(u)).san, fen: c.fen(), last: squares(u) }));
-    setSol({ steps, at: 1 }); // its first move at once, not an empty line; ‹ goes back to the position
+    const steps = stepsOf(start.fen, start.solution);
+    setSol(steps);
+    setWalk({ steps, at: 1 }); // its first move at once, not an empty line; ‹ goes back to the position
     setNoted({ played: start.solution.slice(0, 1), n: 1 });
     setBoardKey((k) => k + 1);
     setStatus(t(auto ? 'puzzles.board.solutionAuto' : 'puzzles.board.solutionStart'));
@@ -507,26 +536,49 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
   }
 
   function step(to: number) {
-    if (!sol) return;
-    const at = Math.max(0, Math.min(sol.steps.length, to));
-    if (at === sol.at) return;
-    setSol({ ...sol, at });
+    const w = walk ?? { steps: base, at: base.length };
+    const at = Math.max(0, Math.min(w.steps.length, to));
+    if (at === w.at) return;
+    if (w.own !== undefined && at > w.own) setWalk({ ...w, at });
+    else if (!sol && at === base.length) setWalk(undefined);
+    else setWalk({ steps: base, at }); // back where your own moves began, the line's moves lie ahead again
+    if (!sol || (w.own !== undefined && at > w.own)) return setStepSay(at ? numbered(at - 1, w.steps[at - 1].san, true) : t('review.start'));
     setNoted(at ? { played: start.solution.slice(0, at), n: 1 } : undefined);
     if (!at) return setStepSay(t('puzzles.board.solutionStart'));
-    const end = at === sol.steps.length && motifs.length ? ` ${t('puzzles.board.motif', { themes: motifs.map((x) => themeLabel(x, t)).join(', ') })}` : '';
-    setStepSay(t('puzzles.board.solution', { san: numbered(at - 1, sol.steps[at - 1].san, true) }) + end);
+    const end = at === sol.length && motifs.length ? ` ${t('puzzles.board.motif', { themes: motifs.map((x) => themeLabel(x, t)).join(', ') })}` : '';
+    setStepSay(t('puzzles.board.solution', { san: numbered(at - 1, sol[at - 1].san, true) }) + end);
+  }
+
+  // The answer is out: the pieces are free, from any position of the line. Nothing here is counted.
+  function tryOut(from: string, to: string, promotion?: string) {
+    const [next] = stepsOf(shown, [from + to + (promotion ?? '')]);
+    if (!next) return;
+    const steps = walk?.steps ?? base;
+    if (steps[at]?.fen === next.fen) return step(at + 1);
+    setWalk({ steps: [...steps.slice(0, at), next], at: at + 1, own: walk?.own ?? at });
+    setStepSay(numbered(at, next.san, true));
   }
 
   const calculating = calc && !fast && (phase === 'play' || phase === 'check');
   const overResult = !fast && phase === 'over' && result ? result(outcome === 'solved') : null;
-  const view = sol ? (sol.at ? sol.steps[sol.at - 1] : { fen: start.fen, last: openingLast }) : overResult ? resultView : undefined;
+  const view = walk ? (walk.at ? walk.steps[walk.at - 1] : { fen: start.fen, last: openingLast }) : overResult ? resultView : undefined;
   const shown = view ? view.fen : calculating ? start.fen : fen;
   const shownLast = view ? view.last : calculating ? openingLast : lastMove;
   const lineText = line.map((s, i) => numbered(i, s, i === 0)).join(' ');
-  const solEnd = !sol || sol.at === sol.steps.length;
+  const atEnd = at === (walk?.steps ?? base).length;
+  const answered = !fast && phase === 'over' && (outcome === 'solved' || !!sol || exhausted || rep || !!overResult); // nothing left to give away
+  const free = answered && !overResult;
   const stepBtn = buttonClass('secondary', 'min-w-11 !px-0 text-title');
+  const stepper = (by: 1 | -1, cls: string, ref?: typeof fwdBtn) => (
+    // aria-disabled, not disabled: a focused button that disabled itself would drop keyboard focus to the page
+    <button ref={ref} type="button" className={cls} aria-label={t(by < 0 ? 'review.prev' : 'review.nextMove')} title={t(by < 0 ? 'review.prev' : 'review.nextMove')}
+      aria-disabled={by < 0 ? at === 0 : atEnd} onClick={() => step(at + by)}>
+      <span aria-hidden="true" className="inline-block rtl:-scale-x-100">{by < 0 ? '‹' : '›'}</span>
+    </button>
+  );
+  const small = canWalk && !sol && '-mb-5 flex min-h-11 min-w-11 items-start justify-center text-[1.75rem] font-bold leading-[1.125rem] text-ink aria-disabled:opacity-40';
   // the frame around the board says the same as the words: your move, found, missed (app/comic.css)
-  const state = phase === 'play' ? 'turn' : phase !== 'over' || sol ? undefined : outcome === 'solved' ? 'found' : 'missed';
+  const state = walk ? undefined : phase === 'play' ? 'turn' : phase !== 'over' ? undefined : outcome === 'solved' ? 'found' : 'missed';
   const toMove = shown.split(' ')[1] === 'b' ? 'black' : 'white';
   const keys = !fast && !overResult && <p className="note text-sm text-ink-soft pointer-coarse:hidden">{t(sol ? 'puzzles.board.keysSolution' : onNext ? (rep ? 'puzzles.rep.keys' : 'puzzles.board.keys') : 'puzzles.board.keysFlip')}</p>;
   return (
@@ -538,13 +590,17 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
       {/* on phones the board comes first: the sentence and the clock follow it, then the move box */}
       {lead && <div className="solo-off min-w-0 stack:order-2 side:col-start-2 side:row-start-1">{lead}</div>}
       <div ref={boardWrap} data-state={state} className={`relative scroll-mt-16 ${lead ? 'side:col-start-1 side:row-span-2 side:row-start-1' : ''}`}>
-        <Board key={boardKey} fen={shown} orientation={flipped === (color === 'white') ? 'black' : 'white'} interactive={phase === 'play' && !calculating} lastMove={shownLast} arrows={arrow ? [arrow] : mark && phase !== 'over' && line.length === 0 ? [{ from: mark, to: mark }] : undefined} onMove={onDrag} announce={false} />
+        <Board key={boardKey} fen={shown} orientation={flipped === (color === 'white') ? 'black' : 'white'} interactive={free || (phase === 'play' && !calculating && !walk)} lastMove={shownLast} arrows={walk ? undefined : arrow ? [arrow] : mark && phase !== 'over' && line.length === 0 ? [{ from: mark, to: mark }] : undefined} onMove={free ? tryOut : onDrag} announce={false} />
         {/* the diagram's printed caption, for the shown position; the status line already says it to a screen reader */}
         {/* a phone's result needs the row's height, so its words and its buttons fit under the board without moving it */}
-        <div className={`${phase === 'over' && !sol && !solo && !fast ? 'stack:hidden' : ''} mt-1 grid max-w-[var(--board-max,480px)] grid-cols-[auto_1fr_auto] items-start gap-x-2 sm:grid-cols-[1fr_auto_1fr] text-sm text-ink-soft xl:max-w-[var(--board-max,600px)]`}>
+        <div className={`${phase === 'over' && !sol && !solo && !fast && !small ? 'stack:hidden' : ''} mt-1 grid max-w-[var(--board-max,480px)] grid-cols-[auto_1fr_auto] items-start gap-x-2 sm:grid-cols-[1fr_auto_1fr] text-sm text-ink-soft xl:max-w-[var(--board-max,600px)]`}>
           {phase === 'play' && !fast && !rep && !result && <button type="button" data-testid="give-up" onClick={giveUp}
             className="-mb-5 flex min-h-11 min-w-11 items-start justify-self-start text-start underline underline-offset-4 hover:text-ink">{t('puzzles.board.showSolution')}</button>}
-          <p aria-hidden="true" className={`board-caption col-start-2 text-center ${phase === 'over' && !sol ? 'invisible' : ''}`}>{t(`puzzles.board.caption.${toMove}`)}</p>
+          <div className="board-caption col-start-2 flex justify-center" data-testid="board-steps">
+            {small && stepper(-1, small)}
+            <p aria-hidden="true" className={`text-center ${phase === 'over' && !sol && !small ? 'invisible' : ''}`}>{t(`puzzles.board.caption.${toMove}`)}</p>
+            {small && stepper(1, small)}
+          </div>
           {/* 44px to press, hanging into the gap under the caption, so the row stays one line high */}
           {!fast && <button type="button" data-testid="focus-toggle" title={t('puzzles.board.focusHint')} onClick={() => setSolo(!solo)}
             className="col-start-3 -mb-5 flex min-h-11 min-w-11 items-start justify-end justify-self-end underline underline-offset-4 hover:text-ink">{t(solo ? 'puzzles.board.focusOff' : 'puzzles.board.focus')}</button>}
@@ -555,27 +611,22 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
       {ask}
       <div data-testid="puzzle-band" className="space-y-3">
         {sol && (
-          // first in the band, so the status under it, which changes length with each step, can't move these buttons;
-          // aria-disabled, not disabled: a focused button that disabled itself would drop keyboard focus to the page
+          // first in the band, so the status under it, which changes length with each step, can't move these buttons
           <div data-testid="puzzle-solution" className="solution-steps flex items-start gap-3">
             <div className="flex shrink-0 gap-1">
-              <button type="button" className={stepBtn} aria-label={t('review.prev')} title={t('review.prev')} aria-disabled={sol.at === 0} onClick={() => step(sol.at - 1)}>
-                <span aria-hidden="true" className="inline-block rtl:-scale-x-100">‹</span>
-              </button>
-              <button ref={fwdBtn} type="button" className={stepBtn} aria-label={t('review.nextMove')} title={t('review.nextMove')} aria-disabled={solEnd} onClick={() => step(sol.at + 1)}>
-                <span aria-hidden="true" className="inline-block rtl:-scale-x-100">›</span>
-              </button>
+              {stepper(-1, stepBtn)}
+              {stepper(1, stepBtn, fwdBtn)}
             </div>
-            <p className="min-w-0 self-center tabular-nums"><span className="font-medium">{t('puzzles.board.solutionLine')}</span> <San>{sol.steps.slice(0, sol.at).map((s, i) => numbered(i, s.san, i === 0)).join(' ')}</San></p>
+            <p className="min-w-0 self-center tabular-nums"><span className="font-medium">{t('puzzles.board.solutionLine')}</span> <San>{sol.slice(0, walk?.own ?? at).map((s, i) => numbered(i, s.san, i === 0)).join(' ')}</San></p>
           </div>
         )}
         {/* not while "Try again" is still offered: the review gives the answer away (a repertoire miss shows it anyway) */}
         {(() => {
-          const shownReview = !fast && phase === 'over' && (outcome === 'solved' || sol || exhausted || rep) && review;
+          const shownReview = answered && review;
           const verdict = (
             <>
               {voiced(status)}
-              {sol && stepSay && <span className="sr-only"> {voiced(stepSay)}</span>}
+              {walk && stepSay && <span className="sr-only"> {voiced(stepSay)}</span>}
               {outcome === 'solved' && (
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="ms-2 inline-block size-[1.1em] align-[-0.15em] text-accent">
                   <path d="M4.5 12.5l5 5L19.5 7" pathLength={1} strokeDasharray={1} strokeDashoffset={1} fill="none" stroke="currentColor"
@@ -601,7 +652,7 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
           // beside it, until the solution or the last try is in. "Try again" (the whole line) only where it differs. The status stays a live region: a refutation, the
           // solution's steps come later. It stays put (scroll false): the band sits under the board, which must not move.
           const miss = outcome === 'failed' && !sol && !exhausted;
-          const small = 'min-h-11 underline underline-offset-4 hover:text-ink';
+          const quiet = 'min-h-11 underline underline-offset-4 hover:text-ink';
           const nextWords = nextText ?? t(rep ? 'puzzles.rep.next' : 'puzzles.board.next');
           return (
             <div className="c-over"><div><ResultBlock verdictTestid="puzzle-status" tone={outcome === 'failed' && !sol ? 'text-danger' : ''} scroll={false} stick
@@ -621,8 +672,8 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
               </>}
               after={miss && !rep && (
                 <div className={`flex flex-wrap gap-x-5 text-sm text-ink-soft side:!mt-3 ${line.length ? '' : 'side:hidden'}`}>
-                  <button type="button" onClick={onNext} className={`${small} side:hidden`}>{nextWords}</button>
-                  {line.length > 0 && <button type="button" onClick={onRetry} className={small}>{t('puzzles.board.retry')}</button>}
+                  <button type="button" onClick={onNext} className={`${quiet} side:hidden`}>{nextWords}</button>
+                  {line.length > 0 && <button type="button" onClick={onRetry} className={quiet}>{t('puzzles.board.retry')}</button>}
                 </div>
               )}>
               {comesBack && outcome === 'failed' && <p data-testid="comes-back">{t('puzzles.board.comesBack')}</p>}
@@ -638,6 +689,11 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
             </ResultBlock></div></div>
           );
         })()}
+        {answered && <div className="solo-off space-y-3">
+          {free && <p data-testid="own-line" className="text-sm">{walk?.own === undefined ? <span className="text-ink-soft">{t('puzzles.board.free')}</span>
+            : <><span className="font-medium">{t('puzzles.calc.line')}</span> <San>{walk.steps.slice(walk.own, at).map((s, i) => numbered(walk.own! + i, s.san, i === 0)).join(' ')}</San></>}</p>}
+          <LookEngine fen={shown} />
+        </div>}
       </div>
       {listing ? (
         <form onSubmit={(e) => { e.preventDefault(); addCand(); }} className="w-full max-w-md" data-testid="cand-form">
@@ -758,6 +814,18 @@ function Inner({ id, start, themes, game, onDone, onJudged, onNext, nextText, on
       </div>
     </div>
   );
+}
+
+/** The review's engine on the shown position, running as soon as it is asked for. */
+function Engine({ fen }: { fen: string }) {
+  return <EnginePanel fen={fen} engine={useLiveEngine(fen, true)} />;
+}
+
+/** The engine on the shown position, once the answer is out: off until asked for. */
+export function LookEngine({ fen }: { fen: string }) {
+  const t = useT();
+  const [on, setOn] = useState(false);
+  return on ? <Engine fen={fen} /> : <button type="button" data-testid="look-engine" onClick={() => setOn(true)} className={buttonClass('quiet')}>{t('review.engine.on')}</button>;
 }
 
 // D12: the session's options, folded under one line; elsewhere they stand open as before.

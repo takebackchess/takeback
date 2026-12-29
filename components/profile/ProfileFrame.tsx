@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { db } from '@/lib/db';
+import { freshAccuracy } from '@/lib/games';
 import { queue, type QueueState } from '@/lib/analysis/queue';
 import type { GameRow, OpportunityRow } from '@/lib/types';
 import type { Tag } from '@/lib/analysis/tags';
@@ -46,7 +47,7 @@ export async function loadBase(): Promise<Base> {
   const only = pick && counted.filter((s) => pick.includes(s)), speeds = only ?? counted;
   const [pending, counts, all, analysed, held] = await Promise.all([
     db.games.where('analysis').equals('pending').count(), countsInStats(only), only ? countsInStats() : undefined,
-    db.games.where('analysis').equals('done').toArray(), heldBack(),
+    db.games.where('analysis').equals('done').toArray().then(freshAccuracy), heldBack(),
   ]);
   // W7: a game waiting for your own review counts like any other once analysed, as the plan's season counts it, so
   // the figures aren't only the games you chose to review; until you review it, its drills and its own verdicts wait

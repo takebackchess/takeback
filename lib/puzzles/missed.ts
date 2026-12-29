@@ -3,7 +3,7 @@
 // same idea, so remembering the move is never enough.
 import { TAG_THEMES } from '@/lib/analysis/tags';
 import { db } from '@/lib/db';
-import { attemptedIds, recordAttempt, reviewDaily } from '@/lib/srs';
+import { attemptedIds, recordAttempt, reviewStored } from '@/lib/srs';
 import type { AttemptRow, StoredCard } from '@/lib/types';
 import { loadIndex, pickPuzzle, type Puzzle } from './data';
 import { toSessionStart } from './session';
@@ -26,7 +26,7 @@ const isRow = (v: unknown): v is Row => {
 /** Keeps a puzzle just missed. Missed again, its schedule starts over. */
 export async function keepMiss(p: Puzzle, now = Date.now()): Promise<void> {
   const old = (await db.settings.get(KEY + p.id))?.value;
-  await db.settings.put({ key: KEY + p.id, value: { ...reviewDaily(isRow(old) ? old : undefined, false, now), puzzle: p } });
+  await db.settings.put({ key: KEY + p.id, value: { ...reviewStored(isRow(old) ? old : undefined, false, now), puzzle: p } });
 }
 
 export const CHECK_DAYS = 7;
@@ -35,7 +35,7 @@ export const CHECK_DAYS = 7;
  *  days on, so it comes up in Due today with no pattern named. Returns when it is due. */
 export async function keepCheck(p: Puzzle, now = Date.now()): Promise<number> {
   const d = new Date(now), due = new Date(d.getFullYear(), d.getMonth(), d.getDate() + CHECK_DAYS).getTime();
-  await db.settings.put({ key: KEY + p.id, value: { ...reviewDaily(undefined, true, now), due, puzzle: p, fresh: true } });
+  await db.settings.put({ key: KEY + p.id, value: { ...reviewStored(undefined, true, now), due, puzzle: p, fresh: true } });
   return due;
 }
 
@@ -74,7 +74,7 @@ export async function settleMissed(m: Missed, r: Pick<AttemptRow, 'solved' | 'ti
   const key = KEY + m.id;
   await saveResult(db.transaction('rw', db.settings, db.puzzleAttempts, async () => {
     const old = (await db.settings.get(key))?.value;
-    await db.settings.put({ key, value: { ...reviewDaily(isRow(old) ? old : undefined, r.solved, now), puzzle: m.puzzle, ...(m.fresh && { fresh: true }) } });
+    await db.settings.put({ key, value: { ...reviewStored(isRow(old) ? old : undefined, r.solved, now), puzzle: m.puzzle, ...(m.fresh && { fresh: true }) } });
     await recordAttempt({ puzzleId: m.puzzle.id, mode: 'missed', solved: r.solved, timeMs: r.timeMs, at: now, puzzleRating: m.puzzle.rating, themes: m.puzzle.themes, ...(r.sure && { sure: true as const }), ...(r.of !== undefined && { depth: r.depth ?? 0, of: r.of }) });
   }));
   if (!r.solved) return;

@@ -71,12 +71,20 @@ export function band(best: Score, mine: Score, mover: 'w' | 'b'): { band: Band; 
   return { band: b, lossWin, lossCp };
 }
 
-/** Grades `uci` in `fen` by the band against the engine's best defence; the searches are positional.ts's. */
+/** Grades `uci` in `fen` by the band against the engine's best defence; the searches are positional.ts's. `gameCost`: the
+ *  move is the one the game went wrong with, and the game's analysis says it lost this much win %. That is the longer
+ *  look, and why the position is asked: the quick one here never calls the move held (354). When the quick one even puts it
+ *  first, the two disagree and nothing is counted. */
 export async function gradeDefence(fen: string, uci: string, top?: Parameters<typeof gradePositional>[2],
-  search?: Parameters<typeof gradePositional>[3]): Promise<DefenceGraded> {
+  search?: Parameters<typeof gradePositional>[3], gameCost?: number): Promise<DefenceGraded> {
   const g = await gradePositional(fen, uci, top, search);
   if (g.grade === 'unknown' || !g.mine) return { grade: 'unknown', credit: 0, top: g.top };
   const r = band(g.top[0].score, g.mine, fen.split(' ')[1] as 'w' | 'b');
+  if (gameCost !== undefined) {
+    if (g.top[0].uci === uci) return { grade: 'unknown', credit: 0, top: g.top };
+    r.lossWin = Math.max(r.lossWin, gameCost);
+    if (r.lossWin > NEARLY_WIN) r.band = 'collapsed'; else if (r.band === 'held') r.band = 'nearly';
+  }
   return { grade: r.band, credit: CREDIT[r.band], lossCp: r.lossCp, lossWin: r.lossWin, mine: g.mine, top: g.top };
 }
 

@@ -42,11 +42,11 @@ export default function ResultBlock({ verdict, verdictTestid, testid, tone = '',
   }, [stick]);
   return (
     <div ref={box} className={`scroll-mt-16 scroll-mb-4 space-y-4 ${className}`}>
-      <div ref={block} tabIndex={-1} role="group" aria-labelledby={id} data-testid={testid} className={`space-y-2 border-t-[1.5px] border-ink py-4 outline-none ${stick ? 'stack:pt-3 side:border-b-[1.5px]' : 'border-b-[1.5px]'}`}>
+      <div ref={block} tabIndex={-1} role="group" aria-labelledby={id} data-testid={testid} className={`space-y-2 border-t-[1.5px] border-ink py-4 outline-none ${stick ? 'stack:pt-3' : 'border-b-[1.5px]'}`}>
         <p id={id} data-testid={verdictTestid} className={`text-title font-semibold tabular-nums ${tone}`}>{verdict}</p>
         {children}
       </div>
-      {actions && <div className={`flex flex-wrap items-center gap-x-5 gap-y-3 ${stick ? 'stack:sticky stack:bottom-0 stack:z-10 stack:!mt-0 stack:border-t-[1.5px] stack:border-ink stack:bg-[var(--ground)] stack:py-2' : ''}`}>{actions}</div>}
+      {actions && <div className={`flex flex-wrap items-center gap-x-5 gap-y-3 ${stick ? 'sticky bottom-0 z-10 !mt-0 border-t-[1.5px] border-ink bg-[var(--ground)] py-2' : ''}`}>{actions}</div>}
       {after}
     </div>
   );

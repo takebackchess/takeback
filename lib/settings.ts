@@ -1,5 +1,5 @@
 import { db } from '@/lib/db';
-import { BOARDS, BOARD_KEY, COORDS_KEY, THEME_KEY } from '@/lib/theme';
+import { BOARDS, BOARD_KEY, COORDS_KEY, RETURNING_KEY, THEME_KEY } from '@/lib/theme';
 
 export type Usernames = { lichess: string; chesscom: string };
 export type Theme = 'system' | 'light' | 'dark';
@@ -216,3 +216,10 @@ export const setStatSpeed = (s: Speed, on: boolean): Promise<Speed[]> =>
     await setStatSpeeds(next);
     return next;
   });
+
+/** Otto's week was skipped: the front page is Today from then on. /otto still has it. */
+export const ottoSkipped = async () => (await get('ottoSkipped')) === true;
+export async function skipOtto() {
+  await put('ottoSkipped', true);
+  try { localStorage.setItem(RETURNING_KEY, '1'); } catch { /* storage blocked: Otto shows for a moment */ }
+}

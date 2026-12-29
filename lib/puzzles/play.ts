@@ -1,7 +1,7 @@
 import { heldBack } from '@/lib/review/self';
 import { newPaused } from '@/lib/plan/tournament';
 import { db } from '@/lib/db';
-import { answeredMeanwhile, askedFrom, recordAttempt, reviewCard } from '@/lib/srs';
+import { answeredMeanwhile, askedFrom, isDue, recordAttempt, reviewCard } from '@/lib/srs';
 import { saveResult } from '@/lib/saving';
 import type { AttemptRow, CardRow } from '@/lib/types';
 import type { Puzzle } from './data';
@@ -35,11 +35,10 @@ export const settleMistake = (id: string, r: Result, now = Date.now()) =>
   }));
 
 /** A lesson's position of your own (components/learn/Lesson.tsx). A card already reviewed today and not due again is
- *  practice and saves nothing: "Start again", or a lesson after Due today, would rate the same card twice in a day.
- *  A card missed today is due again within minutes, and that try is still its review. */
+ *  practice and saves nothing: "Start again", or a lesson after Due today, would rate the same card twice in a day. */
 export const settleLessonMistake = async (id: string, r: Result, now = Date.now()) => {
   const c = await db.cards.get(id);
-  if (c && c.due > now && (c.fsrs.last_review ?? -Infinity) >= new Date(now).setHours(0, 0, 0, 0)) return;
+  if (c && !isDue(c.fsrs, now) && (c.fsrs.last_review ?? -Infinity) >= new Date(now).setHours(0, 0, 0, 0)) return;
   await settleMistake(id, r, now);
 };
 
@@ -57,8 +56,10 @@ export async function nextReview(now = Date.now()): Promise<number | undefined> 
     if (at !== undefined && c.due - 25 * 3_600_000 >= at) break;
     if (await live(c)) at = Math.min(at ?? Infinity, askedFrom(c.fsrs, now));
   }
-  if (await newPaused(now)) return at; // a tournament holds new cards back past midnight too
-  for (const c of await db.cards.where('due').belowOrEqual(now).filter((c) => c.fsrs.reps === 0).toArray())
+  // past their date and still not asked: a card answered today with a wait of minutes (415), or a new one behind the
+  // daily cap, which a tournament holds back past midnight too
+  const paused = await newPaused(now);
+  for (const c of await db.cards.where('due').belowOrEqual(now).filter((c) => (c.fsrs.reps ? !isDue(c.fsrs, now) : !paused)).toArray())
     if (await live(c)) return Math.min(at ?? Infinity, new Date(now).setHours(24, 0, 0, 0));
   return at;
 }

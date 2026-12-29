@@ -81,14 +81,14 @@ function DefencePage() {
   const best = result?.top[0];
   const line = useDrillLine(pos?.fen, best && (best.pv ?? [best.uci]));
 
-  const outcomeText = (r: Result) => t(`puzzles.defence.grade.${r.grade}`, { played: r.played });
+  const outcomeText = (r: Result) => t(r.grade === 'unknown' && r.top[0]?.uci === r.uci ? 'puzzles.defence.grade.unsure' : `puzzles.defence.grade.${r.grade}`, { played: r.played });
 
   async function guess(uci: string) {
     const p = pos;
     if (!p || result || grading) return;
     setGrading(true);
     setSay(t('puzzles.defence.checking'));
-    const g = await gradeDefence(p.fen, uci);
+    const g = await gradeDefence(p.fen, uci, undefined, undefined, uci === sanToUci(p.fen, p.played) ? p.cost : undefined);
     const at = Date.now();
     const r: Result = { ...g, uci, played: toSan(p.fen, uci) ?? uci, after: fenAfter(p.fen, uci) };
     setGrading(false);
@@ -168,7 +168,8 @@ function DefencePage() {
           ) : (
             <DrillResult testid="defence-result" verdict={outcomeText(result)} line={line} orientation={p.userColor} played={p.played} playedScore={p.playedScore} cost={p.cost}
               gameHref={`/games/${encodeURIComponent(p.gameId)}?ply=${p.ply}`} nextLabel={t('puzzles.defence.next')} onNext={next}>
-              {best && result.mine && (
+              {/* not for the game's own move: what it cost stands below, from the longer look (354) */}
+              {best && result.mine && result.played !== p.played && (
                 <p>{t('puzzles.defence.chances', { mine: format.percent(moverWinPct(result.mine, mover) / 100), best: format.percent(moverWinPct(best.score, mover) / 100) })}</p>
               )}
               {best && (
@@ -178,7 +179,7 @@ function DefencePage() {
                     {result.top.slice(0, 3).map((l) => (
                       <li key={l.uci}>
                         {figurines(san(l.uci))} {yourScore(l.score, mover, t)}
-                        {band(best.score, l.score, mover).band === 'held' && ` · ${t('puzzles.defence.holds')}`}
+                        {san(l.uci) !== p.played && band(best.score, l.score, mover).band === 'held' && ` · ${t('puzzles.defence.holds')}`}
                         {l.uci === result.uci && ` · ${t('puzzles.defence.yours')}`}
                       </li>
                     ))}

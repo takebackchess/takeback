@@ -18,7 +18,7 @@ test("weekly report: the week's numbers against the week before, as an image and
       const tx = open.result.transaction(["games", "puzzleAttempts"], "readwrite");
       const day = 864e5, now = Date.now();
       const game = (id: string, date: number, acc: number) => ({ id, source: "pgn", white: "me", black: "you", userColor: "white", result: "1-0",
-        date, pgn: "", importedAt: date, analysis: "done", accuracy: { white: acc, black: 50 } }); // imported as played: one games row
+        date, pgn: "", importedAt: date, analysis: "done", accuracy: { white: acc, black: 50, v: 2 } }); // imported as played: one games row
       tx.objectStore("games").put(game("w1", now - 1 * day, 80));
       tx.objectStore("games").put(game("w2", now - 2 * day, 90));
       tx.objectStore("games").put(game("p1", now - 9 * day, 70));

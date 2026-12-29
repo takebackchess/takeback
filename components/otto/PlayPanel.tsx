@@ -15,13 +15,14 @@ const wait = (ms: number) => new Promise((r) => { setTimeout(r, ms); });
 type Over = { right: boolean; text: string; small: string };
 
 /** One panel of the comic: the picture is the board, one sentence says what to do. A wrong move is answered on the board and taken back. */
-export default function PlayPanel({ place: [d, i], again, first, last, focus, ready, onMiss, onNext }: {
+export default function PlayPanel({ place: [d, i], again, first, last, focus, ready, cap, onMiss, onNext }: {
   place: Place;
   again: boolean; // it comes back from an earlier day
   first: boolean; // the very first panel: how to move is said too
   last: boolean;
   focus: boolean; // it follows another panel: the keyboard goes on from its board
   ready: boolean; // the book is read: this is the panel to play
+  cap?: string; // instead of the panel's own caption
   onMiss: () => void;
   onNext: () => void;
 }) {
@@ -106,7 +107,7 @@ export default function PlayPanel({ place: [d, i], again, first, last, focus, re
   return (
     <div ref={root} className="contents">
       <div className="c-box o-panel" data-testid="otto-panel" data-state={over ? (over.right ? 'right' : 'wrong') : 'turn'}>
-        <p className="o-cap">{t(k('cap'))}{again && <span> {t('otto.again')}</span>}</p>
+        <p className="o-cap">{cap ?? t(k('cap'))}{again && <span> {t('otto.again')}</span>}</p>
         <Cut at={p.at} pieces={pieces} lift={from} bob={turn && !from && ((d === 0 && i === 0) || misses > 1) ? hero : undefined} {...show}>
           {turn && <Squares at={p.at} pieces={pieces} from={from} to={from ? reach[from] : []} start={hero} reach={reach} onPick={pick} onDrag={(f, s) => pick(s, f)} />}
         </Cut>

@@ -76,7 +76,7 @@ test("endgame syllabus: play a key-squares position to a win against the tableba
   await expect(page.getByRole("heading", { level: 2, name: "The opposition" })).toBeFocused();
   await expect(page.getByRole("button", { name: "Give up" })).toBeVisible();
   await page.getByRole("button", { name: "All positions" }).click();
-  await expect(page.getByTestId("endgame-key-1")).toContainText("Learning, next in 10 minutes"); // FSRS's short steps first
+  await expect(page.getByTestId("endgame-key-1")).toContainText("Learning, next in 3 days"); // never twice in one day (415)
   await expect(page.getByTestId("endgame-key-1")).toContainText("Push with tempo"); // played: the idea shows
 });
 

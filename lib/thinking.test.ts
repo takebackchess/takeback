@@ -47,11 +47,18 @@ describe('thinkingRows', () => {
     expect(thinkingRows([...recent, ...before(2).slice(1)], now)[0].change).toBeUndefined();
     expect(thinkingRows([...recent.slice(1), ...before(2)], now)[0].change).toBeUndefined();
   });
+
+  it('compares no clock round with one from the old, harder drill', () => {
+    const recent = many(5, (i) => a('clock', 1 + i, { solved: true }));
+    const before = (x: Partial<AttemptRow>) => many(5, (i) => a('clock', 31 + i, x));
+    expect(thinkingRows([...recent, ...before({})], now)[0].change).toBe('up');
+    expect(thinkingRows([...recent, ...before({ budgetMs: 9000 })], now)[0].change).toBeUndefined();
+  });
 });
 
 describe('endgameLearned', () => {
   const card = (state: State, due: number): EndgameCard =>
-    ({ due, stability: 1, difficulty: 5, elapsed_days: 0, scheduled_days: 1, learning_steps: 0, reps: 1, lapses: 0, state } as EndgameCard);
+    ({ due, stability: 1, difficulty: 5, elapsed_days: 0, scheduled_days: 1, learning_steps: 0, reps: 2, lapses: 0, state } as EndgameCard);
 
   it('undefined before the first position', () => expect(endgameLearned({}, now)).toBeUndefined());
 

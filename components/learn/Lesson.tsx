@@ -15,6 +15,7 @@ import { Circled, Corrected } from '@/components/ui/Pen';
 import { TAG_DRILL, TAG_THEMES, type Drill } from '@/lib/analysis/tags';
 import type { MsgKey } from '@/lib/i18n/t';
 import { HELPED, SOURCE, begin, count, lessonKey, moveOn, otherPattern, parseSaved, stepName, stepsOf, type LessonId, type Pos, type Saved } from '@/lib/lessons/lesson';
+import { exampleOf, type Own } from '@/lib/lessons/example';
 import { TooFewError, buildLesson, markOf, stillFits } from '@/lib/lessons/load';
 import { NOT_OFFLINE, PuzzleLoadError, type Puzzle } from '@/lib/puzzles/data';
 import { lineTokens } from '@/lib/puzzles/line';
@@ -50,6 +51,7 @@ export default function Lesson({ id }: { id: LessonId }) {
   const [error, setError] = useState('');
   const [few, setFew] = useState<TooFewError>(); // a lesson from your own games alone, with too few of them yet
   const [judged, setJudged] = useState<{ key: string; solved: boolean }>(); // the first try at the position on the board
+  const [read, setRead] = useState(false); // its example was tried
   const region = useRef<HTMLDivElement>(null);
   const keptDue = useRef<number | undefined>(undefined); // a lesson started again the day it was finished keeps that day's check: one check a day
 
@@ -102,19 +104,28 @@ export default function Lesson({ id }: { id: LessonId }) {
     setJudged(undefined); // the new lesson's first position has the old one's key
     setTries((n) => n + 1);
   };
+  if (few && !read)
+    return (
+      <section aria-labelledby="lesson-h" data-testid="lesson-example" className="[--board-above:13rem]">
+        <p className="mb-5 font-bold">{title}</p>
+        <Try pos={exampleOf(id)!} onNext={() => { setRead(true); scrollTo(0, 0); }} />
+      </section>
+    );
   if (few)
     return (
-      <section aria-labelledby="lesson-h" data-testid="lesson-few" className="mx-auto max-w-[76rem] space-y-6">
-        <Explain id={id} questions />
+      <section aria-labelledby="lesson-h" data-testid="lesson-few" className="space-y-6 [--board-above:13rem]">
+        <Explain id={id} pos={exampleOf(id)} questions />
         <div className="max-w-[40rem]"><Rule id={id} /></div>
         <div role="status" className="max-w-[40rem] space-y-2">
           <p className="text-title">{t('learn.lesson.few', { need: few.need, have: few.have })}</p>
+          {few.have > 0 && <p>{t('learn.lesson.few.why')}</p>}
           {/* games held for your own review give no positions yet: reviewing them is what unlocks the lesson */}
           {few.held > 0 && <p><T k="learn.lesson.few.held" vars={{ n: few.held }} components={{ link: (x) => <Link className="link" href="/games">{x}</Link> }} /></p>}
         </div>
         <div className="flex flex-wrap gap-3">
-          {drill && <ButtonLink variant="primary" href={drill.href}>{drill.title}</ButtonLink>}
-          <ButtonLink href="/import">{t('home.hero.import')}</ButtonLink>
+          {/* the endings can be practised with no game of yours; the other two pages are made from games as well */}
+          {drill && page === 'endgames' && <ButtonLink variant="primary" href={drill.href}>{drill.title}</ButtonLink>}
+          <ButtonLink variant={page === 'endgames' ? 'secondary' : 'primary'} href="/import">{t('home.hero.import')}</ButtonLink>
           <ButtonLink href="/learn">{t('learn.lesson.all')}</ButtonLink>
         </div>
       </section>
@@ -362,6 +373,22 @@ function Explain({ id, pos, questions, onNext }: { id: LessonId; pos?: Pos; ques
     </>
   );
   return start ? <Study fen={view?.fen ?? start.fen} last={view?.last} orientation={sideOf(start.fen)}>{text}</Study> : <div className="max-w-[40rem] space-y-5">{text}</div>;
+}
+
+/** The one position a lesson from your own games opens with when there are too few (350): tried first, as every lesson is. Nothing is saved. */
+function Try({ pos, onNext }: { pos: Own; onNext: () => void }) {
+  const t = useT();
+  const [done, setDone] = useState(false);
+  return (
+    <PuzzleBoard id={pos.m.id} start={{ fen: pos.m.fen, solution: pos.solution.slice(0, 1) }} themes={[]} plain alternative={weighOwn(pos.m)}
+      onDone={() => setDone(true)} onNext={onNext} nextText={t('learn.lesson.next')}
+      lead={(
+        <div className="space-y-4 pb-1">
+          <p className="text-ink-soft">{t('learn.lesson.try.example')}</p>
+          <PageHeader id="lesson-h" title={t(done ? 'learn.lesson.try.after' : 'learn.lesson.try.ask')} />
+        </div>
+      )} />
+  );
 }
 
 /** Example: one solved puzzle. The questions to ask come one at a time; after the last, its line plays on the board. */

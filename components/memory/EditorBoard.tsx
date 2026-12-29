@@ -97,7 +97,9 @@ export default function EditorBoard({ value, onChange, shapes, interactive, pend
     api.current = a;
     const drop = () => a.cancelMove(); // as in Board.tsx (276)
     document.addEventListener("touchcancel", drop);
-    return () => { document.removeEventListener("touchcancel", drop); a.destroy(); };
+    const box = el.current!, forget = () => a.state.dom.bounds.clear(); // as in Board.tsx (388)
+    box.addEventListener("pointerdown", forget, true);
+    return () => { box.removeEventListener("pointerdown", forget, true); document.removeEventListener("touchcancel", drop); a.destroy(); };
   }, []);
 
   // Apply outside changes only when they differ from the board, so editing is never reset.

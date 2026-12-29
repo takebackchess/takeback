@@ -25,7 +25,7 @@ describe("route message keys", () => {
   });
 
   it("ships far less than the whole catalog on the layout", () => {
-    expect(routes.root.length).toBeLessThan(400);
+    expect(routes.root.length).toBeLessThan(410);
     expect(routes.root).toContain("nav.home");
   });
 });

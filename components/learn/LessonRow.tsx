@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useFormat, useT } from '@/components/i18n/I18nProvider';
 import Cover from '@/components/comic/Cover';
 import { LESSON_ART } from '@/lib/comic/lessons';
-import { lessonKey, statusOf, stepsOf, type LessonId, type Status } from '@/lib/lessons/lesson';
+import { SOURCE, lessonKey, statusOf, stepsOf, type LessonId, type Status } from '@/lib/lessons/lesson';
 
 /** A lesson's cover on the Learn page. The page is static, so it starts as the server wrote it; what this
  *  device keeps of the lesson (under way, or finished and when its check is due) is read once it is on screen. */
@@ -26,7 +26,7 @@ export default function LessonRow({ id, title, lead }: { id: LessonId; title: st
 
   const s = kept?.status, now = kept?.now ?? 0;
   const going = !!s && s.step !== 'check';
-  const state = !s ? '' : s.step !== 'check' ? t('learn.lesson.at', { n: stepsOf(id).indexOf(s.step) + 1, total: stepsOf(id).length, step: t(`learn.lesson.step.${s.step}`) })
+  const state = !s ? (SOURCE[id].themes.length ? '' : t('learn.lesson.row.own')) : s.step !== 'check' ? t('learn.lesson.at', { n: stepsOf(id).indexOf(s.step) + 1, total: stepsOf(id).length, step: t(`learn.lesson.step.${s.step}`) })
     : s.checkDue === undefined ? t('learn.lesson.row.done')
       : t(s.checkDue > now ? 'learn.lesson.row.checkOn' : 'learn.lesson.row.checkWas', { date: fmt.day(s.checkDue) });
   return (

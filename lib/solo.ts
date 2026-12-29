@@ -46,13 +46,18 @@ export function LiveBoard() {
   useLayoutEffect(() => {
     boards++;
     root().dataset.liveBoard = '';
+    subs.forEach((f) => f());
     return () => {
       if (--boards) return;
       delete root().dataset.liveBoard;
+      subs.forEach((f) => f());
       setTimeout(() => { if (!boards) setSolo(false); }, 1500);
     };
   }, []);
   return null;
 }
 
-export const useSolo = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, soloOn, () => false);
+const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+export const useSolo = () => useSyncExternalStore(subscribe, soloOn, () => false);
+/** Is a puzzle board up on this page? */
+export const useLiveBoard = () => useSyncExternalStore(subscribe, () => boards > 0, () => false);

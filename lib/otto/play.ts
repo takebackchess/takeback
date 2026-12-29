@@ -1,6 +1,8 @@
+import type { MsgKey } from '@/lib/i18n/t';
 // What Otto's comic knows about a panel: its board, the moves inside the cut, Black's answer, and what is kept between days.
 import { Chess, type Move, type Square } from 'chess.js';
 import { WEEK, type OttoPanel } from './story';
+import { readFirst, type First } from './first';
 
 export type Piece = { id: number; k: string; sq: string; gone?: boolean }; // k: `wP`
 export const DAYS = WEEK.length;
@@ -66,21 +68,26 @@ export const mates = (p: OttoPanel) => { const c = boardOf(p); c.move({ from: p.
 /** A panel's place in the week: [day, panel], both from 0. */
 export type Place = [number, number];
 /** `days`: the pages drawn, with the day they were drawn on and the panels that took more than one try. `back`: what comes back on a later
- *  day. `now`: the page being drawn: its panels, the one it stands at, and the missed ones. */
-export type OttoBook = { days: { at: string; missed: number[] }[]; back: Place[]; at?: string; now?: { q: Place[]; n: number; missed: number[] } };
+ *  day. `now`: the page being drawn: its panels, the one it stands at, and the missed ones.
+ *  `first`: the short game on the first page, and the mistake out of it. */
+export type OttoBook = { days: { at: string; missed: number[] }[]; back: Place[]; at?: string; now?: { q: Place[]; n: number; missed: number[] }; first?: First };
+/** The first page has two panels of the story, then the game and the player's own mistake, numbered after the story's five. */
+export const GAME = 5, OWN = 6;
+export const FIRST: Place[] = [[0, 0], [0, 1], [0, GAME], [0, OWN]];
 export const EMPTY: OttoBook = { days: [], back: [] };
 
-const isPlace = (v: unknown): v is Place => Array.isArray(v) && v.length === 2 && !!WEEK[v[0]]?.[v[1]];
+const isPlace = (v: unknown): v is Place => Array.isArray(v) && v.length === 2 && (!!WEEK[v[0]]?.[v[1]] || v[0] === 0 && (v[1] === GAME || v[1] === OWN));
 const ints = (v: unknown, below: number) => (Array.isArray(v) ? [...new Set(v.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < below))] : []);
 /** What is stored may come from a backup file: anything that does not fit is dropped. */
 export function readBook(v: unknown): OttoBook {
   if (!v || typeof v !== 'object') return EMPTY;
   const o = v as Partial<OttoBook>;
-  const days = (Array.isArray(o.days) ? o.days : []).filter((d) => typeof d?.at === 'string').slice(0, DAYS).map((d, i) => ({ at: d.at, missed: ints(d.missed, WEEK[i].length) }));
+  const days = (Array.isArray(o.days) ? o.days : []).filter((d) => typeof d?.at === 'string').slice(0, DAYS).map((d, i) => ({ at: d.at, missed: ints(d.missed, i ? WEEK[i].length : OWN + 1) }));
   const q = Array.isArray(o.now?.q) ? o.now.q.filter(isPlace) : [], n = o.now?.n;
   return {
     days, back: (Array.isArray(o.back) ? o.back : []).filter(isPlace), at: typeof o.at === 'string' ? o.at : undefined,
     now: q.length && q.length === o.now!.q.length && Number.isInteger(n) && n! >= 0 && n! < q.length ? { q, n: n!, missed: ints(o.now!.missed, q.length) } : undefined,
+    first: readFirst(o.first),
   };
 }
 
@@ -88,19 +95,24 @@ export function readBook(v: unknown): OttoBook {
 export function ahead(a: OttoBook, b: OttoBook): boolean {
   if (a.days.length !== b.days.length) return a.days.length > b.days.length;
   if ((a.at ?? '') !== (b.at ?? '')) return (a.at ?? '') > (b.at ?? '');
-  return (a.now?.n ?? 0) > (b.now?.n ?? 0);
+  if ((a.now?.n ?? 0) !== (b.now?.n ?? 0)) return (a.now?.n ?? 0) > (b.now?.n ?? 0);
+  return (a.first?.moves.length ?? 0) > (b.first?.moves.length ?? 0);
 }
 
 /** The panels waiting on `today`: what was missed on an earlier day, then the next page. Empty: done for today. */
 export function waiting(b: OttoBook, today: string): Place[] {
   if (b.at === today) return [];
   const d = b.days.length;
-  return [...b.back, ...(d < DAYS ? WEEK[d].map((_, i): Place => [d, i]) : [])];
+  return [...b.back, ...(!d ? FIRST : d < DAYS ? WEEK[d].map((_, i): Place => [d, i]) : [])];
 }
 
 /** The book once the last panel of `now` is drawn. A page counts when its five panels were in it. */
 export function finish(b: OttoBook, today: string): OttoBook {
   const { q, missed } = b.now!, d = b.days.length, page = q.filter(([x]) => x === d).length > 0 && d < DAYS;
   const back = missed.map((i) => q[i]);
-  return { at: today, back, days: page ? [...b.days, { at: today, missed: back.filter(([x]) => x === d).map(([, i]) => i) }] : b.days };
+  return { ...(b.first && { first: b.first }), at: today, back, days: page ? [...b.days, { at: today, missed: back.filter(([x]) => x === d).map(([, i]) => i) }] : b.days };
 }
+
+/** The title of a day's page. The first one is the short page with the game, unless the five panels were begun or drawn before it came. */
+export const titleKey = (d: number, b: OttoBook) =>
+  (!d && (b.first || !(b.days.length || (b.now && !b.now.q.some(([, i]) => i === GAME)))) ? 'otto.first.title' : `otto.${d + 1}.title`) as MsgKey;

@@ -8,7 +8,7 @@ export type LichessEval = { eval?: number; mate?: number; best?: string; variati
 export interface GameRow { id: string; source: GameSource; url?: string; white: string; black: string;
   userColor: 'white' | 'black'; result: '1-0' | '0-1' | '1/2-1/2' | '*'; timeControl?: string; speed?: string;
   date: number; undated?: true /* the PGN had no full date: `date` is its year or month, else its import time */; pgn: string; importedAt: number; analysis: 'pending' | 'done' | 'error'; error?: string;
-  lichessAnalysis?: LichessEval[]; accuracy?: { white: number; black: number };
+  lichessAnalysis?: LichessEval[]; accuracy?: { white: number; black: number; v?: number /* how it was counted: ACCURACY_V */ };
   /** Your own rating in this game, as the site or the PGN gave it (not indexed); sets the level after the first import. */
   rating?: number;
   /** Critical moments found at analysis (lib/puzzles/critical.ts); null = analysed before the engine searched two lines. */
@@ -45,7 +45,7 @@ export interface AttemptRow { id?: number; puzzleId: string; mode: 'targeted' | 
   puzzleRating?: number; themes?: string[] /* the puzzle's own, for theme ratings; absent on older attempts and on mistakes */;
   calc?: true /* solved in calculation mode: the board stayed on the start position */;
   sure?: true /* you said you were sure before answering (app/[locale]/due); absent: not said */;
-  budgetMs?: number /* clock mode: the time this move had (lib/puzzles/clockDrill.ts); timeMs is what was used */;
+  budgetMs?: number /* clock mode before finding 418: the time this move had; no longer written */;
   depth?: number; of?: number /* your moves found before the first error, of your moves in the line; absent on older attempts */;
   cands?: number /* candidates listed first (lib/puzzles/candidates.ts) */; bestListed?: boolean /* absent when the engine could not say */;
   missedKinds?: string[] /* one Kind per kind of each good engine move left off the list */;

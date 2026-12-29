@@ -20,7 +20,7 @@ const PAGE_PATHS = [
   '/puzzles/judge', '/puzzles/repertoire', '/puzzles/playout', '/puzzles/clock', '/puzzles/threat', '/puzzles/compare', '/puzzles/positional', '/puzzles/defence', '/puzzles/deep', '/puzzles/cycle',
   '/memory', '/offline', '/plan', '/due', '/learn', '/guide', '/report', '/prep', '/games', '/wall',
   '/profile', '/profile/patterns', '/profile/thinking', '/profile/openings',
-  '/settings', '/overview', '/import', '/about', '/openings', '/openings/basics', '/openings/play',
+  '/settings', '/overview', '/import', '/about', '/openings', '/openings/basics', '/openings/find', '/openings/play',
 ];
 // A game page is drawn in the browser from IndexedDB: one cached shell serves every game offline (it reads the id
 // from the address).

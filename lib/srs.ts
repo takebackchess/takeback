@@ -1,5 +1,5 @@
 import { heldBack } from '@/lib/review/self';
-import { createEmptyCard, fsrs, Rating, type Card } from 'ts-fsrs';
+import { createEmptyCard, fsrs, Rating, State, type Card, type Grade } from 'ts-fsrs';
 import { db } from '@/lib/db';
 import { countTraining } from '@/lib/count';
 import { newPaused } from '@/lib/plan/tournament';
@@ -8,8 +8,8 @@ import type { AttemptRow, CardRow, MistakeRow, StoredCard } from '@/lib/types';
 import { saveResult } from '@/lib/saving';
 import Dexie from 'dexie';
 
-const f = fsrs();
-const daily = fsrs({ enable_short_term: false }); // whole days, no same-day steps
+// whole days, no same-day steps: a position answered today, right or wrong, is done for today (415)
+const daily = fsrs({ enable_short_term: false });
 const toStored = (c: Card): StoredCard => ({ ...c, due: c.due.getTime(), last_review: c.last_review?.getTime() });
 // A last review (or a new card's making) more than a day ahead was dated by a wrong clock (108): it is not believed, nor
 // is the due date counted from it. Read that way only, never rewritten. It must lie ahead of the server's clock too:
@@ -25,6 +25,14 @@ export const checkClock = async (cards: (StoredCard | undefined)[], now: number)
 const when = (c: StoredCard | undefined, now: number) => new Date(wrongClock(c, now) ? now : Math.max(now, c?.last_review ?? 0));
 const fromStored = (c: StoredCard, now: number): Card =>
   ({ ...c, due: new Date(c.due), last_review: c.last_review === undefined ? undefined : new Date(wrongClock(c, now) ? now : c.last_review) });
+/** `c` after an answer: due from the start of a day, the next one at the earliest. A miss is kept as being learned again. */
+const graded = (c: StoredCard, grade: Grade, now: number): StoredCard => {
+  const next = toStored(daily.next(fromStored(c, now), when(c, now), grade).card);
+  // by the calendar, not by 24-hour days: on the day clocks go back, a miss just after midnight came due that same day
+  const day = new Date(when(c, now));
+  const due = new Date(day.getFullYear(), day.getMonth(), day.getDate() + (grade === Rating.Again ? 1 : Math.max(1, next.scheduled_days))).getTime();
+  return { ...next, due, ...(grade === Rating.Again && { state: State.Relearning }) };
+};
 
 export async function syncCards(now = Date.now()): Promise<number> {
   return db.transaction('rw', db.mistakes, db.cards, async () => {
@@ -38,21 +46,21 @@ export async function syncCards(now = Date.now()): Promise<number> {
 }
 
 export const NEW_PER_DAY = 10;
-/** When a card is asked: one with a wait of a day or more from the start of the day it falls due, not from the hour of
- *  its last review (144). Read that way, not written, so a card's own time stays. */
+/** When a card is asked: from the start of the day it falls due (144), and never on the day it was answered, whatever
+ *  wait of minutes an older version stored (415). Read that way, not written, so a card's own time stays. */
 export const askedFrom = (c: StoredCard, now: number): number => {
   if (wrongClock(c, now)) return now;
-  const day = new Date(c.due).setHours(0, 0, 0, 0);
-  return c.scheduled_days >= 1 && (c.last_review ?? 0) < day ? day : c.due; // not the day it was reviewed (clocks going back)
+  if (!c.reps) return c.due;
+  return Math.max(new Date(c.due).setHours(0, 0, 0, 0), new Date(c.last_review ?? 0).setHours(24, 0, 0, 0));
 };
 
-/** Due now: from the start of its day, by its hour, or because a clock that was wrong dated it. */
+/** Due now: from the start of its day, or because a clock that was wrong dated it. */
 export const isDue = (c: StoredCard, now: number) => askedFrom(c, now) <= now;
 
 /** Due review cards plus at most NEW_PER_DAY new cards a (local) day, oldest first. */
 export async function dueCards(now = Date.now()): Promise<{ card: CardRow; mistake: MistakeRow }[]> {
   await syncCards(now); // every reader (puzzles, plan, home) sees cards for mistakes analysed since the last visit
-  const [due, held, later] = await Promise.all([db.cards.where('due').belowOrEqual(now).toArray(), heldBack(), // sorted by due
+  const [due, held, later] = await Promise.all([db.cards.where('due').belowOrEqual(now).filter((c) => isDue(c.fsrs, now)).toArray(), heldBack(), // sorted by due
     db.cards.where('due').above(now).toArray()]);
   await checkClock(later.map((c) => c.fsrs), now);
   const all = [...due, ...later.filter((c) => isDue(c.fsrs, now)).map((c) => ({ ...c, due: now }))];
@@ -73,7 +81,7 @@ export async function reviewCard(id: string, solved: boolean | 'hard', now = Dat
   return db.transaction('rw', db.cards, db.mistakes, async () => {
     const row = await db.cards.get(id);
     if (!row) throw new Error(`no card ${id}`);
-    const next = toStored(f.next(fromStored(row.fsrs, now), when(row.fsrs, now), solved === 'hard' ? Rating.Hard : solved ? Rating.Good : Rating.Again).card);
+    const next = graded(row.fsrs, solved === 'hard' ? Rating.Hard : solved ? Rating.Good : Rating.Again, now);
     const out: CardRow = { ...row, due: next.due, fsrs: next, ...(row.fsrs.reps === 0 && { introducedAt: now }) };
     await db.cards.put(out);
     // the same position from another game is the same question: its card moves along
@@ -86,15 +94,7 @@ export async function reviewCard(id: string, solved: boolean | 'hard', now = Dat
 
 /** One FSRS review of a card kept outside db.cards (a new card when `c` is undefined). */
 export const reviewStored = (c: StoredCard | undefined, solved: boolean, now = Date.now()): StoredCard =>
-  toStored(f.next(c ? fromStored(c, now) : createEmptyCard(new Date(now)), when(c, now), solved ? Rating.Good : Rating.Again).card);
-
-/** The same thing on whole days, for a miss with no card: due from the start of a day, the next one at the earliest. */
-export const reviewDaily = (c: StoredCard | undefined, solved: boolean, now = Date.now()): StoredCard => {
-  const next = toStored(daily.next(c ? fromStored(c, now) : createEmptyCard(new Date(now)), when(c, now), solved ? Rating.Good : Rating.Again).card);
-  // by the calendar, not by 24-hour days: on the day clocks go back, a miss just after midnight came due that same day
-  const day = new Date(when(c, now));
-  return { ...next, due: new Date(day.getFullYear(), day.getMonth(), day.getDate() + Math.max(1, next.scheduled_days)).getTime() };
-};
+  graded(c ?? toStored(createEmptyCard(new Date(now))), solved ? Rating.Good : Rating.Again, now);
 
 /** A position, whatever the move counters say. */
 export const positionOf = (fen: string) => fen.split(' ', 4).join(' ');

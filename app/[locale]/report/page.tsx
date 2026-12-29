@@ -13,6 +13,7 @@ import { plain } from '@/lib/i18n/format';
 import { reportPng } from '@/components/report/reportImage';
 import { MAIN, ProfileHeader, ProfileStrip, useFilter, useSpeedsLine } from '@/components/profile/ProfileFrame';
 import { figurines } from '@/components/chess/San';
+import AccuracyNote from '@/components/AccuracyNote';
 
 type Monthly<K extends string> = K extends `${infer B}.month` ? B : never; // the keys with a month-view variant
 
@@ -157,6 +158,7 @@ function ReportView() {
         <Segmented label={t('report.span')} value={r.span} onChange={pick} className="max-sm:mb-3 max-sm:[&>button]:px-2"
           options={SPANS.map((s) => ({ value: s, label: t(`report.span.${s}`) }))} />
       </ProfileStrip>
+      <AccuracyNote />
 
       <div className="grid items-start grid-cols-[minmax(0,1fr)] gap-(--gutter) lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="overflow-x-auto"><Sheet>

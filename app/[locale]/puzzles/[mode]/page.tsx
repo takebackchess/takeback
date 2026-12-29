@@ -4,7 +4,10 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Link from '@/components/LocaleLink';
 import PuzzleBoard, { BOARD_COLS } from '@/components/puzzle/PuzzleBoard';
-import { dueCards } from '@/lib/srs';
+import ResultBlock from '@/components/puzzle/ResultBlock';
+import { sendSetEnd } from '@/lib/setEndEvent';
+import { askedFrom, dueCards } from '@/lib/srs';
+import { db } from '@/lib/db';
 import { loadIndex, NOT_OFFLINE, PuzzleLoadError, type Puzzle } from '@/lib/puzzles/data';
 import { nextPuzzle } from '@/lib/puzzles/next';
 import { getLineLength, setLineLength, LINE_LENGTHS, type LineLength } from '@/lib/settings';
@@ -41,19 +44,27 @@ type DbMode = Exclude<Mode, 'mistakes' | 'critical'>;
 type State =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
-  | { kind: 'empty'; text: string }
+  | { kind: 'empty'; text: string; missed?: { count: number; left: number /* not found since */; tomorrow: boolean } }
   | { kind: 'held'; n: number /* games waiting for your own review, and no card yet */ }
   | { kind: 'notarget' }
   | { kind: 'notheme' }
   | { kind: 'puzzle'; p: Puzzle; rating: number; n: number /* rated attempts before it */ }
-  | { kind: 'mistake'; m: MistakeRow; start: Awaited<ReturnType<typeof mistakeStart>> }
+  | { kind: 'mistake'; m: MistakeRow; start: Awaited<ReturnType<typeof mistakeStart>>; again?: boolean /* a second try, practice */ }
   | { kind: 'critical'; c: Critical; left: number }
   | { kind: 'nocritical'; unscanned: number };
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 
-async function mistakeState(m: MistakeRow): Promise<State> {
-  return { kind: 'mistake', m, start: await mistakeStart(m) };
+async function mistakeState(m: MistakeRow, again = false): Promise<State> {
+  return { kind: 'mistake', m, start: await mistakeStart(m), again };
+}
+
+type Miss = { m: MistakeRow; found?: boolean /* on a second try */ };
+/** The end of a round with misses: how many, and whether every one of them is asked again tomorrow (415). */
+async function missedOf(misses: Miss[]) {
+  const now = Date.now(), tomorrow = new Date(now).setHours(24, 0, 0, 0);
+  const cards = await db.cards.bulkGet(misses.map((x) => x.m.id));
+  return { count: misses.length, left: misses.filter((x) => !x.found).length, tomorrow: cards.every((c) => c && askedFrom(c.fsrs, now) <= tomorrow) };
 }
 
 async function loadNext(mode: Mode, theme: string, tag: Tag | undefined, seen: Set<string>, t: TFn, fromNow: (at: number) => string): Promise<State> {
@@ -92,6 +103,8 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
   const [tally, setTally] = useState<{ solved: number; tried: number; last?: boolean }>({ solved: 0, tried: 0 });
   const seen = useRef(new DaySet());
   const saving = useRef<Promise<unknown>>(Promise.resolve());
+  // your mistakes: the ones missed this session, and the ones waiting in a second round of them
+  const misses = useRef<Miss[]>([]), again = useRef<MistakeRow[]>([]);
   const region = useRef<HTMLDivElement>(null);
   // S5: Lichess modes only; your-mistakes cards and critical moments keep their own lengths
   const [len, setLen] = useState<LineLength>();
@@ -103,6 +116,7 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
     return () => { alive = false; };
   }, [lichess, mode, theme, level]);
 
+  useEffect(() => { if (state.kind === 'empty') sendSetEnd(); }, [state.kind]);
   useEffect(() => disposeRefuteEngine, []); // free the Stockfish worker when leaving the page
 
   // targets trained in a drill of their own (TAG_DRILL) add no puzzles here: link them instead
@@ -116,9 +130,14 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
   useEffect(() => {
     let alive = true;
     saving.current
-      .then(() => loadNext(mode, theme, tag, seen.current.today(), t, (at) => fmt.fromNow(at)))
+      .then(async () => {
+        if (again.current.length) return mistakeState(again.current[0], true);
+        const s = await loadNext(mode, theme, tag, seen.current.today(), t, (at) => fmt.fromNow(at));
+        return s.kind === 'empty' && misses.current.length ? { ...s, missed: await missedOf(misses.current) } : s;
+      })
       .then((s) => {
         if (!alive) return;
+        if (s.kind === 'mistake' && s.again) again.current.shift();
         if (s.kind === 'puzzle') seen.current.today().add(s.p.id);
         if (s.kind === 'mistake') seen.current.today().add(s.m.id);
         if (s.kind === 'critical') seen.current.today().add(s.c.id);
@@ -141,7 +160,14 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
   const onJudged = (puzzleId: string, j: { bestListed: boolean; missedKinds: string[] }) =>
     void (saving.current ?? Promise.resolve()).then(() => addJudging(puzzleId, j)).catch(() => {});
 
+  const tryAgain = () => { again.current = misses.current.filter((x) => !x.found).map((x) => x.m); next(); };
+
   function onDone(r: { solved: boolean; timeMs: number; partial?: boolean; calc?: boolean }) {
+    if (state.kind === 'mistake' && state.again) { // practice: the first answer keeps its result and its date
+      if (r.solved) misses.current = misses.current.map((x) => (x.m.id === state.m.id ? { ...x, found: true } : x));
+      return;
+    }
+    if (state.kind === 'mistake' && mode === 'mistakes' && !r.solved) misses.current.push({ m: state.m });
     setTally((t) => ({ solved: t.solved + Number(r.solved), tried: t.tried + 1, last: r.solved }));
     const fail = () => {}; // <SaveFailed> says it
     if (state.kind === 'puzzle') saving.current = settlePuzzle(state.p, mode as DbMode, r).then(setResult, fail);
@@ -170,6 +196,18 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
   if (state.kind === 'loading') body = <><div className={BOARD_COLS}><LiveBoard /><div aria-hidden="true" className="board-diagram w-full max-w-[var(--board-max,480px)] xl:max-w-[var(--board-max,600px)]"><div className="board-frame board-swatch aspect-square" /></div></div><p className="text-ink-soft">{t('puzzles.loading')}</p></>;
   else if (state.kind === 'error')
     body = <div role="alert" className="space-y-3"><p>{state.message}</p><Button onClick={next}>{t('puzzles.tryAgain')}</Button></div>;
+  else if (state.kind === 'empty' && state.missed) {
+    const { count, left, tomorrow } = state.missed;
+    body = (
+      <ResultBlock testid="puzzle-end" verdict={t('puzzles.end.solved', { solved: tally.solved, tried: tally.tried })} actions={<>
+        {left > 0 && <Button variant="primary" onClick={tryAgain}>{t('puzzles.end.again', { count: left })}</Button>}
+        <ButtonLink variant={left ? undefined : 'primary'} href="/puzzles">{t('puzzles.back')}</ButtonLink>
+      </>}>
+        <p>{t(tomorrow ? 'puzzles.end.tomorrow' : 'puzzles.end.later', { count })}</p>
+        {left === 0 && <p>{t('puzzles.end.found')}</p>}
+      </ResultBlock>
+    );
+  }
   else if (state.kind === 'empty')
     body = <><p className="text-title">{state.text}</p><ButtonLink href="/puzzles">{t('puzzles.back')}</ButtonLink>{report}</>;
   else if (state.kind === 'held')
@@ -227,8 +265,8 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
       </p>
     );
     body = (
-      <PuzzleBoard id={m.id} start={state.start} themes={[]} alternative={weighOwn(m)} onDone={onDone} onJudged={onJudged} onNext={next}
-        review={<MistakeNote m={m} solution={state.start.solution} />}>{tally.last !== undefined && report}{from}</PuzzleBoard>
+      <PuzzleBoard id={m.id} start={state.start} themes={[]} alternative={weighOwn(m)} onDone={onDone} onJudged={state.again ? undefined : onJudged} onNext={next}
+        review={<MistakeNote m={m} solution={state.start.solution} />}>{state.again ? <p>{t('puzzles.again.note')}</p> : tally.last !== undefined && report}{from}</PuzzleBoard>
     );
   }
 

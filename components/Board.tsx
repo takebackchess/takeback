@@ -103,7 +103,12 @@ export default function Board({ fen, orientation = "white", onMove, interactive 
     // a call or a system gesture ends the touch without a "touchend", which is all chessground listens for: the piece hung in the air (276)
     const drop = () => api.current?.cancelMove();
     document.addEventListener("touchcancel", drop);
-    return () => { document.removeEventListener("touchcancel", drop); ro?.disconnect(); api.current?.destroy(); };
+    // chessground keeps the board's place on the page and forgets it only on a scroll or a resize: when something above
+    // the board comes or goes, presses and arrows would land on other squares (388)
+    const box = el.current!;
+    const forget = () => api.current?.state.dom.bounds.clear();
+    box.addEventListener("pointerdown", forget, true);
+    return () => { box.removeEventListener("pointerdown", forget, true); document.removeEventListener("touchcancel", drop); ro?.disconnect(); api.current?.destroy(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fen and orientation only seed the first draw; the effect below follows them
   }, [finish]);
 

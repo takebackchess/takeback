@@ -66,13 +66,12 @@ export async function loadPlanData(now = Date.now()) {
   const endgames = endgameCounts(cards, now, midnight);
   const playouts = Object.values(outs).filter((c) => (c.last_review ?? -Infinity) >= midnight).length;
   // what was done today left the due lists: add it back, so a finished row keeps its target instead of vanishing.
-  // Solved items only, each once: a failed one stays due (a failed card again within minutes), where it is already counted.
-  const solved = (modes: readonly string[]) => new Set(attempts.filter((a) => modes.includes(a.mode) && a.solved).map((a) => a.puzzleId)).size;
-  // a missed puzzle or critical moment is not due again today, so missed ones count too
-  const reviewed = solved(REVIEW_MODES) + new Set(attempts.filter((a) => !a.solved && (a.mode === 'missed' || a.mode === 'critical')).map((a) => a.puzzleId)).size;
-  // U12: with an event coming or on, the repertoire lines due (and solved today) get a row of their own
+  // Each once, solved or not: none is due again today.
+  const answered = (modes: readonly string[]) => new Set(attempts.filter((a) => modes.includes(a.mode)).map((a) => a.puzzleId)).size;
+  const reviewed = answered(REVIEW_MODES);
+  // U12: with an event coming or on, the repertoire lines due (and answered today) get a row of their own
   const split = linesApart(tour);
-  const repertoire = split ? due.lines + solved(['repertoire']) : 0;
+  const repertoire = split ? due.lines + answered(['repertoire']) : 0;
   const targets = await loadTargets(opps, now);
   const { drill: thinking, extra, counts, why } = await todaysThinking(now, level === 'strong', (k) => attempts.filter((a) => a.mode === k).length, extraDrills(budget), training,
     leadDrills(targets.tags, opps, recent, now, await saidReasons(now)));

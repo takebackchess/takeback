@@ -3,6 +3,7 @@ import Hero from "@/components/home/Hero";
 import TrainBoards from "@/components/home/TrainBoards";
 import SampleSession from "@/components/home/SampleSession";
 import StartHere from "@/components/home/StartHere";
+import FindDoor from "@/components/openings/FindDoor";
 import { getT } from "@/lib/i18n/server";
 import { rich } from "@/lib/i18n/t";
 import { OttoSays } from "@/components/mascot/OttoSays";
@@ -27,6 +28,8 @@ export default async function More() {
       <div className="mt-6"><TrainBoards /></div>
       <OttoSays about className="mt-14 max-w-[42rem]">{t("home.otto")}</OttoSays>
     </section>
+
+    <FindDoor className="mt-14" />
 
     <SampleSession />
 

@@ -1,5 +1,6 @@
 import { TAGS, type Tag } from '@/lib/analysis/tags';
 import { db } from '@/lib/db';
+import { freshAccuracy } from '@/lib/games';
 import { firstImport, ledger, overallRating } from '@/lib/mastery';
 import { byGame, gameRates, type Rate } from '@/lib/rates';
 import { datedGames, MIN_GAMES, pace, toGoAt, zDrop } from '@/lib/skills';
@@ -111,11 +112,10 @@ export function buildReport({ games, attempts, opps, stamps, rating, imported, p
     };
   };
 
-  // rating change: the last rated attempt of this week against where the rating stood when the week began
+  // rating change: what this week's puzzles moved. Not the end against the start: your first import may lift the rating in between (lib/import/calibrate.ts)
   const rated = attempts.filter((a) => a.ratingAfter !== undefined).sort((a, b) => a.at - b.at);
   const thisWeek = rated.filter((a) => inside(s1, s2)(a.at));
-  const before = rated.filter((a) => a.at < s1).at(-1)?.ratingAfter ?? thisWeek[0]?.ratingBefore;
-  const last = thisWeek.at(-1)?.ratingAfter;
+  const moved = thisWeek.reduce((sum, a) => sum + a.ratingAfter! - (a.ratingBefore ?? a.ratingAfter!), 0);
 
   // per pattern: the two periods when both have MIN_GAMES games with it, else its last games (a few slow games a month)
   const a = gameRates(opps.filter((o) => !o.undated && inside(s1, s2)(o.date))), b = gameRates(opps.filter((o) => !o.undated && inside(s0, p1)(o.date)));
@@ -144,7 +144,7 @@ export function buildReport({ games, attempts, opps, stamps, rating, imported, p
   });
   return {
     span, week: week(s1, s2), prev: week(s0, p1),
-    rating, ratingChange: last !== undefined && before !== undefined ? last - before : undefined,
+    rating, ratingChange: thisWeek.length ? moved : undefined,
     patterns, compared: compared.length, fixed: rows.filter((r) => r.judgement === 'fixed').length, judged: rows.length,
     streak: strong ? undefined : trainingStreak(stamps, now),
     ...(toGo.length ? { toCompare: Math.min(...toGo) } : {}),
@@ -158,7 +158,7 @@ export async function loadReport(now = Date.now(), span: Span = 'week'): Promise
     Promise.all([db.puzzleAttempts, db.memoryRuns, db.puzzleRuns, db.blindfoldRuns].map((t) => t.orderBy('at').keys() as Promise<number[]>)),
     getRating(),
     countsInStats(),
-    db.games.where('analysis').equals('done').toArray(), // the first import, as the profile reads it, and the games by import or date
+    db.games.where('analysis').equals('done').toArray().then(freshAccuracy), // the first import, as the profile reads it, and the games by import or date
     loadStarts(),
     db.puzzleRuns.where('at').aboveOrEqual(from).toArray(),
     db.settings.get(CYCLE).then((r) => (Array.isArray((r?.value as CycleSet | undefined)?.cycles) ? (r!.value as CycleSet) : null)),

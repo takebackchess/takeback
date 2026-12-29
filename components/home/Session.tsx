@@ -6,6 +6,7 @@ import FirstWeek, { useWeekOpen } from '@/components/guide/FirstWeek';
 import DaySheet, { type DayPanel, type Origin } from '@/components/comic/DaySheet';
 import QueueItem, { type Result } from '@/components/puzzle/QueueItem';
 import { useLocale, useT } from '@/components/i18n/I18nProvider';
+import { usePrefs } from '@/components/prefs/PrefsProvider';
 import { T } from '@/components/i18n/T';
 import { San } from '@/components/chess/San';
 import { Button, ButtonLink, PageHeader } from '@/components/ui';
@@ -15,8 +16,9 @@ import { Circled, Corrected, Twice } from '@/components/ui/Pen';
 import { moveNo } from '@/lib/puzzles/line';
 import { TAGS, mainTag, type Tag } from '@/lib/analysis/tags';
 import { db } from '@/lib/db';
+import { ottoSkipped } from '@/lib/settings';
 import { listGames } from '@/lib/games';
-import { displayName } from '@/lib/names';
+import { againstBot, displayName } from '@/lib/names';
 import { reviewLine } from '@/lib/openings/repertoire';
 import { loadQueue, type DueItem } from '@/lib/plan/due';
 import { settleMissed } from '@/lib/puzzles/missed';
@@ -68,9 +70,10 @@ export default function Session() {
   const [form, setForm] = useState<Form>({});
   const [lastRule, setLastRule] = useState<(typeof RULES)[number]>();
   const [reading, setReading] = useState(false); // games are here, none analysed yet
-  const weekOpen = useWeekOpen(), returning = useReturning();
+  const weekOpen = useWeekOpen(), returning = useReturning(), { level } = usePrefs();
   const [reads, setReads] = useState(0);
   const [tried, setTried] = useState<{ n: number; solved: number }>(); // puzzles done with no game here yet
+  const [ledBy, setLedBy] = useState(false); // Otto skipped and no game brought in: puzzles lead, not the week and its lesson (393, 395)
   const [lastGame, setLastGame] = useState<string>();
   const [open, setOpen] = useState(false); // a position is on the board; closed: the day's page
   const [origins, setOrigins] = useState<Record<string, Origin>>(); // unknown until read: a panel must not jump from one view to another
@@ -83,7 +86,8 @@ export default function Session() {
   useEffect(() => {
     let alive = true;
     const now = Date.now();
-    Promise.all([loadQueue(now), listGames(), loadForm().catch((): Form => ({}))]).then(([q, games, f]) => {
+    Promise.all([loadQueue(now), listGames(), loadForm().catch((): Form => ({}))]).then(async ([q, games, f]) => {
+      const [all, skipped] = await Promise.all([games.length ? undefined : db.puzzleAttempts.toArray().catch(() => undefined), ottoSkipped().catch(() => false)]); // before anything shows: the page must not jump
       if (!alive) return;
       let saved: Saved = { done: [] }, rule: string | null = null;
       try { saved = parseSession(localStorage.getItem(SESSION_KEY), now); rule = localStorage.getItem(RULE_KEY); setWeek(parseWeek(localStorage.getItem(WEEK_KEY))); } catch { /* storage blocked: a fresh session */ }
@@ -100,8 +104,8 @@ export default function Session() {
       setForm(f);
       setLastRule(RULES.find((r) => r === rule));
       setLastGame(games.find((g) => g.analysis === 'done')?.id);
-      if (!games.length) void db.puzzleAttempts.toArray().then((all) => { if (alive) setTried(all.length ? { n: all.length, solved: all.filter((a) => a.solved).length } : undefined); }, () => {});
-      else setTried(undefined);
+      setLedBy(skipped && games.every(againstBot));
+      setTried(all && { n: all.length, solved: all.filter((a) => a.solved).length });
       setReading(games.some((g) => g.analysis === 'pending') && !games.some((g) => g.analysis === 'done'));
     }, (e) => { console.error('Session:', e); if (alive) setFailed(true); });
     return () => { alive = false; };
@@ -267,20 +271,26 @@ export default function Session() {
     </Sheet>
   );
 
-  if (!head && !done.length)
+  const puzzlesFirst = ledBy || tried?.n === 0;
+  const week1 = !puzzlesFirst && <FirstWeek />;
+  const toPuzzles = <ButtonLink variant="primary" href="/puzzles/rated">{t('home.hero.puzzles')}</ButtonLink>;
+
+  if (!head && !done.length) {
+    const step = weekOpen && !puzzlesFirst;
     return (
       <section aria-labelledby="session-h">
-        <PageHeader id="session-h" title={t(reading ? 'home.session.reading' : tried && weekOpen ? 'home.session.firstWeek' : 'home.session.none')} lead={reading ? t('home.session.reading.text') : tried && t('home.session.tried', tried)} />
+        <PageHeader id="session-h" title={t(reading ? 'home.session.reading' : tried?.n === 0 && level === 'new' ? 'otto.after' : tried && step ? 'home.session.firstWeek' : 'home.session.none')} lead={reading ? t('home.session.reading.text') : tried?.n ? t('home.session.tried', tried) : undefined} />
         {moreDue('mb-7')}
         {/* with a first-week step open, that is the one thing to do */}
-        <FirstWeek lead />
-        <div className={`flex flex-wrap gap-3 ${weekOpen ? 'mt-8' : ''}`}>
-          {tried && <ButtonLink href="/puzzles">{t('nav.puzzles')}</ButtonLink>}
-          <ButtonLink variant={weekOpen ? 'secondary' : 'primary'} href="/plan">{t('nav.plan')}</ButtonLink>
+        {!puzzlesFirst && <FirstWeek lead />}
+        <div className={`flex flex-wrap gap-3 ${step ? 'mt-8' : ''}`}>
+          {puzzlesFirst ? toPuzzles : tried && <ButtonLink variant={step ? 'secondary' : 'primary'} href="/puzzles">{t('nav.puzzles')}</ButtonLink>}
+          <ButtonLink variant={step || tried || puzzlesFirst ? 'secondary' : 'primary'} href="/plan">{t('nav.plan')}</ButtonLink>
           <ButtonLink href="/overview">{t('nav.overview')}</ButtonLink>
         </div>
       </section>
     );
+  }
 
   if (!head) {
     const found = first.filter((d) => d.solved).length;
@@ -304,6 +314,7 @@ export default function Session() {
             </div>
           )}
           {lastGame && <ButtonLink variant="primary" href={`/games/${encodeURIComponent(lastGame)}`}>{t('home.session.lastGame')}</ButtonLink>}
+          {!lastGame && puzzlesFirst && toPuzzles}
         </DaySheet>
         <Crosstable rows={withDay(week, { day, rounds })} today={day} />
         <div className="grid gap-x-14 gap-y-8 lg:grid-cols-2">
@@ -334,7 +345,7 @@ export default function Session() {
             <ButtonLink href="/overview">{t('nav.overview')}</ButtonLink>
           </div>
         </div>
-        <FirstWeek />
+        {week1}
       </section>
     );
   }
@@ -360,7 +371,7 @@ export default function Session() {
             </details>
           )}
         </DaySheet>
-        <FirstWeek />
+        {week1}
       </section>
     );
   }
@@ -433,8 +444,8 @@ export default function Session() {
   return (
     <section aria-labelledby="session-h" className="[--board-above:15.5rem] lg:[@media(max-height:46rem)]:[--board-above:13.25rem]">
       {row(count, total, current)}
-      {/* phones, before the answer: the move box straight under the board, the sentence and the clock after it */}
-      <div className={`mt-6 ${judged ? '' : 'stack:[&_[data-puzzle-id]>:has(>[data-session-lead])]:order-4'}`} onPointerDownCapture={() => { if (!judged) setFocus(true); }} onKeyDownCapture={() => { if (!judged) setFocus(true); }}>
+      {/* phones: the move box, then the result with its button, straight under the board; the sentence, the times and the pattern after it (351) */}
+      <div className="mt-6 stack:[&_[data-puzzle-id]>:has(>[data-session-lead])]:order-4" onPointerDownCapture={() => { if (!judged) setFocus(true); }} onKeyDownCapture={() => { if (!judged) setFocus(true); }}>
         <QueueItem key={headKey} item={head.item} onDone={onDone} onJudged={onJudged} onNext={next} onHandOff={() => {}} onShown={() => setShown(headKey)}
           retryText={t(head.retry ? 'home.session.retry.last' : 'home.session.retry.first')}
           lead={(
@@ -460,7 +471,7 @@ export default function Session() {
             </p>
           )} />
       </div>
-      <FirstWeek />
+      {week1}
     </section>
   );
 }

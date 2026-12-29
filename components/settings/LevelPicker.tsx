@@ -13,14 +13,16 @@ const FLAGS: Flag[] = ['tips', 'jokes', 'sound', 'animation', 'selfReview', 'mov
 /** The three level radios; `name` must be unique per page, as hidden (Activity) routes share the document. */
 export function LevelRadios({ name, hints = false, onChange }: { name: string; hints?: boolean; onChange: (l: Level) => void }) {
   const t = useT();
-  const { level, chosen } = usePrefs(); // none is marked until one was picked or set from your games
+  const { level, chosen } = usePrefs();
+  // none is marked until one was picked, set from your games or guessed from where you began (347); club is also what an unset level reads as
+  const set = chosen || level !== 'club';
   const id = useId();
   return (
     <div className="flex flex-col gap-2">
       {LEVELS.map((v) => (
         <div key={v}>
           <label className={`${OPTION} font-medium`}>
-            <input type="radio" name={name} value={v} checked={chosen && level === v} onChange={() => onChange(v)}
+            <input type="radio" name={name} value={v} checked={set && level === v} onChange={() => onChange(v)}
               aria-describedby={hints ? `${id}-${v}` : undefined} className={RADIO} />
             {t(`settings.level.${v}`)}
           </label>

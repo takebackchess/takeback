@@ -2,7 +2,7 @@ import { dataVersion, db } from '@/lib/db';
 import { heldBack } from '@/lib/review/self';
 import { isDue } from '@/lib/srs';
 import { countsInStats } from '@/lib/stats';
-import type { AttemptRow, MoveRow } from '@/lib/types';
+import type { AttemptRow } from '@/lib/types';
 import { loadCards, loadKnown, NEW_PER_DAY, queue } from '@/lib/endgames/progress';
 import { SYLLABUS } from '@/lib/endgames/syllabus';
 import { explorer } from '@/lib/masters/explorer';
@@ -10,8 +10,7 @@ import { filterFor, prepTargets, walkGaps } from '@/lib/openings/gaps';
 import { loadRepertoire } from '@/lib/openings/repertoire';
 import { newPaused } from '@/lib/plan/tournament';
 import { RESTS_MS, timetable } from './again';
-import { timeControlOf } from '@/lib/analysis/tags';
-import { budgetMs, clockPositions, SESSION as CLOCK_SESSION } from './clockDrill';
+import { SESSION as CLOCK_SESSION } from './clockDrill';
 import { pickPairs, SESSION as COMPARE_SESSION } from './compare';
 import { deepExercises } from './deep';
 import { defenceCandidates } from './defence';
@@ -28,14 +27,10 @@ import { threatCandidates } from './threat';
 export const DRILLS = ['critical', 'playout', 'clock', 'threat', 'defence', 'deep', 'positional', 'compare', 'judge', 'repertoire', 'gaps', 'endgames'] as const;
 export type Drill = (typeof DRILLS)[number];
 /** `why`, when nothing is ready: "Nothing due" once worked through here, otherwise more games are what it needs;
- *  clock: games there but none with clock times; gaps: none found, or positions the explorer hasn't answered yet.
+ *  gaps: none found, or positions the explorer hasn't answered yet.
  *  Threat's `n` is the positions it looks through: the drill confirms a threat with the engine only as it goes.
  *  Repertoire: lines due; gaps: gaps found in the explorer's saved answers; endgames: positions in today's queue. */
-export type Count = { n: number; why: 'nothingDue' | 'importMore' | 'noClock' | 'noGaps' | 'unchecked' };
-
-/** Clock with nothing ready: no clock times in any game read says more than "import more games". */
-export const clockWhy = (games: number, moves: MoveRow[], tried: boolean): Count['why'] =>
-  games > 0 && !moves.some((m) => m.clockMs !== undefined) ? 'noClock' : tried ? 'nothingDue' : 'importMore';
+export type Count = { n: number; why: 'nothingDue' | 'importMore' | 'noGaps' | 'unchecked' };
 
 /** Gaps from saved explorer answers only (no network on the hub): found, else none or not checked yet. */
 export function gapsCount(lines: number, found: number, checked: number, of: number): Count {
@@ -82,13 +77,12 @@ async function read(now: number): Promise<Counts> {
   const rest = (mode: AttemptRow['mode'], rests?: number) => timetable(mode, all, cards, now, rests).rest;
   const count = (mode: string, n: number): Count => ({ n, why: tries(mode).length ? 'nothingDue' : 'importMore' });
 
-  const clockN = Math.min(CLOCK_SESSION, clockPositions(games.filter((g) => budgetMs(timeControlOf(g)) !== undefined), moves, rest('clock')).length);
   const restCritical = rest('critical', Infinity);
   return {
     // shortcut: the newest 200 games' moments only, where the drill takes every game's; a big library has a session's worth there anyway
     critical: { n: games.flatMap((g) => g.critical ?? []).filter((c) => !restCritical.has(c.id)).length, why: 'importMore' },
     playout: { n: playouts.filter((p) => !p.card || isDue(p.card, now)).length, why: playouts.length ? 'nothingDue' : 'importMore' },
-    clock: { n: clockN, why: clockWhy(games.length, moves, tries('clock').length > 0) },
+    clock: { n: CLOCK_SESSION, why: 'nothingDue' },
     threat: count('threat', threatCandidates(games, moves, rest('threat')).length),
     defence: count('defence', defenceCandidates(games, moves, mistakes, rest('defence')).length),
     deep: count('deep', deepExercises(games, moves, rest('deep')).length),

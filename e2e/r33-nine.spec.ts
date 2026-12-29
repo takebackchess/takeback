@@ -4,7 +4,7 @@ test("a whole game starts from the Index, with no opening chosen; on a tablet St
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto("/more");
   await page.getByRole("button", { name: /^Index/ }).click();
-  await page.getByRole("link", { name: "Play a bot" }).click();
+  await page.locator("#nav-index").getByRole("link", { name: "Play a bot" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Play a bot" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Opening" }).locator("option:checked")).toHaveText("No opening");
   const start = page.getByRole("button", { name: "Start" });

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, it } from 'vitest';
 import { dataVersion, db } from '@/lib/db';
-import { clockWhy, gapsCount, hubCounts } from './ready';
+import { gapsCount, hubCounts } from './ready';
 import type { GameRow, MoveRow } from '@/lib/types';
 
 const NOW = 1_800_000_000_000;
@@ -21,7 +21,7 @@ it('counts from the newest analysed games, once, until the data changes', async 
   expect(hubCounts(NOW + 1000)).toBe(first); // kept
   const c = await first;
   expect(c.threat).toEqual({ n: 0, why: 'importMore' }); // the positions it looks through (none here: no opponent move before yours)
-  expect(c.clock).toEqual({ n: 0, why: 'noClock' }); // games there, but no clock times in them
+  expect(c.clock).toEqual({ n: 10, why: 'nothingDue' }); // always a round: easy puzzles fill it up
   expect(c.endgames).toEqual({ n: 5, why: 'nothingDue' }); // today's new positions
   expect(c.repertoire!.why).toBe(c.repertoire!.n ? 'nothingDue' : 'importMore');
   expect(c.critical!.n).toBe(2);
@@ -37,14 +37,6 @@ it('counts from the newest analysed games, once, until the data changes', async 
   expect((await again).critical).toEqual({ n: 1, why: 'importMore' });
   // and after a minute without writes
   expect(hubCounts(NOW + 2000 + 60_000)).not.toBe(again);
-});
-
-it('clock: no clock times in the games read, else worked through, else more games', () => {
-  const m = (clockMs?: number) => ({ gameId: 'a', ply: 1, fen: QUIET, san: 'a3', uci: 'a2a3', clockMs }) as MoveRow;
-  expect(clockWhy(3, [m(), m()], false)).toBe('noClock');
-  expect(clockWhy(3, [m(), m(60_000)], false)).toBe('importMore');
-  expect(clockWhy(3, [m(60_000)], true)).toBe('nothingDue');
-  expect(clockWhy(0, [], false)).toBe('importMore');
 });
 
 it('gaps: none without lines; not checked while the explorer has not answered every position', () => {

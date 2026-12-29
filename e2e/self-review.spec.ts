@@ -18,6 +18,7 @@ test("self-review: mark your mistakes without the engine, then compare", async (
   await page.goto("/games");
   await expect(page.getByTestId("self-first")).toHaveCount(2);
   await expect(page.getByTestId("accuracy").filter({ hasText: /\d/ })).toHaveCount(0);
+  await expect(page.getByTestId("blunders")).toHaveCount(0);
 
   // a link to a move skips it, and going to the first moment (which drops ?ply) must not swap the review out
   await page.goto(`${url}?ply=10`);

@@ -14,6 +14,34 @@ import { saveResult } from '@/lib/saving';
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 const LINK = 'inline-flex min-h-11 items-center link'; // 44px tall: a tap target on a phone
 
+const MARKS = [['f', 'shared.hw.mark.f'], ['l', 'shared.hw.mark.l'], ['s', 'shared.hw.mark.s'], ['x', 'shared.hw.mark.x']] as const;
+
+/** The finished set as a message for the coach (355): the phone's share sheet, else copied. No account, and nothing goes through our server. */
+function SendResult({ set }: { set: HomeworkSet }) {
+  const t = useT();
+  const [state, setState] = useState<'sent' | 'byHand'>();
+  const s = summary(set), marks = [...(s.marks ?? '')];
+  const text = [`Takeback: ${set.title}`, t('shared.homeworkLine', { firstTry: s.firstTry, solved: s.solved, total: s.total }),
+    ...MARKS.flatMap(([m, key]) => { const at = marks.flatMap((x, i) => (x === m ? [i + 1] : [])); return at.length ? [`${t(key)}: ${at.join(', ')}`] : []; })].join('\n');
+  async function send() {
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({ text });
+      await navigator.clipboard.writeText(text);
+      setState('sent');
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') setState('byHand');
+    }
+  }
+  return (
+    <div className="space-y-2">
+      <p>{t('homework.sendText')}</p>
+      <Button variant="primary" data-testid="homework-send" onClick={() => void send()}>{t('homework.send')}</Button>
+      <p role="status">{state === 'sent' && t('homework.sent')}</p>
+      {state === 'byHand' && <label className="block text-sm">{t('homework.sendFailed')}<textarea readOnly value={text} autoFocus rows={text.split('\n').length + 1} onFocus={(e) => e.target.select()} className="mt-1 block w-full border-2 border-ink bg-surface p-3" /></label>}
+    </div>
+  );
+}
+
 /** Plays a homework set: each open position in turn, first tries (and shown solutions) recorded for the coach's next snapshot. */
 function Play() {
   const t = useT();
@@ -59,6 +87,7 @@ function Play() {
     } catch { /* <SaveFailed> says it */ }
   };
   const onDone = (r: { solved: boolean }) => record((id, k) => recordHomework(id, k, r.solved));
+  const onLater = () => void record((id, k) => recordHomework(id, k, true)); // the first try stays the first try (356)
   // the next open position after this one, round the set; none but this one: done (Next always moves on, so the
   // "next puzzle after three wrong tries" setting can't leave you on the same board)
   const next = () => setAt(nextAfter(set, at!));
@@ -72,10 +101,11 @@ function Play() {
       {at === undefined ? (
         <div className="max-w-[40rem] space-y-3">
           <p role="status" data-testid="homework-done" className="text-title font-semibold">{t('homework.done', { firstTry: s.firstTry, total: s.total })}</p>
+          <SendResult set={set} />
           <Link href="/puzzles" className={LINK}>{t('homework.back')}</Link>
         </div>
       ) : (
-          <PuzzleBoard lead={<p className="text-ink-soft tabular-nums">{t('homework.position', { n: at + 1, total: s.total })}</p>} key={`${set.id}:${at}`} id={`homework:${set.id}:${at}`} start={pos} onDone={(r) => void onDone(r)} onNext={next} onShown={(passed) => { if (!passed) void record(recordShown); }}
+          <PuzzleBoard lead={<p className="text-ink-soft tabular-nums">{t('homework.position', { n: at + 1, total: s.total })}</p>} key={`${set.id}:${at}`} id={`homework:${set.id}:${at}`} start={pos} onDone={(r) => void onDone(r)} onLater={onLater} onNext={next} onShown={(passed) => { if (!passed) void record(recordShown); }}
             tree={tree} alsoText={(best) => t('homework.also', { best })}
             review={pos.comment && <p data-testid="homework-comment"><span className="font-medium">{t('homework.note')}</span> <bdi>{pos.comment}</bdi></p>} />
       )}

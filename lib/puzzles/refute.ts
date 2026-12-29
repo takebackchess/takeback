@@ -174,6 +174,10 @@ export function topMoves(fen: string, factory: () => TopEngine = defaultFactory)
   return p;
 }
 
+/** Every legal move of `fen`, best first, from one quick search (a quarter of a second on a computer); undefined on any failure. */
+export const everyMove = (fen: string, factory: () => TopEngine = defaultFactory): Promise<Line[] | undefined> =>
+  multiPv(fen, new Chess(fen).moves().length, { depth: REFUTE_DEPTH }, factory);
+
 /** `moves` (UCI) in `fen`, best first, from one search at GRADE_DEPTH; undefined on any failure. */
 export const gradeLines = (fen: string, moves: string[], factory: () => TopEngine = defaultFactory): Promise<Line[] | undefined> =>
   multiPv(fen, moves.length, { depth: GRADE_DEPTH, searchmoves: moves }, factory);

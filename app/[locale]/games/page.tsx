@@ -13,9 +13,12 @@ import { STAMP } from '@/lib/db';
 import { Button, ButtonLink, LoadFailed, PageHeader, Placeholder } from '@/components/ui';
 import { COL_HEAD, GroupRow, ROW, ROW_FIGURE, ROW_LINK, Sheet, sheetTitle } from '@/components/ui/Sheet';
 import { moveNo } from '@/lib/puzzles/line';
+import AccuracyNote from '@/components/AccuracyNote';
+import { signOf } from '@/components/review/classes';
+import { useFetchNew } from '@/components/games/useFetchNew';
 import { ColourMark, DecidingMove, playedOn, RESULT, useRowName } from '@/components/games/GameRow';
 import { openingName, points } from '@/lib/openings';
-import { SPEEDS as SPEED_FILTERS } from '@/lib/settings';
+import { getUsernames, SPEEDS as SPEED_FILTERS, type Usernames } from '@/lib/settings';
 import { COLORS, PAGE, RESULTS, filterGames, filterQuery, formatResult, groupRows, newestFirst, outcome, parseFilter, tagValue, type GameFilter, type Group } from '@/lib/games/filter';
 import { useOpeningNames } from '@/components/openings/names';
 import { againstBot, BOT_EVENT, displayName } from '@/lib/names';
@@ -40,7 +43,7 @@ const COLS = 7;
 type Bad = 'inaccuracy' | 'mistake' | 'blunder' | 'missedWin';
 /** The move the game turned on: your move that cost the most, numbered ("28.Bd2"), and the time you spent on it. */
 type Turn = { move: string; fen: string; uci: string; cls: Bad; drop: number; ms?: number };
-type Row = { g: GameRow; opening: string; turn?: Turn; held?: boolean };
+type Row = { g: GameRow; opening: string; turn?: Turn; blunders?: number; held?: boolean };
 
 const SPEEDS = new Set(['ultraBullet', 'bullet', 'blitz', 'rapid', 'classical', 'correspondence']);
 
@@ -65,10 +68,11 @@ async function load(): Promise<Row[]> {
 function toRow(g: GameRow, moves: MoveRow[], held: boolean): Row {
   if (g.analysis !== 'done') return { g, opening: openingName(g.pgn, []) };
   const opening = openingName(g.pgn, moves.map((m) => m.san));
-  let best: { drop: number; i: number } | undefined;
+  let best: { drop: number; i: number } | undefined, blunders = 0;
   moves.forEach((m, i) => {
     if (m.fen.split(' ')[1] !== g.userColor[0] || !m.cls || !BAD.has(m.cls) || m.winBefore === undefined || m.winAfter === undefined) return;
     const drop = m.winBefore - m.winAfter;
+    if (signOf(m.cls, drop) === '??') blunders++; // as the move list marks them
     if (!best || drop > best.drop) best = { drop, i };
   });
   const turn = best && (({ drop, i }) => {
@@ -76,7 +80,7 @@ function toRow(g: GameRow, moves: MoveRow[], held: boolean): Row {
     return { move: `${moveNo(m.fen)}${m.san}`, fen: m.fen, uci: m.uci, cls: m.cls as Bad, drop,
       ms: spentMs(moves, i, parseInitialMs(timeControlOf(g)), incrementMs(timeControlOf(g)), timeControlOf(g)) };
   })(best);
-  return { g, opening, turn, held };
+  return { g, opening, turn, blunders, held };
 }
 
 export default function GamesPage() {
@@ -121,7 +125,10 @@ const GameTr = memo(function GameTr({ r, no, imported, live }: { r: Row; no: num
         <span className="mt-1 block sm:hidden">{turned(true)}</span>
       </td>
       <td className="max-sm:hidden">{turned()}</td>
-      <td className={`${ROW_FIGURE} text-end max-md:hidden`} data-testid="accuracy">{acc === undefined ? '' : fmt.number(acc, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
+      <td className={`${ROW_FIGURE} text-end max-md:hidden`}>
+        <span data-testid="accuracy">{acc === undefined ? '' : fmt.number(acc, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
+        {acc !== undefined && <span className="block font-sans text-sm font-normal text-ink-soft" data-testid="blunders">{t('games.blunders', { count: r.blunders ?? 0 })}</span>}
+      </td>
       <td className={`${ROW_FIGURE} text-end max-sm:!text-sm sm:whitespace-nowrap`}>{playedOn(g, fmt.day) ?? '–'}</td>
     </tr>
   );
@@ -143,9 +150,12 @@ function Games() {
   const setTerm = (key: keyof GameFilter, v: string) => setFilter({ ...(asked.current ?? filter), [key]: v || undefined });
   const [rows, setRows] = useState<Row[] | null>(null);
   const [q, setQ] = useState<QueueState | null>(null);
+  const [names, setNames] = useState<Usernames>();
+  useEffect(() => { getUsernames().then(setNames, () => {}); }, []);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [tries, setTries] = useState(0); // a retry after a failed read subscribes again
+  const fetchNew = useFetchNew(names, 'secondary', () => setTries((n) => n + 1)); // read again: with an analysis under way the queue tells nothing new
   const [more, setMore] = useState<Partial<Record<Group, number>>>({}); // the rows asked for past the first PAGE, by group
   const seq = useRef(0);
   const t = useT();
@@ -279,11 +289,14 @@ function Games() {
           </details>
         </search>
         <div className="flex flex-wrap sm:shrink-0 gap-x-5">
+          {fetchNew.button}
           {rows.some((r) => r.g.analysis === 'error') && <Button variant="quiet" onClick={retry}>{t('games.retryFailed')}</Button>}
           <ButtonLink variant="quiet" href="/wall">{t('wall.title')}</ButtonLink>
           <Button variant="quiet" disabled={done.length === 0} onClick={exportAll}>{t('games.exportAll')}</Button>
         </div>
       </div>
+      {fetchNew.note}
+      {!loading && <div className="max-md:hidden"><AccuracyNote /></div>/* phones have no accuracy column here; the report tells them */}
       {filtered && <div className="mt-2 flex flex-wrap items-center gap-x-4">
         <p role="status" data-testid="games-shown">{t('games.filter.showing', { shown: shown.length, count: rows.length })}</p>
         {filter.structure && <p data-testid="games-structure">{structureLabel(filter.structure)}</p>}
@@ -298,7 +311,7 @@ function Games() {
             <th scope="col" className={`${COL_HEAD} w-6`}><span className="sr-only">{t('games.col.colour')}</span></th>
             <th scope="col" className={`${COL_HEAD} text-start`}>{t('games.col.opponent')}</th>
             <th scope="col" className={`${COL_HEAD} w-56 text-start max-sm:hidden`}>{t('games.col.turned')}</th>
-            <th scope="col" className={`${COL_HEAD} w-20 text-end max-md:hidden`}>{t('games.col.accuracy')}</th>
+            <th scope="col" className={`${COL_HEAD} w-28 text-end max-md:hidden`}>{t('games.col.accuracy')}</th>
             <th scope="col" className={`${COL_HEAD} w-28 text-end max-sm:w-21`}>{t('games.col.date')}</th>
           </tr></thead>
           {groupRows(shown, more).map(({ group: grp, all: rs, drawn }) => {

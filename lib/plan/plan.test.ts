@@ -260,14 +260,14 @@ describe('loadPlanData', () => {
     expect(d.due.endgames).toBe(1);
     expect(d.plan.items.some((i) => DRILLS.includes(i.kind as Thinking))).toBe(false); // no games: no positions
   });
-  it('counts a failed card once: it is due again, not also added back as done', async () => {
+  it('counts a card failed today once: done for today, not due again (415)', async () => {
     const fen = '8/8/8/4k3/8/8/4P3/4K3 w - - 0 1';
     await db.mistakes.add({ id: 'g1:10', gameId: 'g1', ply: 10, fen, playedUci: 'e2e3', bestUci: 'e1d2', tags: [], winDrop: 30, phase: 'endgame', cls: 'mistake' } as never);
-    await db.cards.add({ id: 'g1:10', mistakeId: 'g1:10', due: NOW - 1000, fsrs: { reps: 3 } } as never);
+    await db.cards.add({ id: 'g1:10', mistakeId: 'g1:10', due: NOW - 1000, fsrs: { due: NOW - 1000, last_review: at(13, 9), reps: 3 } } as never);
     await db.puzzleAttempts.bulkAdd([{ ...att('mistakes', at(13, 9)), puzzleId: 'g1:10', solved: false }, { ...att('critical', at(13, 10)), puzzleId: 'k1' }]);
     const d = await loadPlanData(NOW);
-    expect(d.due.cards).toBe(1);
-    expect(d.plan.items.find((i) => i.kind === 'review')?.target).toBe(2); // the due card, plus the critical moment solved today
+    expect(d.due.cards).toBe(0);
+    expect(d.plan.items.find((i) => i.kind === 'review')?.target).toBe(2); // the failed card, plus the critical moment solved today
   });
   it('marks a finished day, which counts as a session this week', async () => {
     await db.memoryRuns.add(mem(at(13, 9)));

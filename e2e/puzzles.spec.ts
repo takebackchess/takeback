@@ -45,14 +45,15 @@ test("hub: one drill to do now, then goals with their drills, then the whole she
   await expect(goal("Think before I move").getByText("Name what your opponent wants to play next.")).toBeHidden(); // one goal at a time
   for (const [name, href] of [["Streak", "/puzzles/streak"], ["Storm", "/puzzles/storm"], ["Race your ghost", "/puzzles/race"]])
     await expect(goal("Be quick").getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
-  await expect(page.getByTestId("drills-waiting")).toHaveText("12 drills wait for your games. Import them.");
+  await expect(page.getByTestId("drills-waiting")).toHaveText("11 drills wait for your games. Import them.");
   await expect(page.getByTestId("drills-waiting").getByRole("link", { name: "Import them" })).toHaveAttribute("href", "/import");
 
   // the sheet has every drill, what is ready and why not
   await page.getByTestId("all-drills").locator("summary").click();
-  for (const m of ["critical", "playout", "clock", "threat", "defence", "deep", "positional", "compare", "judge", "repertoire", "gaps"])
+  for (const m of ["critical", "playout", "threat", "defence", "deep", "positional", "compare", "judge", "repertoire", "gaps"])
     await expect(page.getByTestId(`ready-${m}`)).toHaveText("Needs games");
   await expect(page.getByTestId("ready-endgames")).toHaveText("5");
+  await expect(page.getByTestId("ready-clock")).toHaveText("10"); // easy puzzles fill it: it needs no games (418)
   const sheet = main.getByRole("table");
   for (const [name, href] of [["Rated", "/puzzles/rated"], ["Repeat a set", "/puzzles/cycle"], ["Endgame syllabus", "/puzzles/endgames"], ["One pattern", "/puzzles#theme"], ["Storm", "/puzzles/storm"]])
     await expect(sheet.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
@@ -362,6 +363,71 @@ for (const width of [1366, 375]) test(`focus ends with the last board, though a 
   await expect.poll(() => page.evaluate(() => "solo" in document.documentElement.dataset || document.fullscreenElement !== null)).toBe(false);
 });
 
+// 415: what was answered today is done for today; the ones missed can be tried again at once, as practice
+test("your mistakes end with the ones missed: again now as practice, and back tomorrow, not before", async ({ page }) => {
+  await servePuzzles(page);
+  await page.goto("/puzzles");
+  await expect(page.getByTestId("first-drill")).toBeVisible();
+  await page.evaluate(() => new Promise<void>((res, rej) => {
+    const open = indexedDB.open("blindspot");
+    open.onerror = () => rej(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction(["games", "mistakes"], "readwrite");
+      const past = Date.now() - 864e5;
+      tx.objectStore("games").put({ id: "g1", source: "pgn", white: "me", black: "foe", userColor: "white", result: "1-0", date: past, pgn: "", importedAt: past, analysis: "done" });
+      for (const [ply, fen] of [[1, "6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1"], [3, "6k1/5ppp/8/8/8/8/5PPP/4R2K w - - 0 1"], [5, "6k1/5ppp/8/8/8/7P/5PP1/4R1K1 w - - 0 1"]] as const)
+        tx.objectStore("mistakes").put({ id: `g1:${ply}`, gameId: "g1", ply, fen, playedUci: "e1e2", bestUci: "e1e8", tags: [], winDrop: 50, phase: "endgame", cls: "blunder" });
+      tx.oncomplete = () => { open.result.close(); res(); };
+      tx.onerror = () => rej(tx.error);
+    };
+  }));
+  const cards = () => page.evaluate(() => new Promise<string>((res) => {
+    const open = indexedDB.open("blindspot");
+    open.onsuccess = () => {
+      const q = open.result.transaction("cards").objectStore("cards").getAll();
+      q.onsuccess = () => { open.result.close(); res(JSON.stringify(q.result)); };
+    };
+  }));
+  const status = page.getByTestId("puzzle-status"), next = page.getByRole("button", { name: "Next puzzle" }), end = page.getByTestId("puzzle-end");
+  const answer = async (move: string) => {
+    await expect(status).toContainText("Your turn");
+    await typeMove(page, move);
+    if (move !== "e1e8") await page.getByRole("button", { name: "Show solution" }).click();
+    await next.click();
+  };
+  await page.goto("/puzzles/mistakes");
+  await answer("e1e8");
+  await answer("e1e2");
+  await answer("e1e2");
+  await expect(end).toContainText("1 of 3 solved.");
+  await expect(end).toContainText("The 2 you missed come back tomorrow.");
+  await expect(end).toBeFocused();
+  await expect(page.getByTestId('nav-due-link')).toHaveCount(0); // the bar agrees: nothing is due
+  const stored = await cards();
+
+  await page.getByRole("button", { name: "Try the 2 you missed again" }).click();
+  await expect(page.getByText("Second try, for practice. Your first answer still counts.")).toBeVisible();
+  await answer("e1e8");
+  await answer("e1e2");
+  await expect(end).toContainText("1 of 3 solved.");
+  await page.getByRole("button", { name: "Try the one you missed again" }).click();
+  await answer("e1e8");
+  await expect(end).toContainText("On the second try you found every one.");
+  await expect(page.getByRole("button", { name: /you missed again/ })).toHaveCount(0);
+  expect(await cards()).toBe(stored); // practice: no date moved
+
+  // the way back shows none of them today
+  await page.goto("/puzzles/mistakes");
+  await expect(page.getByText(/^No cards due\. Next review tomorrow/)).toBeVisible();
+  await page.goto("/due");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
+  // and the next day they are there
+  await page.clock.setSystemTime(Date.now() + 864e5);
+  await page.goto("/puzzles/mistakes");
+  await expect(status).toContainText("Your turn");
+});
+
 test("one pattern: each has a line on what it is, the start button names the chosen one, all of them are one step in", async ({ page }) => {
   await servePuzzles(page);
   await page.goto("/puzzles");
@@ -544,7 +610,7 @@ test("repertoire: built from your games, a hole asks for the engine move, and a 
   await expect(page.getByText(/You usually play f3 here/)).toBeVisible();
   await typeMove(page, "g1f3");
   await expect(page.getByTestId("puzzle-status")).toContainText("Solved.");
-  await page.getByRole("button", { name: /Next/ }).click();
+  await page.getByRole("button", { name: /^Next (?!move)/ }).click();
   await expect(page.getByTestId("rep-due")).toHaveText("Due: 1");
 });
 
@@ -568,12 +634,12 @@ test("repertoire: an imported PGN is drilled move by move, the reply played for 
   await expect(page.getByText(/Play your prepared move \(White: 1\.d4\)/)).toBeVisible();
   await typeMove(page, "d2d4");
   await expect(page.getByTestId("puzzle-status")).toContainText("Solved.");
-  await page.getByRole("button", { name: /Next/ }).click();
+  await page.getByRole("button", { name: /^Next (?!move)/ }).click();
   await expect(page.getByTestId("puzzle-status")).toContainText("Black played d5.");
   await typeMove(page, "c2c4");
   await expect(page.getByTestId("puzzle-status")).toContainText("Solved.");
   await expect(page.getByTestId("rep-note")).toContainText("Space first");
-  await page.getByRole("button", { name: /Next/ }).click();
+  await page.getByRole("button", { name: /^Next (?!move)/ }).click();
   await expect(page.getByTestId("rep-due")).toHaveText("Due: 2");
   // U15: a repertoire drill, not a puzzle: its own prompt, no calculation options, and a miss shows the file's move at once
   const status = page.getByTestId("puzzle-status");

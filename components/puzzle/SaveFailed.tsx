@@ -22,7 +22,7 @@ function place(note: HTMLElement, scrolled = false) {
   const now = note.getBoundingClientRect();
   if (scrolled && onScreen(KEYS).every((r) => r.top >= now.bottom + 1 || r.bottom <= now.top + 1)) return;
   note.style.bottom = '';
-  const gap = 2, height = note.offsetHeight, own = note.getBoundingClientRect().bottom; // 2: a small phone has 52 px between the question and the move box, the note is 50
+  const gap = 2, { height, bottom: own } = note.getBoundingClientRect(); // 2: a small phone has 52 px between the question and the move box, the note is 50
   const all = ':is(button, input, textarea):enabled, a, cg-board', said = '[data-testid="puzzle-status"]'; // the question, or the verdict: before "Focus" and the options
   for (const what of [`${all}, ${said}`, `${KEYS}, ${said}`, `${PRESSED}, ${GIVE_UP}, ${said}`, all, KEYS, PRESSED, BUTTONS]) {
     const taken = onScreen(what);

@@ -89,6 +89,11 @@ describe('formatters.fromNow', () => {
     expect(formatters('en').fromNow(now + 26 * 3_600_000, now)).toBe('tomorrow');
     expect(formatters('de').fromNow(now + 10 * 60_000, now)).toBe('in 10 Minuten');
   });
+  it('counts a date without an hour in calendar days (415)', () => {
+    const evening = new Date(2026, 11, 28, 20, 30).getTime(), day = (n: number) => new Date(2026, 11, 28 + n).getTime();
+    expect(formatters('en').fromNow(day(1), evening)).toBe('tomorrow');
+    expect(formatters('en').fromNow(day(2), evening)).toBe('in 2 days');
+  });
 });
 
 it('a value with its own full stop does not double the one of the sentence', () => {

@@ -45,7 +45,7 @@ export type Why = { tag?: Tag; reason?: Reason; missed: number; of: number };
 
 /** What each reason (lib/review/self.ts) sends you to practise. "idea" has no drill: the lesson on the mistake's pattern. */
 export const REASON_TRAINS: Record<Reason, readonly ('threat' | 'judge' | 'compare' | 'deep' | 'clock')[]> =
-  { reply: ['threat'], judged: ['judge', 'compare'], early: ['deep'], fast: ['clock'], idea: [] };
+  { reply: ['threat'], judged: ['judge', 'compare'], early: ['deep'], fast: ['deep'], idea: [] };
 const SAID_MIN = 3; // a reason given fewer times among the newest FORM steers nothing
 
 /** Where a reason sends you: its drills, and for "idea" the first lesson on one of the mistakes' patterns (`tags`),

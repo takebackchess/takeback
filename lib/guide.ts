@@ -63,6 +63,7 @@ export const LOOP = [
     ] },
     { id: 'openings', features: [
       { id: 'openingGuides', href: '/openings', name: 'openings.title', text: 'openings.lead' },
+      { id: 'openingFind', href: '/openings/find', name: 'openings.find.title', text: 'openings.find.door' },
       { id: 'openingPlay', href: '/openings/play', name: 'nav.play', text: 'openings.play.lead' },
       drill('repertoire', 'puzzles.rep', 'puzzles.repLine'),
       { id: 'gaps', href: '/puzzles/repertoire/gaps', name: 'puzzles.gaps.title', text: 'puzzles.gapsLine' },

@@ -22,7 +22,7 @@ async function seed(page: Page, blitz: number, rapid: number) {
       for (let i = 0; i < b + r; i++) {
         const id = `g${i}`, date = newest - i * 36e5;
         tx.objectStore("games").put({ id, source: "lichess", white: `opponent${i}`, black: "me", userColor: i % 2 ? "white" : "black", result: "1-0",
-          speed: i < b ? "blitz" : "rapid", date, pgn: '[TimeControl "300+0"]\n\n*', timeControl: "300+0", importedAt: date, analysis: "done", accuracy: { white: 80, black: 70 } });
+          speed: i < b ? "blitz" : "rapid", date, pgn: '[TimeControl "300+0"]\n\n*', timeControl: "300+0", importedAt: date, analysis: "done", accuracy: { white: 80, black: 70, v: 2 } });
         const move = { gameId: id, fen: "3qk3/8/8/3P4/8/8/3K4/8 b - - 0 28", san: "Qxd5+", uci: "d8d5" };
         tx.objectStore("moves").put({ ...move, ply: 54, clockMs: 200_000 });
         tx.objectStore("moves").put({ ...move, ply: 55, fen: move.fen.replace(" b ", " w "), clockMs: 200_000 });

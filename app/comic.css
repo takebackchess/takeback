@@ -429,10 +429,10 @@ main:has(> .head-compact .for-line) { --board-above: 13rem; }
 @media (max-width: 22.49rem) { .c-rules .c-cap { font-size: 0.75rem; } }
 
 /* ── Otto's comic (components/otto): a page of five panels a day, for someone who has never played ── */
-.o-home { display: grid; gap: clamp(1.25rem, 2vw, 2rem); padding: 0.75rem clamp(0.75rem, 1.9vw, 2.25rem) 0; }
+.o-home { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.25rem, 2vw, 2rem); padding: 0.75rem clamp(0.75rem, 1.9vw, 2.25rem) 0; }
 /* the server's page is the first panel: with a page drawn here, wait for the right one */
 :root[data-otto] .o-home:not([data-ready]) { visibility: hidden; }
-.o-home h2 { font-size: 1.375rem; line-height: 1.15; }
+.o-home h2 { font-size: min(1.375rem, 10vw); line-height: 1.15; }
 .o-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; width: 100%; max-width: 30rem; margin-inline: auto; }
 .o-title h1 { font-size: clamp(1.5rem, 7.4vw, 2.25rem); text-wrap: balance; }
 .o-title p { margin-block-start: 0.25rem; }
@@ -442,6 +442,7 @@ main:has(> .head-compact .for-line) { --board-above: 13rem; }
 .o-strip i[data-s="done"] { background: var(--ink); }
 .o-strip i[data-s="missed"] { background: repeating-linear-gradient(135deg, var(--ink) 0 3px, var(--surface) 3px 7px); }
 .o-panel { animation: o-drop 320ms cubic-bezier(0.2, 1.3, 0.5, 1); }
+.o-panel:has(.cg-wrap) { --board-max: none; animation-name: o-drop-flat; } /* a whole board is measured as it lands: tilted, it would come out too big */
 .o-cap { max-width: none; padding: 0.3em 0.8em; border-block-end: var(--line) solid #14110f; background: #ffd91a; color: #14110f; font-size: 1.125rem; font-weight: 800; line-height: 1.25; }
 .o-cap span { font-weight: 500; }
 .o-cut { --l: var(--t-sky-l); --d: var(--t-sky-d); position: relative; aspect-ratio: 1; overflow: hidden; container-type: inline-size; user-select: none;
@@ -477,9 +478,9 @@ main:has(> .head-compact .for-line) { --board-above: 13rem; }
 .o-words { min-height: 6.5rem; padding-block-start: 0.25rem; }
 .o-words p { font-size: 1.1875rem; font-weight: 700; line-height: 1.4; text-wrap: pretty; }
 .o-words .o-small { margin-block-start: 0.375rem; font-size: 1rem; font-weight: 500; }
-.o-acts { display: grid; gap: 0.75rem; }
+.o-acts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
 .o-acts:empty, .o-more:empty { display: none; }
-.o-acts .btn { font-size: 1.125rem; }
+.o-acts .btn { min-width: 0; font-size: 1.125rem; hyphens: auto; overflow-wrap: anywhere; } /* large text on a phone: one long word is wider than the page */
 .o-more { text-align: center; }
 /* the page, drawn */
 .o-end { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
@@ -497,9 +498,11 @@ main:has(> .head-compact .for-line) { --board-above: 13rem; }
 .o-shelf button { display: grid; gap: 0.375rem; width: 100%; text-align: start; font-weight: 700; line-height: 1.25; }
 .o-shelf button:hover > :last-child { text-decoration: underline; text-underline-offset: 0.2em; }
 .o-home > section { width: 100%; max-width: 100rem; margin-inline: auto; }
+.o-home > section .btn { padding-inline: min(1rem, 5vw); font-size: min(1rem, 8vw); } /* large text on a phone: the longest word stays whole */
 .o-shelf .o-later { aspect-ratio: 1; min-height: 0; border-color: var(--ink-soft); color: var(--ink-soft); }
 @media (min-width: 54rem) {
   .o-stage { --o: min(100svh - 9.5rem, 54vw, 62rem); grid-template: auto auto auto auto minmax(0, 1fr) / var(--o) minmax(18rem, 36rem); gap: 1rem clamp(1.5rem, 3vw, 3.5rem); justify-content: center; max-width: none; align-content: start; }
+  @supports (width: round(down, 9px, 8px)) { .o-stage:has(> * .cg-wrap) { --o: calc(round(down, min(100svh - 9.5rem, 54vw, 62rem) - 2 * var(--line), 8px) + 2 * var(--line)); } } /* whole pixels for eight squares */
   .o-panel { grid-area: 1 / 1 / -1 / 2; align-self: start; }
   .o-stage > :not(.o-panel) { grid-column: 2; }
   .o-title h1 { font-size: clamp(2rem, 3.6vw, 4rem); }
@@ -519,6 +522,7 @@ main:has(> .head-compact .for-line) { --board-above: 13rem; }
   .o-panel { width: min(100%, max(100svh - 20.5rem, 14.5rem)); margin-inline: auto; }
   .o-words { min-height: 3.5rem; }
   .o-words p { font-size: 1.125rem; line-height: 1.3; }
+  .o-type label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* its place is needed: board and field together (399) */
 }
 @media (max-width: 33.99rem) and (max-height: 37rem) {
   .o-home { padding-block-start: 0.25rem; }
@@ -533,6 +537,7 @@ main:has(> .head-compact .for-line) { --board-above: 13rem; }
   .o-stage > :not(.o-panel) { grid-column: 2; }
 }
 @keyframes o-drop { from { transform: translateY(-14px) rotate(-1.5deg); opacity: 0; } }
+@keyframes o-drop-flat { from { transform: translateY(-14px); opacity: 0; } }
 @keyframes o-pop { from { transform: scale(0.4); opacity: 0; } }
 @keyframes o-bob { 50% { transform: translateY(-6%); } }
 @keyframes o-bang { 0% { transform: scale(0.2); } 35% { transform: scale(1.15); } 75% { transform: none; opacity: 1; } 100% { opacity: 0; } }
@@ -570,4 +575,42 @@ main:has(> .head-compact .for-line) { --board-above: 13rem; }
   /* Otto stands over his bubble */
   .c-otto { flex-basis: 100% !important; }
   [data-look="comic"] .c-otto > .c-tail { top: -1px; left: 1.5rem; transform: rotate(180deg) scale(0.8); }
+}
+
+/* The first page: three frames in a row, played from left to right. Narrower than three boards, only the frame being played is shown. */
+.o-first { display: grid; gap: 0.625rem; width: 100%; max-width: 30rem; margin-inline: auto; }
+.o-first .o-frames { display: grid; min-width: 0; }
+.o-first .o-frame { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; min-width: 0; border: 0; background: none; }
+.o-first .o-frame:not([data-s='now']) { display: none; }
+.o-first .o-cut:not([data-tone="red"]) { --l: var(--t-sun-l); --d: var(--t-sun-d); }
+.o-first .o-frame[data-s='wait'] .o-cut { filter: grayscale(1); }
+.o-type { font-size: 1rem; }
+.o-type > summary { display: flex; align-items: center; width: fit-content; min-height: 2.75rem; margin-inline-start: -0.5rem; padding-inline: 0.5rem; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+.o-type > summary:focus-visible { outline-offset: -4px; } /* inside its own height, clear of the words above (405) */
+.o-mini[data-torn] > .board-frame { filter: grayscale(1); }
+@media (min-width: 54rem) {
+  .o-first { max-width: 100rem; gap: 1rem; }
+  .o-first .o-title { display: flex; align-items: center; justify-content: space-between; gap: 2rem; }
+  .o-first .o-title h1 { font-size: clamp(1.75rem, 2.6vw, 2.75rem); }
+  .o-first .o-title p { margin-block-start: 0.25rem; }
+  .o-first .o-words p { font-size: clamp(1.0625rem, 1.2vw, 1.25rem); }
+  .o-first .o-words .o-small { font-size: clamp(1rem, 1.05vw, 1.125rem); }
+}
+@media (min-width: 54rem) and (max-width: 63.99rem), (max-height: 30rem) and (min-width: 34rem) and (max-width: 53.99rem) {
+  .o-first { max-width: none; }
+  .o-first .o-frame { grid-template: auto auto minmax(0, 1fr) / clamp(min(17rem, 46vw), 100svh - 14rem, 54vw) minmax(0, 1fr); column-gap: 1.5rem; } /* a phone held sideways: still squares a finger can hit */
+  .o-first .o-panel { grid-area: 1 / 1 / -1 / 2; }
+  .o-first .o-frame > * > :not(.o-panel) { grid-column: 2; }
+}
+@media (min-width: 64rem) {
+  .o-first { --w: clamp(18rem, 100svh - 26.5rem, 32.5rem); max-width: calc(3 * (var(--w) + 2 * var(--line)) + 3rem); }
+  @supports (width: round(down, 9px, 8px)) { .o-first { --w: round(down, clamp(18rem, 100svh - 26.5rem, 32.5rem), 8px); } } /* whole pixels for eight squares: the board fills its frame */
+  .o-first .o-frame .o-panel cg-container { box-shadow: none; } /* the frame is its edge */
+  .o-first .o-strip { display: none; }
+  .o-first .o-frames { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+  .o-first .o-frame, .o-first .o-frame:not([data-s='now']) { display: flex; flex-direction: column; gap: 0; border: var(--line) solid var(--ink); background: var(--surface); }
+  .o-first .o-panel { align-self: stretch; width: auto; margin: 0; border-width: 0 0 var(--line); }
+  .o-first .o-words { padding: 0.75rem 1rem 0; }
+  .o-first .o-acts { margin-block-start: auto; padding: 0.75rem 1rem 1rem; }
+  .o-first .o-frame:not([data-s='now']) .o-panel { animation: none; }
 }

@@ -34,8 +34,8 @@ const limitOf = (s: EngineSettings, more: number): Limit =>
 const isolated = () => typeof window !== 'undefined' && window.crossOriginIsolated;
 
 /** Follows the shown position while on: a stored Lichess cloud evaluation when one is deep enough, else local Stockfish. */
-export function useLiveEngine(fen: string) {
-  const [on, setOn] = useState(false);
+export function useLiveEngine(fen: string, start = false) {
+  const [on, setOn] = useState(start);
   const [settings, setSettings] = useState<EngineSettings>({ ...ENGINE_DEFAULTS, cloud: false }); // nothing is asked online until the saved switch has been read
   const [more, setMore] = useState(0); // presses of "+" since switching on
   const [live, setLive] = useState<{ fen: string; l: Live; source: Source } | null>(null);

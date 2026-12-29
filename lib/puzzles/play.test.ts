@@ -66,7 +66,7 @@ describe('nextReview', () => {
     expect(await nextReview(NOW)).toBeUndefined();
     await db.mistakes.add({ ...mistake('valid'), tags: [] });
     await db.cards.bulkAdd([card('orphan', NOW - DAY), card('gone', NOW + DAY), card('valid', NOW + 2 * DAY)]);
-    expect(await nextReview(NOW)).toBe(NOW + 2 * DAY);
+    expect(await nextReview(NOW)).toBe(new Date(NOW + 2 * DAY).setHours(0, 0, 0, 0));
   });
 
   it('names the start of the day a card is asked from, not its hour (249)', async () => {
@@ -105,7 +105,7 @@ describe('addJudging', () => {
 });
 
 describe('settleLessonMistake', () => {
-  it('a replay the same day is practice; a card missed today is reviewed again once it is due', async () => {
+  it('a replay the same day is practice; a card missed today is reviewed again once it is due, tomorrow', async () => {
     for (const id of ['g:1', 'g:2']) await db.mistakes.add({ ...mistake(id), tags: [] });
     await syncCards(NOW);
     await settleLessonMistake('g:1', { solved: true, timeMs: 5 }, NOW);

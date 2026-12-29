@@ -94,13 +94,13 @@ export default function MoveInput({ fen, onMove, disabled = false, voice = false
     <div className="space-y-2">
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 font-bold">
-          {label ?? tr('play.yourMove')}
+          <span>{label ?? tr('play.yourMove')}</span>
           <input
             value={text}
             readOnly={disabled} // not `disabled`: a disabled input drops focus while the bot thinks
             aria-disabled={disabled}
             onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && submit()}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }} // the same press must not reach a button that takes the focus
             placeholder={tr('play.movePlaceholder')}
             autoComplete="off"
             spellCheck={false}

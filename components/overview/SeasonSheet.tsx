@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from '@/components/LocaleLink';
 import { useT } from '@/components/i18n/I18nProvider';
 import { T } from '@/components/i18n/T';
-import { PREFS_EVENT } from '@/components/prefs/PrefsProvider';
+import { useFetchNew } from '@/components/games/useFetchNew';
 import { Button, ButtonLink, PageHeader } from '@/components/ui';
 import { sheetTitle } from '@/components/ui/Sheet';
 import { moveNo } from '@/lib/puzzles/line';
@@ -14,8 +14,6 @@ import { db } from '@/lib/db';
 import { getMoves } from '@/lib/games';
 import { blindSpots, type Spot } from '@/lib/home/blindSpots';
 import { patternGrid, weekOf, type Cell } from '@/lib/home/season';
-import type { Calibration } from '@/lib/import/calibrate';
-import { importChesscom, importLichess } from '@/lib/import/fetch';
 import { openingName } from '@/lib/openings';
 import { PROVISIONAL, gameRates } from '@/lib/rates';
 import { heldBack } from '@/lib/review/self';
@@ -26,13 +24,11 @@ import { countedOpportunities } from '@/lib/stats';
 import Patterns from './Patterns';
 import RecentGames, { type Recent } from './RecentGames';
 import WeekChart from './WeekChart';
-import { errorLine } from '@/lib/saving';
 
 type Data = {
   today: string; games: number; analysed: number; week: DayRow[]; names: Usernames;
   spots: Spot[]; early: boolean; provisional: boolean /* a provisional pattern missed in the recent games: the profile lists it */; grid: { games: { id: string; date: number }[]; cells: Cell[][] }; recent: Recent[];
 };
-const MAX_FETCH = 300; // the /import form's cap: a smaller one would leave a gap the next since-import never fills
 const RECENT = 5;
 
 async function load(): Promise<Data> {
@@ -77,10 +73,8 @@ export default function SeasonSheet() {
   const t = useT();
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('');
-  const [calibrated, setCalibrated] = useState<Calibration>(); // the level a first fetch set from your ratings
   const refresh = useCallback(() => load().then((d) => { setData(d); setFailed(false); }, (e) => { console.error('Overview:', e); setFailed(true); }), []);
+  const fetchNew = useFetchNew(data?.names, 'quiet', () => void refresh());
   useEffect(() => {
     // a game finishing analysis fills in the sheet (the first one turns the blank sheet into yours)
     let pending: number | undefined;
@@ -96,24 +90,6 @@ export default function SeasonSheet() {
     </div>
   );
   if (!data) return <div aria-hidden="true" className="min-h-96" />;
-
-  const { lichess, chesscom } = data.names;
-  const fetchNew = async () => {
-    setBusy(true);
-    setStatus(t('import.importing'));
-    const runs = await Promise.allSettled([
-      lichess && importLichess({ username: lichess, max: MAX_FETCH }, setStatus, t),
-      chesscom && importChesscom({ username: chesscom, max: MAX_FETCH }, setStatus, t),
-    ]);
-    const added = runs.reduce((n, r) => n + (r.status === 'fulfilled' && r.value ? r.value.added : 0), 0);
-    const errors = runs.flatMap((r) => (r.status === 'rejected' ? [r.reason instanceof TypeError ? t('import.unreachable') : errorLine(r.reason)] : []));
-    if (added) queue.start();
-    const set = runs.flatMap((r) => (r.status === 'fulfilled' && r.value && r.value.calibrated ? [r.value.calibrated] : []))[0];
-    if (set) { setCalibrated(set); window.dispatchEvent(new Event(PREFS_EVENT)); } // a first fetch set the level: say so
-    setStatus([added ? t('today.fetched', { count: added }) : errors.length ? '' : t('import.noNew'), ...errors].filter(Boolean).join('. '));
-    setBusy(false);
-    void refresh();
-  };
 
   const played = data.week.filter((r) => r.rounds.length);
   const rounds = played.flatMap((r) => r.rounds);
@@ -141,18 +117,10 @@ export default function SeasonSheet() {
           <RecentGames recent={data.recent} blank={blank('overview.recent.blank')} actions={data.games > 0 && (
             <p className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
               <ButtonLink variant="quiet" href="/games">{t('today.allGames')}</ButtonLink>
-              {lichess || chesscom
-                ? <Button variant="quiet" onClick={fetchNew} disabled={busy}>{t('today.fetch')}</Button>
-                : <ButtonLink variant="quiet" href="/import">{t('today.fetch')}</ButtonLink>}
+              {fetchNew.button}
             </p>
           )} />
-          <p aria-live="polite" data-testid="fetch-status" className="mt-2 min-h-6 text-sm text-ink-soft">{status}</p>
-          {calibrated && (
-            <p data-testid="fetch-calibrated" className="text-sm text-ink-soft">
-              <T k="import.calibrated" vars={{ level: t(`settings.level.${calibrated.level}`), rating: calibrated.rating }}
-                components={{ link: (s) => <Link href="/settings" className="underline underline-offset-4">{s}</Link> }} />
-            </p>
-          )}
+          {fetchNew.note}
         </div>
       </div>
 

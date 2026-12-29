@@ -1,5 +1,6 @@
 import Link from '@/components/LocaleLink';
 import { figurines } from '@/components/chess/San';
+import FindDoor from '@/components/openings/FindDoor';
 import KeptGame from '@/components/openings/KeptGame';
 import { OttoSays } from '@/components/mascot/OttoSays';
 import MiniBoard from '@/components/openings/MiniBoard';
@@ -25,12 +26,14 @@ export default async function OpeningsPage() {
     <main className="px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
       <PageHeader art="openings" title={t('openings.title')} lead={t('openings.lead')} />
       <div className="space-y-14">
+        <FindDoor primary />
+
         <section aria-labelledby="basics-h" className="flex flex-col gap-x-10 gap-y-5 sm:flex-row sm:items-center">
           <MiniBoard fen={after(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'O-O']).fen} className="w-40 shrink-0" />
           <div className="max-w-[44rem] space-y-3">
             <h2 id="basics-h" className="text-section font-display font-bold">{basics.name}</h2>
             <OttoSays pose="point">{t('openings.basics.row')} {basics.suits}</OttoSays>
-            <ButtonLink variant="primary" href="/openings/basics">{t('openings.basics.go')}</ButtonLink>
+            <ButtonLink href="/openings/basics">{t('openings.basics.go')}</ButtonLink>
           </div>
         </section>
 

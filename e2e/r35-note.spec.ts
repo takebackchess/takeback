@@ -101,7 +101,7 @@ for (const [size, width, height, lang] of [[32, 390, 780, ""], [32, 360, 640, ""
       await finish(page, "solved");
       await onScreen(page, said);
       expect((await said.boundingBox())!.height).toBeLessThan(height / 5);
-      const next = page.getByRole("button", { name: /^(Next puzzle|Nächste|Следующая)/ }).first();
+      const next = page.getByRole("button", { name: /^(Next puzzle|Nächste Aufgabe|Следующая)/ }).first();
       await onScreen(page, next);
       expect([await over(said, next), await over(said, squares)]).toEqual([false, false]);
       await next.click();

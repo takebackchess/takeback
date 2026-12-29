@@ -21,6 +21,11 @@ describe('themeRatings', () => {
     expect(r.missed_fork).toEqual({ rating: eloUpdate(eloUpdate(1700, 1500, true, 0), 1600, false, 1), n: 2 });
     expect(r.missed_pin).toBeUndefined();
   });
+  it('goes with the overall rating when the first import lifts it from a guess (362)', () => {
+    const r = themeRatings([att({ at: 1, ratingBefore: 300, ratingAfter: 286, solved: false, puzzleRating: 400 }), att({ at: 2, ratingBefore: 1900, ratingAfter: 1904, puzzleRating: 1500 })]);
+    const first = eloUpdate(300, 400, false, 0);
+    expect(r.missed_fork).toEqual({ rating: eloUpdate(first + 1900 - 286, 1500, true, 1), n: 2 });
+  });
   it('feeds every tag a theme maps to, and skips attempts without themes or puzzle rating', () => {
     const r = themeRatings([att({ themes: ['hangingPiece', 'defensiveMove'] }), att({ themes: undefined }), att({ puzzleRating: undefined, mode: 'mistakes' })]);
     expect(Object.keys(r).sort()).toEqual(['allowed_tactic', 'missed_capture']); // one theme moves one pattern

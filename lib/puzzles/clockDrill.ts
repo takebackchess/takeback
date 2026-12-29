@@ -1,87 +1,79 @@
-import { parseInitialMs, TAGGED, timeControlOf } from '@/lib/analysis/tags';
-import { beforeMs, fast, incrementMs, spentMs } from '@/lib/clock';
+// Beat the clock (/puzzles/clock, 418): ten positions with one clear answer, your own and then easy puzzles to fill up, captures and checks first,
+// against one clock that follows the player: shorter after three right in a row, longer after a miss.
 import { db } from '@/lib/db';
-import { dueFirst, loadTimetable } from '@/lib/puzzles/again';
-import { OPEN_MAX, OPEN_MIN, trivial } from '@/lib/puzzles/critical';
+import { toSan } from '@/lib/play/game';
 import { heldBack } from '@/lib/review/self';
 import { countsInStats } from '@/lib/stats';
-import type { AttemptRow, GameRow, MoveRow } from '@/lib/types';
+import { dueFirst, loadTimetable } from './again';
+import { doneGames, type Critical } from './critical';
+import { pickPuzzle, type Puzzle } from './data';
+import { metIds } from './missed';
+import { EASIEST, getRating } from './rating';
+import { toSessionStart } from './session';
 
-// Clock trainer: your own positions where you thought longest or were short of time, played again against a clock
-// set from that game's time control.
-export const BUDGET_MIN_MS = 5000;
-export const BUDGET_MAX_MS = 60_000;
-const LONG_SHARE = 0.1; // the longest 10% of your thinks in a game
-const LOW_CLOCK = 0.1; // under 10% of the starting clock left: time trouble
-const MIN_PLY = 12; // book moves are quick by nature (as in lib/clock.ts)
-export const SESSION = 20;
-export const WEEK_MS = 7 * 864e5;
+export const SESSION = 10;
+const GAMES = 200; // the newest ones
+const MIN_PLY = 12; // before this it is book
+const EASIER = 300; // under your puzzle rating
 
-/** Time for one move: base / 40 (an even share of the starting clock over 40 moves) plus the increment, clamped to
- *  5–60 s. 3+0 → 5 s, 5+3 → 10.5 s, 10+0 → 15 s, 15+10 → 32.5 s, 90+30 → 60 s. Undefined with no starting clock (daily). */
-export function budgetMs(timeControl?: string): number | undefined {
-  const base = parseInitialMs(timeControl);
-  return base === undefined ? undefined : Math.min(BUDGET_MAX_MS, Math.max(BUDGET_MIN_MS, base / 40 + incrementMs(timeControl)));
+export const PACE_MIN_MS = 10_000, PACE_MAX_MS = 60_000;
+const STEP_MS = 5000, RUN = 3;
+/** `ms`: the next position's clock; `run`: right in a row; `off`: no clock. */
+export type Pace = { ms: number; run: number; off?: boolean };
+export const PACE: Pace = { ms: 30_000, run: 0 };
+
+/** Three right in a row: 5 seconds less. A miss, or time up: 5 seconds more. */
+export function nextPace(p: Pace, found: boolean): Pace {
+  if (!found) return { ...p, ms: Math.min(PACE_MAX_MS, p.ms + STEP_MS), run: 0 };
+  return p.run + 1 < RUN ? { ...p, run: p.run + 1 } : { ...p, ms: Math.max(PACE_MIN_MS, p.ms - STEP_MS), run: 0 };
 }
 
-export type ClockPosition = { id: string; gameId: string; ply: number; fen: string; bestUci: string; budgetMs: number;
-  spentMs: number; lowClock: boolean; wrong: boolean; date: number };
+const KEY = 'clockPace';
+export async function loadPace(): Promise<Pace> {
+  const v = (await db.settings.get(KEY))?.value as Partial<Pace> | undefined; // synced from other devices
+  const ms = Number.isFinite(v?.ms) ? Math.min(PACE_MAX_MS, Math.max(PACE_MIN_MS, v!.ms!)) : PACE.ms;
+  const run = v?.run === 1 || v?.run === 2 ? v.run : 0;
+  return { ms, run, ...(v?.off === true && { off: true }) };
+}
+export const savePace = (p: Pace) => db.settings.put({ key: KEY, value: p });
 
-/** Your moves (after the book) where the think was in the game's longest 10% or your clock was under 10% of the start,
- *  a move that held existed (best move known, the game still open: in a won position almost any move holds) and the move wasn't forced. Errors first, then the
- *  longest thinks for the budget, then newest. `moves` may mix games, in any order. */
-export function clockPositions(games: GameRow[], moves: MoveRow[], skip: Set<string> = new Set()): ClockPosition[] {
-  const byGame = new Map<string, MoveRow[]>();
-  for (const m of moves) { const l = byGame.get(m.gameId); if (l) l.push(m); else byGame.set(m.gameId, [m]); }
+/** `game`: where one of your own comes from; `puzzle`: the puzzle it is otherwise. */
+export type ClockPosition = { id: string; fen: string; bestUci: string; game?: { id: string; ply: number }; puzzle?: Puzzle };
+
+/** A capture or a check: what a player looks at first. */
+export const isForcing = (p: { fen: string; bestUci: string }) => /[x+#]/.test(toSan(p.fen, p.bestUci) ?? '');
+
+/** Your own positions to ask, from the critical moments (one clear answer, the game still open): due again first, then
+ *  captures and checks, then the clearest. */
+export function ownPositions(moments: Critical[], rest: ReadonlySet<string>, due: Set<string>): ClockPosition[] {
+  const list = moments.filter((c) => c.ply >= MIN_PLY && !rest.has(c.id)).map((c) => ({ c, forcing: isForcing(c) }))
+    .sort((a, b) => Number(b.forcing) - Number(a.forcing) || b.c.gap - a.c.gap)
+    .map(({ c }) => ({ id: c.id, fen: c.fen, bestUci: c.bestUci, game: { id: c.gameId, ply: c.ply } }));
+  return dueFirst(list, due);
+}
+
+async function easyPuzzles(n: number): Promise<ClockPosition[]> {
   const out: ClockPosition[] = [];
-  for (const g of games) {
-    const list = byGame.get(g.id)?.sort((a, b) => a.ply - b.ply);
-    const initialMs = parseInitialMs(timeControlOf(g));
-    const budget = budgetMs(timeControlOf(g));
-    if (!list || initialMs === undefined || budget === undefined) continue;
-    const incMs = incrementMs(timeControlOf(g));
-    const mine = list.flatMap((m, i) => {
-      const ms = m.fen.split(' ')[1] === g.userColor[0] && m.ply >= MIN_PLY ? spentMs(list, i, initialMs, incMs, timeControlOf(g)) : undefined;
-      return ms === undefined ? [] : [{ m, i, ms, before: beforeMs(list, i, initialMs)! }];
-    });
-    const sorted = mine.map((x) => x.ms).sort((a, b) => b - a);
-    const cut = sorted[Math.max(0, Math.ceil(sorted.length * LONG_SHARE) - 1)];
-    for (const { m, i, ms, before } of mine) {
-      const long = ms >= cut && !fast(ms, before); // a game of quick moves has no long think
-      const lowClock = before < LOW_CLOCK * initialMs;
-      const id = `${g.id}:${m.ply}`;
-      if (!(long || lowClock) || !m.bestUci || !m.cls || m.winBefore === undefined || m.winBefore < OPEN_MIN || m.winBefore > OPEN_MAX || skip.has(id)) continue;
-      if (trivial(m, list[i - 1])) continue;
-      out.push({ id, gameId: g.id, ply: m.ply, fen: m.fen, bestUci: m.bestUci, budgetMs: budget, spentMs: ms, lowClock,
-        wrong: m.uci !== m.bestUci && TAGGED.has(m.cls), date: g.date });
+  if (n <= 0) return out;
+  const [{ rating }, met] = await Promise.all([getRating(), metIds()]);
+  try {
+    while (out.length < n) {
+      const p = await pickPuzzle(['mix'], Math.max(EASIEST, rating - EASIER), met, 0, undefined, 1);
+      if (!p) break;
+      met.add(p.id);
+      const { fen, solution } = toSessionStart(p);
+      out.push({ id: p.id, fen, bestUci: solution[0], puzzle: p });
     }
-  }
-  return out.sort((a, b) => Number(b.wrong) - Number(a.wrong) || b.spentMs / b.budgetMs - a.spentMs / a.budgetMs || b.date - a.date);
+  } catch { /* the puzzle files can't load: the ones there will do */ }
+  return out;
 }
 
-/** Positions to drill now (not solved here in the last 30 days), and the clock attempts so far. Held-back games and
- *  speeds left out of stats are skipped. */
-export async function loadClock(now = Date.now()): Promise<{ list: ClockPosition[]; attempts: AttemptRow[] }> {
-  const [held, counts] = await Promise.all([heldBack(), countsInStats()]);
-  // shortcut: only the newest 200 timed games are read, like the judge; page through if a library outgrows it
-  const games = (await db.games.where('analysis').equals('done').reverse().sortBy('date'))
-    .filter((g) => !held.has(g.id) && counts(g) && budgetMs(timeControlOf(g)) !== undefined).slice(0, 200);
-  const [moves, { rest, due, attempts }] = await Promise.all([
-    db.moves.where('gameId').anyOf(games.map((g) => g.id)).toArray(),
-    loadTimetable('clock', now),
-  ]);
-  return { list: dueFirst(clockPositions(games, moves, rest), due).slice(0, SESSION), attempts };
-}
-
-export type ClockStats = { n: number; solvedPct: number; usedPct: number /* mean share of the budget used */ };
-
-/** Clock attempts of the last 7 days against those before. */
-export function clockProgress(attempts: AttemptRow[], now = Date.now()): { recent: ClockStats; before: ClockStats } {
-  const stats = (xs: AttemptRow[]): ClockStats => {
-    const n = xs.length;
-    const mean = (f: (a: AttemptRow) => number) => (n ? Math.round((100 * xs.reduce((s, a) => s + f(a), 0)) / n) : 0);
-    return { n, solvedPct: mean((a) => +a.solved), usedPct: mean((a) => Math.min(1, a.timeMs / (a.budgetMs ?? a.timeMs))) };
-  };
-  const clock = attempts.filter((a) => a.mode === 'clock');
-  return { recent: stats(clock.filter((a) => now - a.at < WEEK_MS)), before: stats(clock.filter((a) => now - a.at >= WEEK_MS)) };
+/** A round, easy first: captures and checks, then the quiet moves. Empty only when the puzzles can't load and no own
+ *  position is left. */
+export async function loadClock(now: number): Promise<{ list: ClockPosition[] }> {
+  const [games, held, counts, { rest, due }] = await Promise.all([doneGames(), heldBack(), countsInStats(), loadTimetable('clock', now)]);
+  const newest = games.filter((g) => !held.has(g.id) && counts(g)).sort((a, b) => b.date - a.date).slice(0, GAMES);
+  const own = ownPositions(newest.flatMap((g) => g.critical ?? []), rest, due).slice(0, SESSION);
+  const list = [...own, ...(await easyPuzzles(SESSION - own.length))].map((p) => ({ p, forcing: isForcing(p) }));
+  return { list: list.sort((a, b) => Number(b.forcing) - Number(a.forcing)).map((x) => x.p) };
 }

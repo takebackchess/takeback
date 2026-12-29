@@ -164,3 +164,17 @@ for (const [width, height] of [[1366, 650], [375, 812]] as const) {
     await expect(page.getByRole("button", { name: "Black pawn" })).toBeInViewport({ ratio: 1 });
   });
 }
+
+test("code that did not arrive: \"Try again\" works once the connection is back (397)", async ({ page, context }) => {
+  await page.goto("/memory");
+  const start = page.getByRole("button", { name: "Start", exact: true });
+  await expect(start).toBeEnabled();
+  await page.waitForLoadState("networkidle");
+  await context.route("**/_next/static/**", (r) => r.abort());
+  await start.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Something went wrong.");
+  await context.unroute("**/_next/static/**");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await start.click();
+  await expect(page.locator("cg-board").first()).toBeVisible();
+});

@@ -433,6 +433,7 @@ h2.text-section,
   font-size: var(--text-title);
   line-height: var(--text-title--line-height);
   letter-spacing: 0;
+  font-variant-numeric: lining-nums proportional-nums; /* a sentence, not a column: a table's even digits leave holes (414) */
 }
 /* The hairline, in a layer so a utility can still move it. A head in a row (its own controls beside it, or a side-head
    grid): the rule spans the row, drawn by the row. A head opening a box (BOX, components/ui/Panel.tsx) has the box's
@@ -688,6 +689,12 @@ main:has(> .head-compact .for-line) { --board-above: 12.5rem; } /* the line that
 @custom-variant stack (@media not ((min-width: 64rem) or ((min-width: 35rem) and (max-height: 30rem) and (orientation: landscape))));
 /* after `side`: the later variant wins, and these windows have the two columns as well */
 @custom-variant wide-low (@media (min-width: 84rem) and (max-height: 49rem));
+/* Today, once the move is judged: on a narrow or low screen the result and its button come first, the times and the pattern
+   after them, as on a phone (389). */
+@media ((min-width: 64rem) and ((width < 80rem) or (max-height: 40rem))) or ((min-width: 35rem) and (max-height: 30rem) and (orientation: landscape)) {
+  [data-puzzle-id]:has(.c-over) > :has(> [data-session-lead]) { grid-row: 2; }
+  [data-puzzle-id]:has(.c-over):has(> * > [data-session-lead]) > :has(> [data-testid="puzzle-band"]) { grid-row: 1; }
+}
 @custom-variant sideways (@media (min-width: 35rem) and (max-height: 30rem) and (orientation: landscape));
 /* no room for more than a line of notice: a phone on its side, a small one (360 px), or text much larger than the screen is wide (comic.css) */
 @custom-variant brief (@media (width < 24rem) or ((max-height: 30rem) and (orientation: landscape)));
@@ -765,6 +772,7 @@ main:has(> .head-compact .for-line) { --board-above: 12.5rem; } /* the line that
 .nav-visit { display: none; }
 :root:not([data-returning]) body:has(main:not([style*="none"]) > .o-home.returning-hide) .nav-visit { display: flex; }
 :root:not([data-returning]) body:has(main:not([style*="none"]) > .o-home.returning-hide) :is(.nav-days, #nav-btn-menu) { display: none; }
+body:not(:has(.o-end)) .nav-visit span + span, body:has(.o-end) .nav-visit span:first-child { display: none; } /* on the end page nothing is left to skip (404) */
 
 .hero-lead { font-size: clamp(1.125rem, 1.25vw, 1.625rem); line-height: 1.45; } /* the wall page's lead */
 /* The wall (/wall): your games as boards on the hall's green, softened so the one you are at stands out. */

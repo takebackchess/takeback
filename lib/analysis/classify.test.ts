@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { classify, gameAccuracy, moveAccuracy, moverWinPct, winPct } from './classify';
+import { ACCURACY_V, classify, gameAccuracy, moveAccuracy, moverWinPct, winPct, type Score } from './classify';
 
 describe('winPct', () => {
   it('maps cp and mate to white win%', () => {
@@ -42,20 +43,28 @@ describe('accuracy', () => {
     expect(moveAccuracy(60, 70)).toBe(moveAccuracy(60, 60));
   });
   it('gameAccuracy is NaN-free', () => {
-    expect(gameAccuracy([])).toEqual({ white: 100, black: 100 });
+    expect(gameAccuracy([])).toEqual({ white: 100, black: 100, v: ACCURACY_V });
     const g = gameAccuracy([{ mover: 'w', before: 50, after: 50 }]);
     expect(g.white).toBeGreaterThanOrEqual(99.9);
     expect(g.black).toBe(100);
   });
-  it('gameAccuracy averages each colour separately', () => {
-    const g = gameAccuracy([
-      { mover: 'w', before: 50, after: 50 },
-      { mover: 'b', before: 50, after: 30 },
-      { mover: 'w', before: 60, after: 50 },
-      { mover: 'b', before: 50, after: 40 },
-    ]);
-    expect(g.white).toBeCloseTo((moveAccuracy(50, 50) + moveAccuracy(60, 50)) / 2, 6);
-    expect(g.black).toBeCloseTo((moveAccuracy(50, 30) + moveAccuracy(50, 40)) / 2, 6);
-    expect(g.white).toBeGreaterThan(g.black);
+  // 416: a lost game with blunders read 85, because every move in a lost position counts as a good one
+  it('blunders are not washed out by the easy moves of a lost position', () => {
+    const wins = [50, 50, 50, 15, 15, 40, 40, 5, ...Array(32).fill(2)]; // White's view after each half-move: two blunders by White
+    const g = gameAccuracy(wins.map((w, i) => {
+      const before = i ? wins[i - 1] : 50;
+      return i % 2 ? { mover: 'w' as const, before, after: w } : { mover: 'b' as const, before: 100 - before, after: 100 - w };
+    }));
+    expect(g.white).toBeLessThan(75);
+  });
+  it('comes within 3 points of the number Lichess gives the same game', () => {
+    const g = readFileSync('e2e/fixtures/lichess-games.ndjson', 'utf8').trim().split('\n').map((l) => JSON.parse(l)).find((x) => x.id === 'HqjDTU4A');
+    const evals: Score[] = [{ cp: 15 }, ...g.analysis.map((e: { eval?: number; mate?: number }) => (e.mate === undefined ? { cp: e.eval } : { mate: e.mate }))];
+    const a = gameAccuracy(evals.slice(1).map((e, i) => {
+      const mover = i % 2 ? 'b' as const : 'w' as const;
+      return { mover, before: moverWinPct(evals[i], mover), after: moverWinPct(e, mover) };
+    }));
+    expect(Math.abs(a.white - 84)).toBeLessThan(3); // Lichess, 2026-12-28: 84 and 79
+    expect(Math.abs(a.black - 79)).toBeLessThan(3);
   });
 });

@@ -2,6 +2,7 @@ import OttoHome from "@/components/otto/OttoHome";
 import OttoToday from "@/components/otto/OttoToday";
 import Session from "@/components/home/Session";
 import CoachTip from "@/components/coach/CoachTip";
+import FindDoor from "@/components/openings/FindDoor";
 import ReturningFlag from "@/components/home/ReturningFlag";
 import { GuideProgress } from "@/components/guide/FirstWeek";
 import { pageMetadata } from "@/lib/seo";
@@ -28,7 +29,7 @@ export default function Home() {
 
       <OttoHome home />
 
-      <div className="returning-show mx-auto max-w-[80rem] px-4 sm:px-6"><CoachTip area="home" /><OttoToday /></div>
+      <div className="returning-show mx-auto max-w-[80rem] px-4 sm:px-6"><CoachTip area="home" /><OttoToday /><FindDoor once className="mt-8" /></div>
     </main>
     </Messages>
   );

@@ -24,21 +24,34 @@ function knock(ac: AudioContext, at: number, freq: number, gain: number, ms: num
   src.start(at);
 }
 
+const RATTLE_MS = 220; // moves closer together than this are someone going through a game, not playing one
+let lastAsked = -Infinity;
+let waiting: ReturnType<typeof setTimeout> | undefined;
+
+/** A move's sound. Moves that follow each other quickly (an arrow key held down) stay silent; the last one sounds (391). */
 export function playMove(kind: MoveSound) {
+  const quick = performance.now() - lastAsked < RATTLE_MS;
+  lastAsked = performance.now();
+  clearTimeout(waiting);
+  if (quick) waiting = setTimeout(() => sound(kind), RATTLE_MS);
+  else sound(kind);
+}
+
+function sound(kind: MoveSound) {
   try {
     ctx ??= new AudioContext();
     if (ctx.state === 'suspended') void ctx.resume();
     const now = ctx.currentTime;
     if (kind === 'capture') {
-      knock(ctx, now, 900, 1.6, 70);
-      knock(ctx, now + 0.045, 600, 1.2, 70);
+      knock(ctx, now, 700, 0.7, 70);
+      knock(ctx, now + 0.045, 480, 0.55, 70);
     } else {
-      knock(ctx, now, 1300, 1.2, 55);
+      knock(ctx, now, 850, 0.55, 60);
     }
     if (kind === 'check') {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.frequency.value = 880;
-      g.gain.setValueAtTime(0.08, now + 0.06);
+      g.gain.setValueAtTime(0.035, now + 0.06);
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
       o.connect(g).connect(ctx.destination);
       o.start(now + 0.06);

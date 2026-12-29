@@ -1,9 +1,11 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/db';
-import { answeredMeanwhile, askedFrom, attemptedIds, dueCards, recordAttempt, reviewCard, reviewDaily, syncCards } from '@/lib/srs';
+import { answeredMeanwhile, askedFrom, attemptedIds, dueCards, isDue, recordAttempt, reviewCard, reviewStored, syncCards } from '@/lib/srs';
 import { forgetServerTime, noteServerTime } from '@/lib/serverTime';
-import type { MistakeRow } from '@/lib/types';
+import { nextReview } from '@/lib/puzzles/play';
+import type { MistakeRow, StoredCard } from '@/lib/types';
+import { State } from 'ts-fsrs';
 
 const m = (id: string, bestUci?: string): MistakeRow =>
   ({ id, gameId: 'g', ply: 1, fen: id, playedUci: 'a2a3', bestUci, tags: [], winDrop: 30, phase: 'opening', cls: 'blunder' });
@@ -56,18 +58,18 @@ describe('srs', () => {
     expect((await dueCards(NOW)).map((d) => d.card.id)).toEqual(['g:2']);
   });
 
-  it('reviewCard: failed is due within a day; lapses only after a success', async () => {
+  it('reviewCard: failed is due the next day; lapses only after a success', async () => {
     await syncCards(NOW);
     const a = await reviewCard('g:1', false, NOW);
-    expect(a.due - NOW).toBeLessThanOrEqual(DAY);
+    expect(a.due).toBe(new Date(NOW).setHours(24, 0, 0, 0));
     expect(a.fsrs.reps).toBe(1);
     expect(a.fsrs.lapses).toBe(0);
     await reviewCard('g:2', true, NOW);
-    await reviewCard('g:2', true, NOW + DAY); // learning step -> Review state
+    await reviewCard('g:2', true, NOW + 3 * DAY);
     const b = await reviewCard('g:2', false, NOW + 30 * DAY);
     expect(b.fsrs.reps).toBe(3);
     expect(b.fsrs.lapses).toBe(1);
-    expect(b.due - (NOW + 30 * DAY)).toBeLessThanOrEqual(DAY);
+    expect(b.due - (NOW + 30 * DAY)).toBeLessThanOrEqual(2 * DAY);
   });
 
   it('caps new cards at 10 a day, counting cards first reviewed today', async () => {
@@ -155,23 +157,41 @@ it('a miss just after midnight on the day clocks go back is due the next day, no
   try {
     const now = new Date(2026, 9, 25, 0, 30).getTime(); // a 25-hour day
     expect(new Date(now).getTimezoneOffset()).toBe(-120);
-    expect(reviewDaily(undefined, false, now).due).toBe(new Date(2026, 9, 26).getTime());
+    expect(reviewStored(undefined, false, now).due).toBe(new Date(2026, 9, 26).getTime());
   } finally {
     if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz;
   }
 });
 
-it('144: a card with a wait of days is asked from the start of its day, one with a wait of minutes from its minute', async () => {
+it('144: a card is asked from the start of its day, whatever hour is stored', async () => {
   const evening = new Date(2026, 11, 29, 19, 35).getTime();
-  const mine = async (now: number) => (await dueCards(now)).some((d) => d.card.id === 'g:1');
-  await syncCards(evening - 2 * DAY);
-  await reviewCard('g:1', true, evening - 2 * DAY);
-  const c = await reviewCard('g:1', true, evening);
-  expect(c.fsrs.scheduled_days).toBeGreaterThanOrEqual(1);
-  const day = new Date(c.due).setHours(0, 0, 0, 0);
-  expect(day).toBeLessThan(c.due);
-  expect(await mine(day - 60_000)).toBe(false);
-  expect(await mine(day)).toBe(true);
-  const missed = await reviewCard('g:1', false, c.due); // again within minutes
-  expect(askedFrom(missed.fsrs, NOW)).toBe(missed.due);
+  const card = { due: evening, last_review: evening - 9 * DAY, scheduled_days: 9, reps: 2 } as StoredCard;
+  const day = new Date(evening).setHours(0, 0, 0, 0);
+  expect(askedFrom(card, NOW)).toBe(day);
+  expect(isDue(card, day - 60_000)).toBe(false);
+  expect(isDue(card, day)).toBe(true);
+});
+
+it('415: a position answered today, right or wrong, is not asked again before tomorrow', async () => {
+  const at = new Date(2026, 11, 28, 20, 0).getTime(), tomorrow = new Date(at).setHours(24, 0, 0, 0);
+  const asked = async (now: number) => (await dueCards(now)).map((d) => d.card.id);
+  await syncCards(at);
+  const missed = await reviewCard('g:1', false, at);
+  await reviewCard('g:2', true, at);
+  expect(missed.fsrs.state).not.toBe(State.Review); // a missed endgame still reads as being learned
+  expect(await asked(at + 60 * 60_000)).toEqual([]);
+  expect(await asked(tomorrow - 1)).toEqual([]);
+  expect(await nextReview(at + 60 * 60_000)).toBe(tomorrow);
+  expect(await asked(tomorrow)).toEqual(['g:1']);
+});
+
+it('415: a card stored with a wait of minutes, before waits were whole days, keeps the same rule', async () => {
+  const at = new Date(2026, 11, 28, 20, 0).getTime(), tomorrow = new Date(at).setHours(24, 0, 0, 0);
+  await syncCards(at);
+  const c = (await db.cards.get('g:1'))!;
+  await db.cards.put({ ...c, due: at + 60_000, fsrs: { ...c.fsrs, due: at + 60_000, last_review: at, reps: 1, state: State.Learning } });
+  expect((await dueCards(at + 10 * 60_000)).map((d) => d.card.id)).toEqual(['g:2']); // the new one
+  await reviewCard('g:2', true, at);
+  expect(await nextReview(at + 10 * 60_000)).toBe(tomorrow);
+  expect((await dueCards(tomorrow)).map((d) => d.card.id)).toEqual(['g:1']);
 });

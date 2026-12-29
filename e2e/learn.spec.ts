@@ -41,13 +41,20 @@ test("/learn lists sixteen lessons in five groups", async ({ page }) => {
 // no engine and no puzzle file: with no games the lesson has nothing of the player's to build from
 test("a lesson built from your own games alone says what it needs when there are too few", async ({ page }) => {
   await page.goto("/learn/pawn_break");
+  // it opens with a board all the same: one position of ours to try, then the text with its line (350)
+  await expect(page.getByText("An example of ours, not from your games.")).toBeVisible();
+  await page.getByLabel("Your move").fill("e5");
+  await page.getByLabel("Your move").press("Enter");
+  await expect(page.getByTestId("puzzle-status")).toContainText("Solved.");
+  await page.getByRole("button", { name: "Continue" }).click();
   const few = page.getByTestId("lesson-few");
+  await expect(few.locator("cg-board")).toBeVisible();
   await expect(few.getByRole("heading", { level: 1, name: "Pawn breaks" })).toBeVisible();
   await expect(few.getByTestId("lesson-questions").getByRole("listitem")).toHaveCount(3);
   await expect(few.getByTestId("lesson-rule")).toContainText("look for the pawn break first");
-  await expect(few.getByRole("status")).toHaveText("This lesson takes the positions on its pattern from your own games alone. It needs 3, and 0 can be used so far: a repeated position counts once, and moves made in time trouble are left out, as are positions that turn out to be about something else.");
+  await expect(few.getByRole("status")).toHaveText("The full lesson is made from your own games. It needs 3 positions like this one; so far 0 can be used.");
   await expect(few.getByRole("link", { name: "All lessons" })).toHaveAttribute("href", "/learn");
-  await expect(few.getByRole("link", { name: "Positional exercises" })).toHaveAttribute("href", "/puzzles/positional");
+  await expect(few.getByRole("link", { name: "Positional exercises" })).toHaveCount(0); // made from your games as well: nothing there yet
   await expect(few.getByRole("link", { name: "Import your games" })).toHaveAttribute("href", "/import");
 });
 

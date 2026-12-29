@@ -20,7 +20,11 @@ export const drillTags = (mode: AttemptRow['mode']) => TAGS.filter((t) => TAG_DR
 /** Replays eloUpdate per tag over the attempts that carry a puzzle rating and themes (database puzzles; older attempts stored neither). */
 export function themeRatings(attempts: AttemptRow[]): Partial<Record<Tag, { rating: number; n: number }>> {
   const out: Partial<Record<Tag, { rating: number; n: number }>> = {};
+  let was: number | undefined; // the overall rating after the attempt before
   for (const a of [...attempts].sort((x, y) => x.at - y.at)) {
+    // no puzzle lifts it by more than 40: your first import did (lib/import/calibrate.ts), and the themes begun from the old guess go with it
+    if (was !== undefined && a.ratingBefore !== undefined && a.ratingBefore - was > 40) for (const x of Object.values(out)) x.rating += a.ratingBefore - was;
+    was = a.ratingAfter ?? was;
     if (a.puzzleRating === undefined || !a.themes) continue;
     for (const t of tagsOf(a.themes)) {
       // a theme starts from the overall puzzle rating the player had at its first attempt

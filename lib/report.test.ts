@@ -1,3 +1,4 @@
+import { ACCURACY_V } from '@/lib/analysis/classify';
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, it } from 'vitest';
 import { db } from '@/lib/db';
@@ -12,7 +13,7 @@ const NOW = new Date(2026, 10, 23, 15).getTime();
 const ago = (days: number) => NOW - days * DAY;
 const game = (id: string, date: number, acc?: number, color: 'white' | 'black' = 'white', importedAt = date): GameRow => ({
   id, source: 'pgn', white: 'a', black: 'b', userColor: color, result: '*', date, pgn: '', importedAt, analysis: 'done',
-  ...(acc !== undefined && { accuracy: { white: color === 'white' ? acc : 0, black: color === 'black' ? acc : 0 } }),
+  ...(acc !== undefined && { accuracy: { white: color === 'white' ? acc : 0, black: color === 'black' ? acc : 0, v: ACCURACY_V } }),
 });
 // an id in the measurement half (lib/rates.ts measured): the ledger's baseline counts only those
 const inHalf = (id: string) => { let s = id; for (let k = 0; !measured(s); k++) s = `${id}~${k}`; return s; };
@@ -46,6 +47,8 @@ it('says nothing it cannot measure', () => {
   expect(r.patterns).toEqual([]);
   // a first rated week compares with the rating the first attempt started from
   expect(buildReport({ games: [], attempts: [att(ago(1), 'rated', true, 1500, 1540)], opps: [], stamps: [], rating: 1540, imported: 0 }, NOW).ratingChange).toBe(40);
+  // the first import lifted a guessed 286 to 1900 in between: no puzzle earned that (362)
+  expect(buildReport({ games: [], attempts: [att(ago(2), 'rated', false, 300, 286), att(ago(1), 'rated', true, 1900, 1920)], opps: [], stamps: [], rating: 1920, imported: 0 }, NOW).ratingChange).toBe(6);
 });
 
 it('an undated game counts as imported, never as played', () => {

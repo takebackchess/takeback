@@ -35,9 +35,9 @@ export async function recordEndgame(id: string, pass: boolean, now = Date.now())
 }
 
 export type State = 'new' | 'due' | 'learning' | 'learned';
-/** Learned: in FSRS review (passed beyond the short learning steps); learning: waiting for its next short step. */
+/** Learned: passed, and passed again on another day; learning: passed once, or missed last time. */
 export const stateOf = (c: EndgameCard | undefined, now: number): State =>
-  (!c ? 'new' : isDue(c, now) ? 'due' : c.state === FsrsState.Review ? 'learned' : 'learning');
+  (!c ? 'new' : isDue(c, now) ? 'due' : c.state === FsrsState.Review && c.reps > 1 ? 'learned' : 'learning');
 
 /** What to play next: due positions, the most overdue first, then new ones in syllabus order, `perDay` a (local) day
  *  (0 just before and during a tournament: lib/plan/tournament.ts newPaused). */

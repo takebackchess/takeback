@@ -171,7 +171,7 @@ describe('the plan in each phase', () => {
   });
   it('2 days out: no new mistake cards or endgame positions, reviews only', async () => {
     await db.mistakes.add({ id: 'm:1', gameId: 'm', ply: 1, fen: '8/8/8/4k3/8/8/4P3/4K3 w - - 0 1', tags: [], winDrop: 30, cls: 'mistake' } as unknown as MistakeRow);
-    await db.cards.add({ id: 'm:1', mistakeId: 'm:1', due: NOW - 1, fsrs: { reps: 0 } } as CardRow);
+    await db.cards.add({ id: 'm:1', mistakeId: 'm:1', due: NOW - 1, fsrs: { due: NOW - 1, reps: 0 } } as CardRow);
     expect(await dueCards(NOW)).toHaveLength(1); // a new card, no event
     await event('2026-11-15');
     expect(await newPaused(NOW)).toBe(true);

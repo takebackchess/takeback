@@ -107,9 +107,10 @@ function Review() {
     );
   if (pending && d.fromPgn)
     return (
-      <main className={`${MAIN} space-y-2`}>
-        <Analysing id={id}><Button onClick={() => setSelfing(true)}>{t('self.start')}</Button></Analysing>
-        <Joke at="review-analysing" />
+      // the game itself is there to step through while the engine reads it (352)
+      <main>
+        <div className="mx-4 mt-6 space-y-2 sm:mx-6"><Analysing id={id} /><p className="text-ink-soft">{t('review.meanwhile')}</p></div>
+        <GameReview key={id} game={d.game} moves={d.moves} mistakes={d.mistakes} initialPly={ply} onSelfReview={() => setSelfing(true)} />
       </main>
     );
   if (pending)

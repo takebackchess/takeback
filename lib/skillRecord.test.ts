@@ -42,7 +42,7 @@ describe('leadDrills', () => {
     expect(leadDrills([], [], [], tomorrow, ['reply', 'reply'])).toEqual([]); // twice is not several
     expect(leadDrills([], [], [], tomorrow, ['judged', 'judged', 'judged', 'idea', 'idea', 'idea'])).toEqual([]); // no drill of theirs in the plan
     // the games' own evidence still comes first, and the most said reason before the next
-    expect(leadDrills(['defence'], games('defence', 6, 14), [], tomorrow, ['fast', 'fast', 'fast', 'early', 'early', 'early', 'early']).map((l) => l.drill)).toEqual(['defence', 'deep', 'clock']);
+    expect(leadDrills(['defence'], games('defence', 6, 14), [], tomorrow, ['reply', 'reply', 'reply', 'early', 'early', 'early', 'early']).map((l) => l.drill)).toEqual(['defence', 'deep', 'threat']);
     // only the newest ten count
     expect(leadDrills([], [], [], tomorrow, [...Array(10).fill('idea'), 'reply', 'reply', 'reply'])).toEqual([]);
   });
@@ -58,7 +58,7 @@ describe('reasonSteer', () => {
     expect(reasonSteer('reply').map((s) => s.href)).toEqual(['/puzzles/threat']);
     expect(reasonSteer('judged').map((s) => s.href)).toEqual(['/puzzles/judge', '/puzzles/compare']);
     expect(reasonSteer('early').map((s) => s.href)).toEqual(['/puzzles/deep']);
-    expect(reasonSteer('fast').map((s) => s.href)).toEqual(['/puzzles/clock']);
+    expect(reasonSteer('fast').map((s) => s.href)).toEqual(['/puzzles/deep']);
     expect(reasonSteer('idea', ['time_trouble', 'missed_fork', 'hung_piece'])).toEqual([{ href: '/learn/missed_fork', to: 'lesson' }]);
     expect(reasonSteer('idea', ['time_trouble'])).toEqual([]);
     // a lesson that puzzles can fill comes before one from your own games alone, which may have too few positions

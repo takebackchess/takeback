@@ -72,14 +72,13 @@ describe('pass/fail', () => {
 
 describe('the list', () => {
   beforeEach(() => Promise.all(db.tables.map((t) => t.clear())));
-  it('puts due positions first, then the ones never tried, then the ones played today even when due again (207)', async () => {
+  it('puts due positions first, then the ones never tried, then the ones played today (207)', async () => {
     const now = new Date(2026, 10, 13, 15).getTime(), fen = (k: number) => `8/5k2/8/3K4/3P4/8/${k}P${7 - k}/8 w - - 0 50`;
     const rows = ['today', 'new', 'old'].map((id, i) => ({ ...m(id, ['conversion'], 50 - i, fen(i + 1)), gameId: id }));
     await db.mistakes.bulkAdd(rows);
     await db.moves.bulkAdd(rows.map((r) => ({ gameId: r.gameId, ply: r.ply, winBefore: 90 }) as MoveRow));
     await recordResult('old', false, now - 3 * 864e5);
-    const card = await recordResult('today', true, now - 11 * 60_000);
-    expect(card.due).toBeLessThan(now); // back after 10 minutes
+    await recordResult('today', false, now - 11 * 60_000);
     expect((await listPlayouts(now)).map((p) => p.id)).toEqual(['old', 'new', 'today']);
   });
 });

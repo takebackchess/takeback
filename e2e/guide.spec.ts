@@ -94,7 +94,7 @@ test("Due today says why positions come back, with the schedule one step in", as
   await expect(how.getByRole("img")).toBeHidden();
   await how.getByText("How it works").click();
   await expect(how.getByRole("img")).toBeVisible();
-  await expect(how).toContainText("10 minutes, 2 days, 11 days, 7 weeks, 5 months");
+  await expect(how).toContainText("3 days, 11 days, 7 weeks, 5 months");
   await expect(how.getByRole("link", { name: "review of 317 experiments" })).toHaveAttribute("href", /doi\.org/);
 });
 

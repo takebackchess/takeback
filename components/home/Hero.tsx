@@ -20,6 +20,10 @@ import { outcome } from '@/lib/games/filter';
 import type { FirstMistake } from '@/lib/home/firstMistake';
 import { judge, STORIES } from '@/lib/home/story';
 import { validUsername, type Site } from '@/lib/import/check';
+import { getOtto } from '@/lib/otto/book';
+import { ottoSkipped } from '@/lib/settings';
+import { waiting } from '@/lib/otto/play';
+import { dayKey } from '@/lib/plan/day';
 import { clock } from '@/lib/session';
 import { RETURNING_KEY } from '@/lib/theme';
 import type { GameRow } from '@/lib/types';
@@ -209,9 +213,15 @@ export default function Hero() {
   );
 }
 
-/** For someone who has never played online: Otto's comic. */
+/** For someone who has never played online: Otto's comic, or the puzzles once today's page is drawn (348) or Otto was skipped. */
 function StartLink() {
   const t = useT();
   const { chosen, setLevel } = usePrefs();
-  return <ButtonLink className="px-6 max-sm:w-full" href="/otto" onClick={() => { if (!chosen) setLevel('new', true).catch(() => {}); }}>{t('home.hero.start')}</ButtonLink>;
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    Promise.all([getOtto(), ottoSkipped()]).then(([b, skipped]) => { if (live) setDrawn(skipped || !b.now && !waiting(b, dayKey(Date.now())).length); }, () => {});
+    return () => { live = false; };
+  }, []);
+  return <ButtonLink className="px-6 max-sm:w-full" href={drawn ? '/puzzles/rated' : '/otto'} onClick={() => { if (!chosen) setLevel('new', true).catch(() => {}); }}>{t('home.hero.start')}</ButtonLink>;
 }

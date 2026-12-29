@@ -19,7 +19,7 @@ import MoveList from './MoveList';
 import { useLines } from './useLines';
 import PositionPanel from './PositionPanel';
 import EnginePanel, { useLiveEngine } from './EnginePanel';
-import { CHIP, MARK } from './classes';
+import { CHIP, MARK, signOf } from './classes';
 import { drop as lossOf, grade, mateNote, moveNotes } from '@/lib/analysis/notes';
 import ExplorerPanel from '@/components/masters/ExplorerPanel';
 import { Button, ButtonLink } from '@/components/ui';
@@ -104,6 +104,7 @@ export default function GameReview({ game, moves, mistakes, initialPly, self, on
   );
 
   // Your own lines, saved per game; `line` is the one shown, with `at` of its moves played.
+  const read = moves.some((m) => m.score); // else the engine has not been through it: no bar, no graph that would say "even" (352)
   const L = useLines(game.id, fens);
   const line = L.line ? { from: L.line.from, moves: L.line.moves, at: L.at } : null;
   const inLine = line !== null && line.at > 0;
@@ -240,6 +241,7 @@ export default function GameReview({ game, moves, mistakes, initialPly, self, on
   const arrows = (engine.on || line ? [top] : [next && nextBest && !held(next.ply) ? next.bestUci : undefined])
     .filter((u): u is string => !!u).map((u) => ({ from: u.slice(0, 2), to: u.slice(2, 4) }));
   const acc = game.accuracy;
+  const blunders = (side: 'w' | 'b') => t('games.blunders', { count: moves.filter((m) => m.cls && signOf(m.cls, lossOf(m)) === '??' && m.fen.split(' ')[1] === side).length });
   const tags = (about ? mistakes.get(about.ply) : undefined)?.tags;
   const aheadTag = asking && mainTag(mistakes.get(asking.ply)?.tags ?? []), practise = aheadTag && trainHref(aheadTag) ? aheadTag : undefined;
   const playoutId = about && playouts.get(about.ply);
@@ -260,7 +262,7 @@ export default function GameReview({ game, moves, mistakes, initialPly, self, on
           {event && <span className="me-4"><bdi>{event}</bdi></span>}
           {round && <span className="me-4">{isolated(t('games.round', { round: ltr(round) }))}</span>}
           {tc && <span className="me-4">{isolated(t('games.timeControl', { tc: ltr(tc) }))/* <bdi>: keeps 40/5400+30 in order in Hebrew, no marks in copied text */}</span>}
-          {acc && <span>{t('review.accuracy', { white: displayName(game.white, t), wa: fmt.number(acc.white, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), black: displayName(game.black, t), ba: fmt.number(acc.black, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}</span>}
+          {acc && <span>{t('review.accuracy', { wb: blunders('w'), bb: blunders('b'), white: displayName(game.white, t), wa: fmt.number(acc.white, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), black: displayName(game.black, t), ba: fmt.number(acc.black, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}</span>}
         </>}
         actions={<>
           {game.url && <a className={quiet} href={game.url} target="_blank" rel="noreferrer">{t('review.source')}</a>}
@@ -274,7 +276,7 @@ export default function GameReview({ game, moves, mistakes, initialPly, self, on
       <div className="board-roomy board-side grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,var(--board-max))_minmax(0,1fr)] side:grid-rows-[auto_1fr_auto] side:items-start lg:gap-x-10 side:gap-y-4 wide-low:grid-cols-[minmax(0,var(--board-max))_minmax(0,1fr)_15rem]">
           <div className="w-full max-w-[var(--board-max,520px)] side:col-start-1 side:row-span-2 side:row-start-1">
           <div ref={boardBox} className="flex scroll-mt-16 gap-2">
-            <EvalBar flipped={flipped} win={line ? (engine.live?.lines[0] ? winPct(engine.live.lines[0].score) : wins[line.from]) : wins[ply]} />
+            {read && <EvalBar flipped={flipped} win={line ? (engine.live?.lines[0] ? winPct(engine.live.lines[0].score) : wins[line.from]) : wins[ply]} />}
             <div className="min-w-0 flex-1">
               <Board fen={shown} orientation={flipped ? 'black' : 'white'} onMove={play} announce={false} lastMove={lastMove} arrows={arrows} />
             </div>
@@ -394,8 +396,8 @@ export default function GameReview({ game, moves, mistakes, initialPly, self, on
               vars={{ lines: L.lines, active: L.line ? { id: L.line.id, at: L.at } : null, onSelect: (from, id, at) => { setPly(from); L.select(id, at); } }} />
           </div>
           <div className="w-full box max-w-[var(--board-max,520px)] space-y-3 bg-surface p-4 side:col-start-1 side:row-start-3 side:mt-2">
-            <EvalGraph wins={wins} moves={moves} ply={ply} onSelect={go} />
-            <p className="text-sm text-ink-soft">{t('review.legend')}</p>
+            {read && <><EvalGraph wins={wins} moves={moves} ply={ply} onSelect={go} />
+            <p className="text-sm text-ink-soft">{t('review.legend')}</p></>}
             <p className="text-sm text-ink-soft pointer-coarse:hidden">{t('review.keys')}</p>
             <MomentsTrace game={game} moves={moves} mistakes={mistakes} ply={ply} />
           </div>

@@ -1,98 +1,114 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/lib/db';
 import { setFlag } from '@/lib/settings';
-import { budgetMs, clockPositions, clockProgress, loadClock } from './clockDrill';
-import type { AttemptRow, GameRow, MoveClass, MoveRow } from '@/lib/types';
+import type { Critical } from './critical';
+import type { Puzzle } from './data';
+import { isForcing, loadClock, loadPace, nextPace, ownPositions, PACE, savePace, SESSION, type Pace } from './clockDrill';
+import type { GameRow } from '@/lib/types';
 
-const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
-const game = (id: string, timeControl?: string, extra: Partial<GameRow> = {}): GameRow => ({
-  id, source: 'pgn', white: 'a', black: 'b', userColor: 'white', result: '*', timeControl, speed: 'blitz', date: 0, pgn: '', importedAt: 0, analysis: 'done', ...extra,
-});
-type Over = Partial<Pick<MoveRow, 'bestUci' | 'winBefore' | 'uci'>> & { cls?: MoveClass };
-/** White's think times in seconds, one per white move from ply 1; black always spends 1 s. 60+0 clock. */
-function moves(gameId: string, spends: number[], over: Record<number, Over> = {}, initial = 60): MoveRow[] {
-  const clock = { w: initial * 1000, b: initial * 1000 };
-  return spends.flatMap((s, k) => [2 * k + 1, 2 * k + 2].map((ply) => {
-    const white = ply % 2 === 1;
-    clock[white ? 'w' : 'b'] -= white ? s * 1000 : 1000;
-    return { gameId, ply, fen: `${START} ${white ? 'w' : 'b'} KQkq - 0 1`, san: 'e4', uci: 'e2e4', bestUci: 'e2e4', winBefore: 50, winAfter: 50,
-      cls: 'good' as MoveClass, clockMs: clock[white ? 'w' : 'b'], ...over[ply] };
-  }));
-}
-// plies 1–11 book (1 s), 13: 2 s, 15: 20 s (the long think), then 2 s each until time trouble at the end
-const SPENDS = [1, 1, 1, 1, 1, 1, 2, 20, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 5, 2, 1, 1];
+const pick = vi.hoisted(() => vi.fn());
+vi.mock('./data', async (real) => ({ ...(await real<typeof import('./data')>()), pickPuzzle: pick }));
 
-describe('budgetMs', () => {
-  it('is base / 40 plus the increment, clamped to 5–60 s', () => {
-    expect(['180+0', '300+3', '600+0', '900+10', '5400+30', '60+0', '15+0'].map(budgetMs)).toEqual([5000, 10_500, 15_000, 32_500, 60_000, 5000, 5000]);
+const QUIET = { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', bestUci: 'g1f3' };
+const TAKES = { fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', bestUci: 'e4d5' };
+const moment = (id: string, extra: Partial<Critical> = {}): Critical => ({ id, gameId: id.split(':')[0], ply: Number(id.split(':')[1]), ...QUIET, gap: 20, found: false, date: 0, ...extra });
+const game = (id: string, critical: Critical[], extra: Partial<GameRow> = {}): GameRow => ({
+  id, source: 'pgn', white: 'a', black: 'b', userColor: 'white', result: '*', timeControl: '180+0', speed: 'blitz', date: 0, pgn: '', importedAt: 0, analysis: 'done', critical, ...extra });
+// the opponent plays 1.e4, you take nothing: 1...e5
+const puzzle = (n: number): Puzzle => ({ id: `p${n}`, fen: QUIET.fen, moves: ['e2e4', 'e7e5'], rating: 700, themes: ['oneMove'] });
+
+describe('nextPace', () => {
+  const run = (p: Pace, ...found: boolean[]) => found.reduce(nextPace, p);
+  it('starts at 30 seconds; three right in a row take 5 off, a miss gives 5 back', () => {
+    expect(PACE.ms).toBe(30_000);
+    expect(run(PACE, true, true)).toEqual({ ms: 30_000, run: 2 });
+    expect(run(PACE, true, true, true)).toEqual({ ms: 25_000, run: 0 });
+    expect(run(PACE, true, true, false)).toEqual({ ms: 35_000, run: 0 });
   });
-  it('has none without a starting clock', () => {
-    expect([undefined, '-', '1/259200'].map(budgetMs)).toEqual([undefined, undefined, undefined]);
-  });
-});
-
-describe('clockPositions', () => {
-  it('picks the longest thinks and the time-trouble moves where a good move existed; errors first', () => {
-    // ply 37 (5 s) is the second longest think; plies 41 and 43 start under 6 s on the clock
-    const m = moves('g', SPENDS, { 15: { uci: 'd2d4', cls: 'blunder' }, 37: { winBefore: 5 }, 43: { bestUci: undefined } });
-    const got = clockPositions([game('g', '60+0')], [...m].reverse());
-    // 37 was already lost, 43 has no best move; black's moves and the book never count
-    expect(got.map((p) => [p.ply, p.wrong, p.lowClock, p.spentMs, p.budgetMs])).toEqual([[15, true, false, 20_000, 5000], [41, false, true, 1000, 5000]]);
-    expect(got[0]).toMatchObject({ id: 'g:15', gameId: 'g', bestUci: 'e2e4' });
-  });
-
-  it('leaves out positions already won, where almost any move holds', () => {
-    const at = (winBefore: number) => clockPositions([game('g', '60+0')], moves('g', SPENDS, { 15: { winBefore } })).some((p) => p.ply === 15);
-    expect([at(90), at(91)]).toEqual([true, false]);
-  });
-
-  it('a game of quick moves has no long think; skips solved ids, daily games and moves of games not given', () => {
-    const quick = moves('q', Array(22).fill(1), {}, 600); // 10 min: never in time trouble, nothing over 2 s
-    expect(clockPositions([game('q', '600+0')], quick)).toEqual([]);
-    const m = moves('g', SPENDS);
-    expect(clockPositions([game('g', '60+0')], m, new Set(['g:15', 'g:41'])).map((p) => p.ply)).toEqual([37, 43]);
-    expect(clockPositions([game('g', '1/259200')], m)).toEqual([]);
-    expect(clockPositions([game('other', '60+0')], m)).toEqual([]);
-  });
-
-  it('skips forced moves: getting out of check', () => {
-    const m = moves('g', SPENDS);
-    m[14] = { ...m[14], fen: '4k3/8/8/8/8/8/4r3/4K3 w - - 0 1' }; // ply 15, in check
-    expect(clockPositions([game('g', '60+0')], m).map((p) => p.ply)).not.toContain(15);
+  it('stays between 10 and 60 seconds', () => {
+    expect(run({ ms: 10_000, run: 2 }, true).ms).toBe(10_000);
+    expect(run({ ms: 60_000, run: 0 }, false).ms).toBe(60_000);
   });
 });
 
-describe('clockProgress', () => {
-  const NOW = 100 * 864e5;
-  const att = (days: number, solved: boolean, timeMs: number, mode: AttemptRow['mode'] = 'clock'): AttemptRow =>
-    ({ puzzleId: 'x', mode, solved, timeMs, budgetMs: 10_000, at: NOW - days * 864e5 });
-  it('compares the last 7 days with before: solved % and mean share of the budget used', () => {
-    const r = clockProgress([att(1, true, 5000), att(2, false, 10_000), att(10, true, 2000), att(1, true, 1, 'rated')], NOW);
-    expect(r).toEqual({ recent: { n: 2, solvedPct: 50, usedPct: 75 }, before: { n: 1, solvedPct: 100, usedPct: 20 } });
-    expect(clockProgress([], NOW).recent).toEqual({ n: 0, solvedPct: 0, usedPct: 0 });
+describe('ownPositions', () => {
+  it('leaves out the opening and what rests; due again first, then captures and checks, then the clearest', () => {
+    const list = [moment('g:11'), moment('g:13', { gap: 30 }), moment('g:15', { gap: 60 }), moment('g:17', TAKES), moment('g:19'), moment('g:21')];
+    expect(ownPositions(list, new Set(['g:21']), new Set(['g:19'])).map((p) => p.id)).toEqual(['g:19', 'g:17', 'g:15', 'g:13']);
+  });
+  it('knows a forcing move', () => {
+    expect([isForcing(TAKES), isForcing(QUIET)]).toEqual([true, false]);
   });
 });
 
 describe('loadClock', () => {
-  beforeEach(async () => { await Promise.all([db.games, db.moves, db.settings, db.puzzleAttempts].map((t) => t.clear())); });
+  beforeEach(async () => {
+    await Promise.all(db.tables.map((t) => t.clear()));
+    let n = 0;
+    pick.mockReset().mockImplementation(async () => puzzle(n++));
+  });
 
-  it('leaves out held-back games, speeds left out of stats and positions solved in the last 30 days', async () => {
-    const now = Date.now();
-    await db.games.bulkAdd([
-      game('a', '60+0'),
-      game('bullet', '60+0', { speed: 'bullet' }), // bullet is out of stats by default
-      game('held', '60+0', { importedAt: now + 1000 }),
-    ]);
-    await db.moves.bulkAdd([...moves('a', SPENDS), ...moves('bullet', SPENDS), ...moves('held', SPENDS)]);
+  it('gives a player with no games ten puzzles, 300 under their rating', async () => {
+    const { list } = await loadClock(1000);
+    expect(list).toHaveLength(SESSION);
+    expect(list[0]).toMatchObject({ id: 'p0', bestUci: 'e7e5' });
+    expect(list[0].fen).toContain(' b KQkq');
+    expect(list[0].game).toBeUndefined();
+    const { rating } = await (await import('./rating')).getRating();
+    expect(pick.mock.calls[0][1]).toBe(Math.max(300, rating - 300));
+    expect(pick.mock.calls[9][2].has('p8')).toBe(true); // never the same one twice
+  });
+
+  it('fills up your own with puzzles, captures and checks first', async () => {
+    await db.games.bulkAdd([game('g', [moment('g:15'), moment('g:17', TAKES)])]);
+    const { list } = await loadClock(1000);
+    expect(list).toHaveLength(SESSION);
+    expect(list[0]).toMatchObject({ id: 'g:17', game: { id: 'g', ply: 17 } });
+    expect(list.filter((p) => p.game)).toHaveLength(2);
+  });
+
+  it('asks no puzzle when your own games fill the round', async () => {
+    await db.games.add(game('g', Array.from({ length: 14 }, (_, i) => moment(`g:${13 + 2 * i}`))));
+    const { list } = await loadClock(1000);
+    expect(list.filter((p) => p.game)).toHaveLength(SESSION);
+    expect(pick).not.toHaveBeenCalled();
+  });
+
+  it('leaves out a held game and a speed left out of the stats', async () => {
     await setFlag('selfReview', true);
+    await db.games.bulkAdd([game('b', [moment('b:15')], { speed: 'bullet' }), game('h', [moment('h:15')], { importedAt: Date.now() + 1000 }), game('g', [moment('g:15')])]);
+    expect((await loadClock(1000)).list.filter((p) => p.game).map((p) => p.id)).toEqual(['g:15']);
+    await setFlag('selfReview', false);
+  });
+
+  it('keeps your own positions when the puzzles cannot load', async () => {
+    pick.mockRejectedValue(new Error('offline'));
+    await db.games.add(game('g', [moment('g:15')]));
+    expect((await loadClock(1000)).list.map((p) => p.id)).toEqual(['g:15']);
+  });
+
+  it('lets a position solved here rest, and brings a missed one back first', async () => {
+    await db.games.add(game('g', [moment('g:15', { gap: 50 }), moment('g:17'), moment('g:19')]));
+    const at = Date.now() - 3 * 864e5;
     await db.puzzleAttempts.bulkAdd([
-      { puzzleId: 'a:15', mode: 'clock', solved: true, timeMs: 3000, budgetMs: 5000, at: now - 864e5 },
-      { puzzleId: 'a:41', mode: 'clock', solved: false, timeMs: 5000, budgetMs: 5000, at: now - 864e5 }, // missed: asked again
-      { puzzleId: 'a:43', mode: 'clock', solved: true, timeMs: 3000, budgetMs: 5000, at: now - 40 * 864e5 }, // long ago
+      { puzzleId: 'g:15', mode: 'clock', solved: true, timeMs: 1, at },
+      { puzzleId: 'g:19', mode: 'clock', solved: false, timeMs: 1, at },
     ]);
-    const { list, attempts } = await loadClock(now);
-    expect(list.map((p) => p.id).sort()).toEqual(['a:37', 'a:41', 'a:43']);
-    expect(attempts).toHaveLength(3);
+    pick.mockRejectedValue(new Error('offline'));
+    expect((await loadClock(Date.now())).list.map((p) => p.id)).toEqual(['g:19', 'g:17']);
+  });
+});
+
+describe('the stored clock', () => {
+  beforeEach(() => db.settings.clear());
+  it('is remembered, and a broken value counts as none', async () => {
+    expect(await loadPace()).toEqual(PACE);
+    await savePace({ ms: 20_000, run: 1, off: true });
+    expect(await loadPace()).toEqual({ ms: 20_000, run: 1, off: true });
+    await db.settings.put({ key: 'clockPace', value: { ms: 'x', run: 9 } });
+    expect(await loadPace()).toEqual(PACE);
+    await db.settings.put({ key: 'clockPace', value: { ms: 900_000, run: 0 } });
+    expect((await loadPace()).ms).toBe(60_000);
   });
 });

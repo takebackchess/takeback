@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, expect, it } from 'vitest';
 import { db } from '@/lib/db';
 import { getLevel, setLevel } from '@/lib/settings';
-import { getRating, saveRating } from '@/lib/puzzles/rating';
+import { askAt, getRating, saveRating } from '@/lib/puzzles/rating';
 import type { GameRow } from '@/lib/types';
 import { calibrate, levelFor, mayCalibrate } from './calibrate';
 
@@ -11,7 +11,7 @@ const game = (id: string, date: number, rating?: number, source: GameRow['source
   ...(rating !== undefined && { rating }),
 });
 
-beforeEach(async () => { await Promise.all([db.games.clear(), db.settings.clear()]); });
+beforeEach(async () => { await Promise.all([db.games.clear(), db.settings.clear(), db.puzzleAttempts.clear()]); });
 
 it('maps a rating to a level, with lower cuts for Chess.com', () => {
   expect([levelFor(1199), levelFor(1200), levelFor(1799), levelFor(1800)]).toEqual(['new', 'club', 'club', 'strong']);
@@ -60,7 +60,7 @@ it('never switches a long-time user whose site games predate stored ratings', as
   expect(await mayCalibrate()).toBe(false); // a PGN Elo is already stored: not the first with ratings
 });
 
-it('leaves alone a user with rated games, a chosen level and a played puzzle rating', async () => {
+it('leaves alone a user with rated games, a chosen level and a settled puzzle rating', async () => {
   await db.games.add(game('a', 1, 2400));
   expect(await mayCalibrate()).toBe(false); // rated games stored before: a long-time user on the default
   await db.games.clear();
@@ -68,7 +68,20 @@ it('leaves alone a user with rated games, a chosen level and a played puzzle rat
   expect(await mayCalibrate()).toBe(false);
   await db.settings.clear();
   await db.games.add(game('a', 1, 2400));
-  await saveRating({ rating: 1720, n: 12 });
+  await saveRating({ rating: 1720, n: 20 });
   expect(await calibrate(true)).toEqual({ level: 'strong', rating: 2400 });
-  expect(await getRating()).toEqual({ rating: 1720, n: 12 });
+  expect(await getRating()).toEqual({ rating: 1720, n: 20 });
+});
+
+it('lifts a puzzle rating that began at a guess, and takes nothing earned (362)', async () => {
+  for (const [games, had, now] of [[1900, 286, 1900], [1500, 286, 1500], [700, 286, 700], [700, 820, 820]]) {
+    await Promise.all([db.games.clear(), db.settings.clear()]);
+    await setLevel('new', true); // "Everything else" on the first page
+    await saveRating({ rating: had, n: 1 });
+    const may = await mayCalibrate();
+    await db.games.add(game('a', 1, games));
+    await calibrate(may);
+    expect(await getRating()).toEqual({ rating: now, n: 1 });
+    expect(await askAt(await getRating())).toBe(now);
+  }
 });

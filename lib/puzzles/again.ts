@@ -1,7 +1,7 @@
 // When an own-game drill asks a position again, worked out from the answers already saved: a miss brings it back on the
 // spaced-repetition schedule, from the next day on; one solved with no miss rests. No new rows, so devices agree after a sync.
 import { db } from '@/lib/db';
-import { reviewDaily } from '@/lib/srs';
+import { reviewStored } from '@/lib/srs';
 import type { AttemptRow, CardRow, StoredCard } from '@/lib/types';
 
 type Mode = AttemptRow['mode'];
@@ -24,7 +24,7 @@ export function timetable(mode: Mode, attempts: AttemptRow[], cards: CardRow[], 
     const card = own.get(id), list = all.sort((a, b) => a.at - b.at), miss = list.findIndex((a) => !a.solved);
     const last = Math.max(list.at(-1)?.at ?? 0, card?.fsrs.last_review ?? 0);
     const at = card ? card.due : miss < 0 ? undefined
-      : list.slice(miss).reduce<StoredCard | undefined>((c, a) => reviewDaily(c, a.solved, a.at), undefined)!.due;
+      : list.slice(miss).reduce<StoredCard | undefined>((c, a) => reviewStored(c, a.solved, a.at), undefined)!.due;
     if (last >= midnight || (at === undefined ? now - last < rests : at > now)) out.rest.add(id);
     else if (miss >= 0) out.due.add(id);
   }

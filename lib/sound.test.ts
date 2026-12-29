@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { nearMove, oneMove, playMove, soundFor } from './sound';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -9,6 +9,23 @@ it('a capture removes a piece; a check wins over both', () => {
 });
 it('stays silent without Web Audio', () => {
   expect(() => playMove('move')).not.toThrow();
+});
+
+it('moves in quick succession: the first and the last sound, not the ones between (391)', () => {
+  vi.useFakeTimers();
+  const start = vi.fn(), node = { connect: () => node, start, gain: {}, frequency: {}, Q: {} };
+  class Ctx { state = 'running'; currentTime = 0; sampleRate = 1000; destination = node; createBuffer = () => ({ getChannelData: () => [] }); createBufferSource = () => node; createBiquadFilter = () => node; createGain = () => node; }
+  vi.stubGlobal('AudioContext', Ctx);
+  vi.advanceTimersByTime(1000);
+  for (let i = 0; i < 20; i++) { playMove('move'); vi.advanceTimersByTime(100); }
+  vi.advanceTimersByTime(1000);
+  expect(start).toHaveBeenCalledTimes(2);
+  playMove('move'); // at a walking pace each has its sound
+  vi.advanceTimersByTime(300);
+  playMove('move');
+  expect(start).toHaveBeenCalledTimes(4);
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe('oneMove', () => {

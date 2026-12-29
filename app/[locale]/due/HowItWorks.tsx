@@ -5,7 +5,7 @@ import { useFormat, useLocale, useT } from '@/components/i18n/I18nProvider';
 import { gaps, inUnit, type Gap } from '@/lib/plan/schedule';
 import { NEW_PER_DAY } from '@/lib/srs';
 
-const RIGHT = gaps([true, true, true, true, true]);
+const RIGHT = gaps([true, true, true, true]);
 const AFTER_MISS = gaps([true, true, true, false, true, true, true]).slice(3);
 const RECALL = 0.9; // what the scheduler aims for (its default); lib/plan/schedule.test.ts holds the drawing to it
 const LOW = 0.86; // the drawing's floor

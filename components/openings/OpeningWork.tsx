@@ -2,7 +2,7 @@
 
 import { useT } from '@/components/i18n/I18nProvider';
 import Link from '@/components/LocaleLink';
-import { SectionHead } from '@/components/ui';
+import { ButtonLink, SectionHead } from '@/components/ui';
 import { byPointsLost, type OpeningRow } from '@/lib/openings';
 import { guideFor } from '@/lib/openings/guides';
 import { useOpeningNames } from './names';
@@ -33,7 +33,7 @@ export default function OpeningWork({ rows }: { rows: OpeningRow[] }) {
           );
         })}
       </ul>
-      <p className="mt-2"><Link href="/openings" className="link inline-block min-h-11 content-center">{t('openings.all')}</Link></p>
+      <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2"><ButtonLink href="/openings/find">{t('openings.find.go')}</ButtonLink><Link href="/openings" className="link inline-block min-h-11 content-center">{t('openings.all')}</Link></p>
     </section>
   );
 }

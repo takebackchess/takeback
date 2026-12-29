@@ -55,7 +55,8 @@ for (const [site, field, button] of [["Lichess", "#li-user", "Import from Liches
     const said = page.getByTestId("import-status");
     await expect(said).not.toBeEmpty();
     await inView(page, said);
-    expect((await said.boundingBox())!.y).toBeGreaterThanOrEqual((await page.locator(".site-nav").boundingBox())!.height); // not under the bar
+    // not under the bar, once the page has stopped gliding there
+    await expect.poll(async () => (await said.boundingBox())!.y - (await page.locator(".site-nav").boundingBox())!.height).toBeGreaterThanOrEqual(0);
   });
 
 test("resigning asks first, and a no leaves the game and the focus where they were (294)", async ({ page }) => {

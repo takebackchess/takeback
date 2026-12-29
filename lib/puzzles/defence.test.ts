@@ -69,6 +69,12 @@ describe('gradeDefence', () => {
     const lines = [{ uci: 'c8e6', score: { cp: 200 } }, { uci: 'a8b8', score: { cp: 600 } }];
     expect(await gradeDefence(BLACK_FEN, 'a8b8', vi.fn().mockResolvedValue(lines), vi.fn().mockResolvedValue(lines))).toMatchObject({ grade: 'collapsed', lossCp: 400 });
   });
+  it('never calls the move held that the game went wrong with (354)', async () => {
+    const as = (uci: string, cost?: number) => gradeDefence(FEN, uci, vi.fn().mockResolvedValue(top), regrade, cost);
+    expect(await as('h2h3', 9)).toMatchObject({ grade: 'nearly', credit: 0.5 });
+    expect(await as('h2h3', 13)).toMatchObject({ grade: 'collapsed', credit: 0 });
+    expect(await as('b1d2', 9)).toMatchObject({ grade: 'unknown', credit: 0, top: [{ uci: 'b1d2' }, {}, {}] }); // the two looks disagree: not counted
+  });
   it('is unknown when the engine cannot say', async () => {
     expect(await gradeDefence(FEN, 'h2h3', vi.fn().mockResolvedValue(undefined), vi.fn())).toEqual({ grade: 'unknown', credit: 0, top: [] });
     expect(await gradeDefence(FEN, 'a4a5', vi.fn().mockResolvedValue(top), vi.fn().mockResolvedValue(undefined))).toMatchObject({ grade: 'unknown', top });

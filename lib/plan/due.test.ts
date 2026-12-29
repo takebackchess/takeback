@@ -26,8 +26,8 @@ it('counts what each mode has waiting, skipping playouts not yet due', async () 
   await db.mistakes.bulkAdd([mistake(10, FEN_A), mistake(20, FEN_B)]);
   await db.moves.bulkAdd([10, 20].map((ply) => ({ gameId: 'g1', ply, winBefore: 95 }) as MoveRow));
   await db.cards.bulkAdd([
-    { id: 'g1:10', mistakeId: 'g1:10', due: NOW - DAY, fsrs: { reps: 3 } } as CardRow,
-    { id: 'g1:20', mistakeId: 'g1:20', due: NOW + DAY, fsrs: { reps: 3 } } as CardRow,
+    { id: 'g1:10', mistakeId: 'g1:10', due: NOW - DAY, fsrs: { due: NOW - DAY, reps: 3 } } as CardRow,
+    { id: 'g1:20', mistakeId: 'g1:20', due: NOW + DAY, fsrs: { due: NOW + DAY, reps: 3 } } as CardRow,
   ]);
   await db.settings.put({ key: 'playout:g1:10', value: { due: NOW + DAY } }); // g1:20 never played: due
   await db.settings.bulkPut([{ key: 'endgame:opp-1', value: { due: NOW - DAY } }, { key: 'endgame:opp-2', value: { due: NOW + DAY } }]); // one due
@@ -39,7 +39,7 @@ it("keeps the menu's total until a write or a minute", async () => {
   const first = dueTotal(NOW);
   expect(dueTotal(NOW + 1000)).toBe(first);
   expect(await first).toBe(0);
-  await db.cards.add({ id: 'g1:10', mistakeId: 'g1:10', due: NOW - DAY, fsrs: { reps: 3 } } as CardRow);
+  await db.cards.add({ id: 'g1:10', mistakeId: 'g1:10', due: NOW - DAY, fsrs: { due: NOW - DAY, reps: 3 } } as CardRow);
   await db.mistakes.add(mistake(10, FEN_A));
   const after = dueTotal(NOW + 2000);
   expect(after).not.toBe(first);
@@ -61,7 +61,7 @@ it('queues what loadDue counts, by due time', async () => {
   await db.games.add({ id: 'g1', analysis: 'error', date: 0 } as GameRow);
   await db.mistakes.bulkAdd([mistake(10, FEN_A), mistake(20, FEN_B)]);
   await db.moves.bulkAdd([10, 20].map((ply) => ({ gameId: 'g1', ply, winBefore: 95 }) as MoveRow));
-  await db.cards.add({ id: 'g1:10', mistakeId: 'g1:10', due: NOW - DAY, fsrs: { reps: 3 } } as CardRow);
+  await db.cards.add({ id: 'g1:10', mistakeId: 'g1:10', due: NOW - DAY, fsrs: { due: NOW - DAY, reps: 3 } } as CardRow);
   await db.settings.bulkPut([{ key: 'playout:g1:10', value: { due: NOW + DAY } }, { key: 'endgame:opp-1', value: { due: NOW - 2 * DAY } }]);
   const q = await loadQueue(NOW);
   expect(q.map((i) => `${i.kind}:${i.id}`)).toEqual(['endgames:opp-1', 'cards:g1:10', 'playouts:g1:20']);
@@ -125,7 +125,7 @@ it('a wrong answer you were sure of comes back first, in a short queue and a lon
   expect(mixQueue([[item('early', 1), item('firm', 9, true)]]).map((i) => i.id)).toEqual(['firm', 'early']);
   expect(dayFirst([[{ ...item('target', 1), mistake: { ...mistake(1, 'x'), tags: ['missed_fork'], winDrop: 90 } } as DueItem, item('firm', 9, true)]], ['missed_fork']).map((i) => i.id)).toEqual(['firm', 'target']);
   // the queue itself: two cards due, the later one failed while sure
-  const card = (ply: number, due: number): CardRow => ({ id: `g1:${ply}`, mistakeId: `g1:${ply}`, due, fsrs: { reps: 1 } }) as CardRow;
+  const card = (ply: number, due: number): CardRow => ({ id: `g1:${ply}`, mistakeId: `g1:${ply}`, due, fsrs: { due, reps: 1 } }) as CardRow;
   await db.games.put({ id: 'g1', analysis: 'done' } as GameRow);
   await db.mistakes.bulkPut([mistake(1, FEN_A), mistake(2, FEN_B)]);
   await db.cards.bulkPut([card(1, NOW - 2 * DAY), card(2, NOW - DAY)]);

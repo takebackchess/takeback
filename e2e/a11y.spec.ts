@@ -7,7 +7,7 @@ import { importFixture, LICHESS_GAMES } from "./helpers";
 import { TAGS_VERSION } from "../lib/analysis/tags";
 
 // Later tasks append their routes. /games and /profile here show their empty states.
-const ROUTES: string[] = ["/", "/otto", "/more", "/import", "/games", "/wall", "/profile", "/puzzles", "/memory", "/play", "/blindfold", "/blindfold/lines", "/blindfold/play?level=5", "/puzzles/streak", "/puzzles/storm", "/puzzles/race", "/masters", "/masters/guess", "/masters/lessons/opera", "/plan", "/due", "/offline", "/nope", "/settings", "/about", "/learn", "/es/play", "/es/blindfold", "/es/blindfold/1", "/es", "/es/import", "/es/games", "/es/profile", "/es/plan", "/es/due", "/es/puzzles", "/es/puzzles/streak", "/es/puzzles/storm", "/es/puzzles/race", "/es/memory", "/es/offline", "/es/masters", "/es/masters/guess", "/es/nope", "/es/settings", "/es/about", "/es/learn", "/report", "/prep", "/puzzles/judge", "/puzzles/repertoire", "/puzzles/critical", "/puzzles/playout", "/puzzles/cycle", "/es/report", "/es/prep", "/es/puzzles/judge", "/profile/patterns", "/profile/thinking", "/profile/openings", "/es/profile/thinking", "/homework", "/homework/nope", "/shared/nope", "/es/shared/nope", "/puzzles/homework", "/guide", "/es/guide", "/openings", "/openings/italian", "/openings/basics", "/openings/play"];
+const ROUTES: string[] = ["/", "/otto", "/more", "/openings/find", "/import", "/games", "/wall", "/profile", "/puzzles", "/memory", "/play", "/blindfold", "/blindfold/lines", "/blindfold/play?level=5", "/puzzles/streak", "/puzzles/storm", "/puzzles/race", "/masters", "/masters/guess", "/masters/lessons/opera", "/plan", "/due", "/offline", "/nope", "/settings", "/about", "/learn", "/es/play", "/es/blindfold", "/es/blindfold/1", "/es", "/es/import", "/es/games", "/es/profile", "/es/plan", "/es/due", "/es/puzzles", "/es/puzzles/streak", "/es/puzzles/storm", "/es/puzzles/race", "/es/memory", "/es/offline", "/es/masters", "/es/masters/guess", "/es/nope", "/es/settings", "/es/about", "/es/learn", "/report", "/prep", "/puzzles/judge", "/puzzles/repertoire", "/puzzles/critical", "/puzzles/playout", "/puzzles/cycle", "/es/report", "/es/prep", "/es/puzzles/judge", "/profile/patterns", "/profile/thinking", "/profile/openings", "/es/profile/thinking", "/homework", "/homework/nope", "/shared/nope", "/es/shared/nope", "/puzzles/homework", "/guide", "/es/guide", "/openings", "/openings/italian", "/openings/basics", "/openings/play"];
 
 // Axe (light/dark is set by the caller), keyboard focus on the first three tab stops, and no page scroll at 360px.
 async function check(page: Page) {
@@ -193,8 +193,8 @@ async function seed(page: Page) {
       const day = 864e5, now = Date.now();
       // imported 23 days ago: the opportunities below from before it are the baseline, those from 16 days ago on the new games
       const game = { source: "pgn", white: "me", black: "you", userColor: "white", pgn: "", importedAt: now - 23 * day, analysis: "done", tagsVersion }; // current tags, so nothing is re-tagged
-      tx.objectStore("games").put({ ...game, id: "new", result: "1-0", speed: "blitz", date: now - day, accuracy: { white: 80, black: 50 } });
-      tx.objectStore("games").put({ ...game, id: "old", result: "0-1", speed: "rapid", date: now - 9 * day, accuracy: { white: 70, black: 50 } });
+      tx.objectStore("games").put({ ...game, id: "new", result: "1-0", speed: "blitz", date: now - day, accuracy: { white: 80, black: 50, v: 2 } });
+      tx.objectStore("games").put({ ...game, id: "old", result: "0-1", speed: "rapid", date: now - 9 * day, accuracy: { white: 70, black: 50, v: 2 } });
       ["e4", "e5", "f3"].forEach((san, i) => {
         const uci = ["e2e4", "e7e5", "f2f3"][i];
         for (const gameId of ["new", "old"])

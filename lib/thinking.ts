@@ -4,7 +4,6 @@ import { threatProgress } from '@/lib/puzzles/threat';
 import { positionalProgress } from '@/lib/puzzles/positional';
 import { defenceProgress } from '@/lib/puzzles/defence';
 import { deepProgress } from '@/lib/puzzles/deep';
-import { clockProgress } from '@/lib/puzzles/clockDrill';
 import { stateOf, type Cards } from '@/lib/endgames/progress';
 import { SYLLABUS, type Position } from '@/lib/endgames/syllabus';
 
@@ -19,17 +18,20 @@ export type ThinkingRow = { drill: Drill; total: number; recent: Window; before:
 // The drills' own progress helpers split at a week (deep: 30 days) before `now`; with now = Infinity every attempt
 // falls in `before`, so they score a whole list the drill's own way.
 const all = Infinity;
+// clock and compare keep no progress helper: solved, or not
+const solvedShare = (xs: AttemptRow[], mode: AttemptRow['mode']): Window => {
+  const mine = xs.filter((a) => a.mode === mode);
+  return { n: mine.length, pct: mine.length ? Math.round((100 * mine.filter((a) => a.solved).length) / mine.length) : 0 };
+};
+// The clock drill before finding 418 (its attempts carry `budgetMs`) set harder positions on a shorter clock.
+const oldClock = (a: AttemptRow) => a.mode === 'clock' && a.budgetMs !== undefined;
 const SCORE: Record<Drill, (xs: AttemptRow[]) => Window> = {
   threat: (xs) => { const s = threatProgress(xs, all).before; return { n: s.n, pct: s.foundPct }; },
   positional: (xs) => { const s = positionalProgress(xs, all).before; return { n: s.n, pct: s.creditPct }; },
   defence: (xs) => { const s = defenceProgress(xs, all).before; return { n: s.n, pct: s.heldPct }; },
   deep: (xs) => { const s = deepProgress(xs, all).before; return { n: s.n, pct: Math.round(100 * s.pct) }; },
-  clock: (xs) => { const s = clockProgress(xs, all).before; return { n: s.n, pct: s.solvedPct }; },
-  // compare keeps no progress helper: the better move picked, or not
-  compare: (xs) => {
-    const mine = xs.filter((a) => a.mode === 'compare');
-    return { n: mine.length, pct: mine.length ? Math.round((100 * mine.filter((a) => a.solved).length) / mine.length) : 0 };
-  },
+  clock: (xs) => solvedShare(xs, 'clock'),
+  compare: (xs) => solvedShare(xs, 'compare'),
 };
 
 /** One row per drill with attempts, in DRILLS order; `change` only when both windows have MIN_CHANGE attempts. */
@@ -40,7 +42,8 @@ export function thinkingRows(attempts: AttemptRow[], now: number): ThinkingRow[]
     const total = SCORE[drill](attempts).n;
     if (!total) return [];
     const r = SCORE[drill](recent), b = SCORE[drill](before);
-    const change = r.n >= MIN_CHANGE && b.n >= MIN_CHANGE ? (r.pct > b.pct ? 'up' : r.pct < b.pct ? 'down' : 'same') : undefined;
+    const mixed = drill === 'clock' && [...recent, ...before].some(oldClock); // two different drills: no comparing
+    const change = !mixed && r.n >= MIN_CHANGE && b.n >= MIN_CHANGE ? (r.pct > b.pct ? 'up' : r.pct < b.pct ? 'down' : 'same') : undefined;
     return [{ drill, total, recent: r, before: b, change }];
   });
 }
