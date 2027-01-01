@@ -159,6 +159,7 @@ test("stage 5: step through an opening, then say where a piece is", async ({ pag
   await startPractice(page);
   const q = page.getByTestId("blindfold-question");
   const list = page.getByRole("list", { name: "Moves" });
+  await expect(page.getByRole("main").getByRole("heading", { level: 2, name: "Follow the moves at your own pace" })).toBeFocused(); // what to do is heard at once (371)
   await page.getByRole("button", { name: "First move" }).click();
   while (await page.getByRole("button", { name: "Next move" }).count()) await page.getByRole("button", { name: "Next move" }).click();
   const items = await list.getByRole("listitem").allTextContents();

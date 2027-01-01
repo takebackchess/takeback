@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Chess } from 'chess.js';
 import Board from '@/components/Board';
 import { describePosition } from '@/lib/puzzles/describe';
@@ -12,14 +13,16 @@ import { themeAbout, themeLabel } from '@/lib/puzzles/themes';
 import { whyWrong } from '@/lib/puzzles/why';
 import { buttonClass } from '@/components/ui';
 import { useLocale, useT } from '@/components/i18n/I18nProvider';
-import { localSan, sanFromLocal } from '@/lib/play/notation';
+import { localSan, sanFromLocal, typedMove } from '@/lib/play/notation';
 import { usePrefs } from '@/components/prefs/PrefsProvider';
 import EnginePanel, { useLiveEngine } from '@/components/review/EnginePanel';
 import { getCalc, getCands, setCalc, setCands as saveCands } from '@/lib/settings';
 import { judgeCandidates, MAX_CANDS, MIN_CANDS, uciOf, type Judged } from '@/lib/puzzles/candidates';
 import { keyIs } from '@/lib/keys';
 import { sendMove } from '@/lib/moveEvent';
-import { LiveBoard, setSolo, soloOn, useSolo } from '@/lib/solo';
+import { markOn } from '@/components/review/MoveSign';
+import { setSolo, soloOn, typeMoves, useSolo, useTypeMoves } from '@/lib/solo';
+import SoloBar from './SoloBar';
 import { figurines, San } from '@/components/chess/San';
 import { splitPieces } from '@/lib/figurine';
 import ResultBlock from '@/components/puzzle/ResultBlock';
@@ -67,6 +70,8 @@ type Props = {
    * has its own Next and keys); `resultView` is the position it is stepping through, shown on the board meanwhile. */
   result?: (solved: boolean) => ReactNode;
   resultView?: { fen: string; last?: [string, string] };
+  /** The page has its own button for the answer (Beat the clock), so the board's Show solution stays away. */
+  ownShow?: boolean;
   /** The status when `alternative` accepted another move (default: the engine preferred `best`). */
   alsoText?: (best: string) => string;
   /** A coach's move tree (homework), in place of `alternative`. `branch`: where your move off the line leads after
@@ -84,6 +89,10 @@ type Props = {
   under?: ReactNode;
   /** The options (calculation, candidates, the key list) fold under one line, so the board and the question stand alone. */
   plain?: boolean;
+  /** What Stop does while the page is cleared; without it, back to where the person came from. */
+  onStop?: () => void;
+  /** One position inside a page that is read, such as a run's table of results: the page is not cleared for it. */
+  inPage?: boolean;
   /** One more option for the next puzzle, folded with the others. */
   option?: ReactNode;
   /** Missed, it is kept and asked again (lib/puzzles/missed.ts): said under the verdict. */
@@ -94,7 +103,7 @@ type Props = {
   mark?: string;
 };
 
-const STEP_MS = 600;
+const STEP_MS = 600, HOLD_MS = 1000;
 // Lichess puzzle tags that describe length, evaluation, phase or source, not the idea: kept off the motif line
 const NOT_MOTIF = new Set(['short', 'long', 'veryLong', 'oneMove', 'crushing', 'advantage', 'equality', 'opening', 'middlegame', 'endgame', 'master', 'masterVsMaster', 'superGM', 'mix']);
 const TRIES = 3; // wrong tries on one puzzle before the solution shows (or, with the moveOn setting, the next puzzle)
@@ -117,7 +126,7 @@ function stepsOf(fen: string, ucis: string[]): Step[] {
 }
 
 /** `retry`: a second try at the same puzzle, which reports nothing: the first try is the result. `misses`: wrong tries so far. */
-function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nextText, onShown, fast, autoFocus, children, review, alternative, kind, ask, result, resultView, alsoText, tree, clockOnTouch, lead, under, plain: asked, option, comesBack, retryText, mark, retry, onRetry, calc, onCalc, listFirst, onListFirst, misses, onMiss }:
+function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nextText, onShown, fast, autoFocus, children, review, alternative, kind, ask, result, resultView, ownShow, alsoText, tree, clockOnTouch, lead, under, onStop, inPage, plain: asked, option, comesBack, retryText, mark, retry, onRetry, calc, onCalc, listFirst, onListFirst, misses, onMiss }:
   Props & { retry: boolean; onRetry: () => void; calc: boolean; onCalc: (on: boolean) => void; listFirst: boolean; onListFirst: (on: boolean) => void;
     misses: number; onMiss: () => void }) {
   const t = useT();
@@ -126,6 +135,8 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
   const novice = level === 'new' && !fast; // just starting: how to move, in words, and the options folded away
   const plain = asked || novice;
   const solo = useSolo();
+  const typeBox = useTypeMoves() || !!fast || calc; // in a run, and while calculating, typing is the way to play
+  const typeButton = useRef<HTMLButtonElement>(null);
   const color = start.fen.split(' ')[1] === 'b' ? 'black' : 'white';
   const played = (san: string) => t(color === 'white' ? 'puzzles.board.playedBlack' : 'puzzles.board.playedWhite', { san });
   // what a screen reader hears: the moves in the page language's piece letters, as the board text says them (Фd4);
@@ -151,6 +162,8 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
   const [sol, setSol] = useState<Step[]>(); // the solution, stepped through from the start position
   const [trail, setTrail] = useState<string[]>([]); // the moves on the board since start.fen, to step back through (386)
   const [walk, setWalk] = useState<Walk>(); // unset: the board stands where the puzzle does
+  const [graded, setGraded] = useState<Record<number, boolean>>({}); // your moves as judged, by their place in `trail`: the board colours them
+  const [hold, setHold] = useState<{ fen: string; last: [string, string]; right: boolean }>(); // your move in its colour for a moment, before the reply lands on it
   const [stepSay, setStepSay] = useState(''); // the step just shown: read out, not printed (the line beside ‹ › prints it)
   const [text, setText] = useState('');
   const [arrow, setArrow] = useState<{ from: string; to: string }>();
@@ -187,6 +200,14 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
   useEffect(() => { onDoneRef.current = onDone; onJudgedRef.current = onJudged; });
 
   const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
+  /** Your move was right or wrong. Followed by a reply (`ms`), it stands on the board in its colour first. */
+  function grade(n: number, right: boolean, ms = 0, at?: { fen: string; last: [string, string] }) {
+    setGraded((g) => ({ ...g, [n]: right }));
+    if (!ms || !at || fast || calc) return;
+    const h = { ...at, right };
+    setHold(h);
+    later(() => setHold((x) => (x === h ? undefined : x)), ms);
+  }
   const exhausted = !fast && misses >= TRIES;
   const listing = calc && listFirst && !fast && !retry && !listed && phase === 'play';
 
@@ -232,7 +253,7 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
     // a retry starts where "Try again" was; calculating, the move box is the only way to play, and after "Take it back"
     // you go on from it (not on touch screens, where focus would open the keyboard over the board you're studying)
     const keyboard = (calc || backs > 0) && typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
-    if (((fast && autoFocus) || retry || keyboard) && phase === 'play') (listing ? candInput : input).current?.focus({ preventScroll: true }); // the page stays put: no jump to the box below the board
+    if (((fast && autoFocus) || retry || keyboard) && phase === 'play') (listing ? candInput.current : input.current ?? typeButton.current)?.focus({ preventScroll: true }); // the page stays put: no jump to the box below the board
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the puzzle becomes playable
   }, [phase, calc, backs, listing]);
 
@@ -312,7 +333,7 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
     const m = tryMove(new Chess(start.fen), sanFromLocal(v, locale));
     if (!m) {
       const queen = asQueen(start.fen, sanFromLocal(v, locale));
-      return setCandSay(queen ? t('play.whichPiece', { move: queen }) : t('puzzles.board.illegal', { move: v }));
+      return setCandSay(queen ? t('play.whichPiece', { move: queen }) : t('puzzles.board.illegal', { move: typedMove(v, locale) }));
     }
     if (cands.some((c) => c.uci === uciOf(m))) return setCandSay(t('puzzles.cands.twice', { san: m.san }));
     if (cands.length >= MAX_CANDS) return setCandSay(t('puzzles.cands.full', { max: MAX_CANDS }));
@@ -343,10 +364,13 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
     const move = tryMove(probe, input);
     if (!move) {
       const queen = asQueen(before, input);
-      setStatus(illegal.current = queen ? t('play.whichPiece', { move: queen }) : t('puzzles.board.illegal', { move: shown.trim() })); // as typed: Sf3 on /de, not Nf3
+      setStatus(illegal.current = queen ? t('play.whichPiece', { move: queen }) : t('puzzles.board.illegal', { move: typedMove(shown.trim(), locale) })); // as typed: Sf3 on /de, not Nf3
       return;
     }
     sendMove();
+    setHold(undefined);
+    const n = cur.path.length + 1;
+    setGraded((g) => Object.fromEntries(Object.entries(g).filter(([k]) => +k !== n))); // a second try at the same move
     setWalk(undefined); // a move typed while stepping back is played where the puzzle stands
     let left = cur.s.solutionLeft();
     let step = cur.s.play(input);
@@ -396,6 +420,7 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
         }
         if (credit === null) return miss();
         setStatus(credit && alsoText ? alsoText(preferred) : rep ? t('puzzles.rep.alsoFile', { best: preferred }) : t(credit ? 'puzzles.board.alsoGood' : 'puzzles.board.unchecked', { best: preferred }));
+        grade(n, true);
         offCredit.current = credit; // the line ended off the stored moves: only the moves found count towards depth
         finish(true, { fen: before, uci });
       })();
@@ -406,6 +431,10 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
       return;
     }
     function miss(coach?: { refuted: string[]; say: string }) {
+      const mine = { fen: probe.fen(), last: [move!.from, move!.to] as [string, string] };
+      const last = misses + 1 >= TRIES;
+      const goOn = last && moveOn && !!onNext;
+      grade(n, false, last && !rep && !goOn ? STEP_MS * 2 : HOLD_MS, mine); // on the last try until the solution comes
       if (rep) { // the file's move at once, as an arrow on the position: no refutation, no solution to step through
         const best = tryMove(new Chess(before), left[0]);
         setFen(before);
@@ -419,8 +448,6 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
         tellShown();
         return;
       }
-      const last = misses + 1 >= TRIES;
-      const goOn = last && moveOn && !!onNext;
       const tail = goOn ? ` ${t('puzzles.board.movingOn')}` : '';
       setFen(probe.fen());
       setLastMove([move!.from, move!.to]);
@@ -466,6 +493,7 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
     const reply = replyUci ? probe.move(parseUci(replyUci)) : undefined; // probe now holds the user's move
     const last: [string, string] = reply ? [reply.from, reply.to] : [move.from, move.to];
     setLastMove(last);
+    grade(n, true, reply && STEP_MS, { fen: mid, last: [move.from, move.to] });
     safeLast.current = last;
     if (reply) setLine((l) => [...l, reply.san]);
     cur.path.push(uci, ...(replyUci ? [replyUci] : []));
@@ -489,7 +517,7 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
       const r = play(moves[i], shown[i]);
       const typed = shown[i + 1];
       if (!r || typed === undefined) return;
-      if (!sameMove(r.mid, moves[i + 1], r.reply)) return setStatus(t('puzzles.board.notReply', { move: r.san, reply: r.replySan, typed }));
+      if (!sameMove(r.mid, moves[i + 1], r.reply)) return setStatus(t('puzzles.board.notReply', { move: r.san, reply: r.replySan, typed: typedMove(typed, locale) }));
     }
   }
 
@@ -500,6 +528,7 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
   // Back to the position before the wrong move (the reply before it stays); the result was already reported.
   function oneBack() {
     attempt.current++;
+    setHold(undefined);
     setDrawn(undefined);
     setOutcome(undefined);
     setFen(cur.s.fen()); // a wrong move never entered the session
@@ -532,7 +561,8 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
   // stuck: the answer without a guess first. It counts like a miss.
   function giveUp() {
     finish(false);
-    showSolution();
+    if (result) tellShown(); // the caller's own result names the move
+    else showSolution();
   }
 
   function step(to: number) {
@@ -562,8 +592,11 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
   const calculating = calc && !fast && (phase === 'play' || phase === 'check');
   const overResult = !fast && phase === 'over' && result ? result(outcome === 'solved') : null;
   const view = walk ? (walk.at ? walk.steps[walk.at - 1] : { fen: start.fen, last: openingLast }) : overResult ? resultView : undefined;
-  const shown = view ? view.fen : calculating ? start.fen : fen;
-  const shownLast = view ? view.last : calculating ? openingLast : lastMove;
+  const held = walk ? undefined : hold;
+  const shown = held ? held.fen : view ? view.fen : calculating ? start.fen : fen;
+  const shownLast = held ? held.last : view ? view.last : calculating ? openingLast : lastMove;
+  // your own moves carry their colour; so do yours in the solution. A move tried out afterwards is not judged.
+  const right = held ? held.right : (view && !walk) || calculating || (walk?.own !== undefined && at > walk.own) ? undefined : sol ? at % 2 === 1 || undefined : graded[at];
   const lineText = line.map((s, i) => numbered(i, s, i === 0)).join(' ');
   const atEnd = at === (walk?.steps ?? base).length;
   const answered = !fast && phase === 'over' && (outcome === 'solved' || !!sol || exhausted || rep || !!overResult); // nothing left to give away
@@ -584,17 +617,18 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
   return (
     // One column on phones: the board, then the result band (status and its actions, in thumb reach), then the move
     // box and the options. Wide screens: the board on the start side, the same column beside it.
+    <>
+    {!fast && !inPage && <SoloBar onStop={onStop} ownToggle />}
     <div data-puzzle-id={id} onPointerDownCapture={touch} onKeyDownCapture={touch} className={`${BOARD_COLS} ${underNote ? 'board-first' : ''} ${lead ? 'side:grid-rows-[auto_1fr]' : ''}`}>
-      <LiveBoard />
       <p className="sr-only" data-testid="puzzle-position">{describePosition(shown, t)}</p>
       {/* on phones the board comes first: the sentence and the clock follow it, then the move box */}
-      {lead && <div className="solo-off min-w-0 stack:order-2 side:col-start-2 side:row-start-1">{lead}</div>}
+      {lead && <div className="min-w-0 stack:order-2 side:col-start-2 side:row-start-1">{lead}</div>}
       <div ref={boardWrap} data-state={state} className={`relative scroll-mt-16 ${lead ? 'side:col-start-1 side:row-span-2 side:row-start-1' : ''}`}>
-        <Board key={boardKey} fen={shown} orientation={flipped === (color === 'white') ? 'black' : 'white'} interactive={free || (phase === 'play' && !calculating && !walk)} lastMove={shownLast} arrows={walk ? undefined : arrow ? [arrow] : mark && phase !== 'over' && line.length === 0 ? [{ from: mark, to: mark }] : undefined} onMove={free ? tryOut : onDrag} announce={false} />
+        <Board key={boardKey} fen={shown} orientation={flipped === (color === 'white') ? 'black' : 'white'} interactive={!held && (free || (phase === 'play' && !calculating && !walk))} lastMove={shownLast} mark={markOn(shownLast, right === undefined ? undefined : right ? 'right' : 'wrong')} arrows={walk || held ? undefined : arrow ? [arrow] : mark && phase !== 'over' && line.length === 0 ? [{ from: mark, to: mark }] : undefined} onMove={free ? tryOut : onDrag} announce={false} />
         {/* the diagram's printed caption, for the shown position; the status line already says it to a screen reader */}
         {/* a phone's result needs the row's height, so its words and its buttons fit under the board without moving it */}
         <div className={`${phase === 'over' && !sol && !solo && !fast && !small ? 'stack:hidden' : ''} mt-1 grid max-w-[var(--board-max,480px)] grid-cols-[auto_1fr_auto] items-start gap-x-2 sm:grid-cols-[1fr_auto_1fr] text-sm text-ink-soft xl:max-w-[var(--board-max,600px)]`}>
-          {phase === 'play' && !fast && !rep && !result && <button type="button" data-testid="give-up" onClick={giveUp}
+          {phase === 'play' && !fast && !ownShow && <button type="button" data-testid="give-up" onClick={giveUp}
             className="-mb-5 flex min-h-11 min-w-11 items-start justify-self-start text-start underline underline-offset-4 hover:text-ink">{t('puzzles.board.showSolution')}</button>}
           <div className="board-caption col-start-2 flex justify-center" data-testid="board-steps">
             {small && stepper(-1, small)}
@@ -602,8 +636,8 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
             {small && stepper(1, small)}
           </div>
           {/* 44px to press, hanging into the gap under the caption, so the row stays one line high */}
-          {!fast && <button type="button" data-testid="focus-toggle" title={t('puzzles.board.focusHint')} onClick={() => setSolo(!solo)}
-            className="col-start-3 -mb-5 flex min-h-11 min-w-11 items-start justify-end justify-self-end underline underline-offset-4 hover:text-ink">{t(solo ? 'puzzles.board.focusOff' : 'puzzles.board.focus')}</button>}
+          {!fast && !inPage && <button type="button" data-testid="focus-toggle" title={t('puzzles.board.focusHint')} onClick={() => setSolo(true)}
+            className="solo-off col-start-3 -mb-5 flex min-h-11 min-w-11 items-start justify-end justify-self-end underline underline-offset-4 hover:text-ink">{t('puzzles.board.focus')}</button>}
         </div>
         {under && <div className="solo-off mt-4 max-w-[var(--board-max,480px)] xl:max-w-[var(--board-max,600px)]">{under}</div>}
       </div>
@@ -719,6 +753,12 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
           <p role="status" data-testid="cand-status" className="mt-2 min-h-[1.5em] text-sm">{figurines(candSay)}</p>
           <button type="button" onClick={startLine} disabled={cands.length < MIN_CANDS} className={buttonClass('primary', 'mt-2')}>{t('puzzles.cands.start')}</button>
         </form>
+      ) : !typeBox ? phase !== 'over' && (
+        <div>
+          <p>{t('puzzles.board.tap')}</p>
+          <button ref={typeButton} type="button" data-testid="type-instead" className="mt-1.5 min-h-11 cursor-pointer font-bold underline underline-offset-4 hover:text-accent"
+            onClick={() => { flushSync(typeMoves); input.current?.focus(); }}>{t('puzzles.board.typeInstead')}</button>
+        </div>
       ) : !(plain && phase === 'over') && ( // the home session's result needs no dead move box under it
       /* Field's look: the label above, the box and its button in one row, full width on phones */
       <form
@@ -813,6 +853,7 @@ function Inner({ id, start, themes, game, onDone, onLater, onJudged, onNext, nex
       </div>
       </div>
     </div>
+    </>
   );
 }
 

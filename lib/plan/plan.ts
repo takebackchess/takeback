@@ -20,7 +20,7 @@ const REPERTOIRE: Omit<PlanItem, 'target'> = { kind: 'repertoire', href: '/puzzl
 const MEMORY: PlanItem = { kind: 'memory', target: 1, href: '/memory' };
 // a tournament's newest prep sheet, opened by its id (lib/prep.ts sheetId); without one, the saved sheets' list
 const PREP: PlanItem = { kind: 'prep', target: 1, href: '/prep#prep-saved' };
-const prepHref = (key: string) => `/prep?sheet=${encodeURIComponent(key.replace(/^prep:/, ''))}`;
+export const prepHref = (key: string) => `/prep?sheet=${encodeURIComponent(key.replace(/^prep:/, ''))}`;
 /** A stored prep link in its own shape only (shown rows may come from sync or a backup file). */
 export const isPrepHref = (h: unknown): h is string => typeof h === 'string' && /^\/prep\?sheet=[A-Za-z0-9_-]+$/.test(h);
 // One deep exercise is a long calculation; the others are short positions.

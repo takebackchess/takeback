@@ -35,6 +35,7 @@ const OUTSIDE = [
   '/otto', // the first page for someone new, before any loop
   '/more', // what the front page's one door opens: the whole app, introduced
   '/puzzles/homework', // opened from a homework set
+  '/plan/run', // the session, started from the Plan page
   '/puzzles/theme', // needs a theme: the "By theme" row goes to the picker on the Puzzles page
 ];
 

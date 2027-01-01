@@ -61,6 +61,25 @@ describe('splitPgns', () => {
     const g = '[Event "a"]\n\n1. e4 e5 1-0';
     expect(splitPgns(`${g}\n\n${g}\n`).length).toBe(2);
   });
+  it('tells games without tags apart by their moves (458)', () => {
+    const a = '1. e4 e5 2. Nf3 Nc6', b = '1.d4 d5\n\n2.c4 e6', tagged = '[White "x"]\n\n1. c4 e5 1-0';
+    for (const [x, y] of [[`${a} 1-0`, `${b} *`], [a, b], [`${a} 1/2-1/2`, 'd4 d5'], [`${a} {note} 0–1`, '{Second game} 1. d4 d5'], [tagged, a], [`${a} 1-0 {resigns}`, b], [a, tagged]])
+      for (const gap of ['\n\n', '\n', ' ']) {
+        if (y === tagged && gap === ' ') continue; // a tag starts its own line
+        const games = splitPgns(x + gap + y);
+        expect(games, x + gap + y).toHaveLength(2);
+        expect(games.map((g) => parsePgn(g).plies[0].san), x + gap + y).toEqual([x, y].map((g) => parsePgn(g).plies[0].san));
+      }
+    expect(splitPgns(`${a} 1-0\n\n${a} 1-0\n\n${b}`)).toEqual([`${a} 1-0`, `${a} 1-0`, b]);
+  });
+  it('a bad game beside a good one stays a game of its own, so the import can count it (458)', () => {
+    expect(splitPgns('1. e4 e5 2. Ke3 1-0\n\n1. d4 d5 *')).toEqual(['1. e4 e5 2. Ke3 1-0', '1. d4 d5 *']);
+  });
+  it('keeps one game whole: comments, variations, "1...", blank lines, a date or a second result after the end (458)', () => {
+    for (const g of ['{Lost 1-0 last time. 1. d4 was better} 1. e4 {1-0 1. d4} 1... e5 (1... c5 2. Nf3 *) (1. d4 d5) 2. Nf3 ; 1-0 1. c4\n\n2... Nc6 1-0',
+      '1. e4 1. ... e5 2. Nf3 *', '1. e4 {x} 1… e5 *', '1. e4 e5 1-0 1-0', '1. e4 e5 1-0 21.12.2026', '1. e4 e5 1-0 1.12.2026', '[Result "1-0"]\n\n1. e4 e5 1-0', line1.pgn.trim()])
+      expect(splitPgns(g)).toEqual([g]);
+  });
 });
 
 it('reads a file in UTF-8 or, failing that, Latin-1', async () => {

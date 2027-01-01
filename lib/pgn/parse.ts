@@ -53,7 +53,31 @@ export async function readPgnFile(file: Blob): Promise<string> {
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
 }
 
-/** A file's games. A new one starts at any tag line after moves, or at a second [Event]: many programs leave Event out, or put it later. */
+const RESULT = /^(?:1[-–]0|0[-–]1|1\/2[-–]1\/2|½[-–]½|\*)$/;
+const NUMBER = /^\d+[.…](?!\d)/; // "12.", not the date 21.12.2026
+const SAN = /^(?:[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8]|O-O)/;
+
+/** One stretch without new tags as its games (458): a new one starts at a second "1." or at moves after a result, never inside a comment or a variation. */
+function splitMoves(text: string): string[] {
+  const starts = [0];
+  let depth = 0, moves = false, over = false;
+  for (const m of text.matchAll(/^\s*\[\w+\s+".*"\]\s*$|^%.*|\{[^}]*\}|;.*|[()]|[^\s(){};]+|[{}]/gm)) {
+    const tok = m[0];
+    if (tok === '(') depth++;
+    else if (tok === ')') { if (depth) depth--; }
+    else if (depth || /^(?:\s*\[|[%{};])/.test(tok)) continue;
+    else if (RESULT.test(tok)) over = true;
+    else if (NUMBER.test(tok) || SAN.test(tok)) {
+      // "1..." and "1. ..." go on with the same game
+      if (over || (moves && /^1\.(?!\s*[.…])/.test(text.slice(m.index, m.index + 9)))) { starts.push(m.index); over = false; }
+      moves = true;
+    }
+  }
+  return starts.map((at, i) => text.slice(at, starts[i + 1]));
+}
+
+/** A file's games. A new one starts at any tag line after moves, or at a second [Event]: many programs leave Event out, or put it later.
+ *  Games without any tags are told apart by their moves (splitMoves). */
 export function splitPgns(text: string): string[] {
   const games: string[][] = [[]];
   let moves = false, event = false;
@@ -64,5 +88,5 @@ export function splitPgns(text: string): string[] {
     if (!tag && /^\s*[^\s;%]/.test(line)) moves = true;
     games.at(-1)!.push(line);
   }
-  return games.map((g) => g.join('\n').trim()).filter(Boolean);
+  return games.flatMap((g) => splitMoves(g.join('\n'))).map((g) => g.trim()).filter(Boolean);
 }

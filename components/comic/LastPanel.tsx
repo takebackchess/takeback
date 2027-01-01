@@ -6,6 +6,7 @@ import Board, { type Promotion } from '@/components/Board';
 import { San } from '@/components/chess/San';
 import { useT } from '@/components/i18n/I18nProvider';
 import { usePrefs } from '@/components/prefs/PrefsProvider';
+import { markOn } from '@/components/review/MoveSign';
 import { Button } from '@/components/ui';
 import { badEnding, newEnding, type Panel } from '@/lib/comic/story';
 import type { Judged } from '@/lib/home/story';
@@ -78,6 +79,8 @@ export default function LastPanel({ fen, uci, best, worry, judge, onEnd, after, 
 
   const good = over && (over.q === 'good' || over.q === 'shown');
   const same = over?.uci === uci;
+  // your move in its colour, until the replies play on; the engine could not judge a 'none'
+  const mark = over && over.q !== 'none' && shown?.last.join('') === over.uci.slice(0, 4) ? markOn(shown.last, good ? 'right' : over.q === 'half' ? '?!' : 'wrong') : undefined;
   const title = busy ? t('comic.looking') : !over ? t(`comic.you.${side}`)
     : t(over.q === 'shown' ? 'comic.shown' : over.q === 'good' ? 'comic.works' : same ? 'comic.same' : over.q === 'half' ? 'comic.playable' : over.q === 'lost' ? 'comic.loses' : 'comic.other', { move: over.san });
   const text = busy ? '' : !over ? t(whose === 'story' ? `comic.try.story.${side}` : whose ? 'comic.try.friend' : 'comic.try', { move: played.san })
@@ -88,7 +91,7 @@ export default function LastPanel({ fen, uci, best, worry, judge, onEnd, after, 
     <div className="c-box c-play" data-testid="comic-last">
       <h2 className="c-ask">{t(!over || busy ? 'comic.ask' : good ? 'comic.ask.right' : over.q === 'half' || over.q === 'none' ? 'comic.ask.half' : 'comic.ask.wrong')}</h2>
       <div className="c-board">
-        <Board fen={shown?.fen ?? fen} lastMove={shown?.last} orientation={side === 'w' ? 'white' : 'black'} interactive={!shown} announce={false}
+        <Board fen={shown?.fen ?? fen} lastMove={shown?.last} mark={mark} orientation={side === 'w' ? 'white' : 'black'} interactive={!shown} announce={false}
           onMove={(from: string, to: string, promotion?: Promotion) => void play(from + to + (promotion ?? ''))} />
       </div>
       <div className="c-status">

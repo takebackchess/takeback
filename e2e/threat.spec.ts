@@ -49,4 +49,13 @@ test("threat drill: name the opponent's threat in your own games", async ({ page
   await page.reload();
   await expect(page.getByText(/^Position 1$/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("threat-progress").getByRole("row", { name: /Last 7 days/ }).getByRole("cell").first()).toHaveText("1");
+
+  // on a cleared page only the board, the question and the small bar are left
+  await page.evaluate(() => { localStorage.removeItem("blindspot:show-all"); localStorage.removeItem("blindspot:type-moves"); });
+  await page.reload();
+  await expect(prompt).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("solo-stop")).toBeVisible();
+  await expect(page.locator(".site-nav")).toBeHidden();
+  await expect(page.getByTestId("threat-progress")).toBeHidden();
+  await expect(page.getByTestId("type-instead")).toBeVisible();
 });

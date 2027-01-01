@@ -119,3 +119,8 @@ it('over many positions, no bubble claims what the board does not show', () => {
   }
   for (const k of ['after', 'fork', 'shoo', 'check', 'take', 'cover']) expect(heard[`comic.say.${k}`], k).toBeGreaterThan(0);
 }, 60_000);
+
+it('a panel from a restored backup cannot put markup into the page', () => {
+  const bad = '0)"/><img src=x onerror=alert(1)>' as never, svg = sceneSvg({ fen: `8/8/8/8/8/8/8/${bad} w`, me: bad, on: bad, tone: bad, tilt: bad, dx: bad, dy: bad, span: bad, aims: [[bad, bad]], ghost: bad }, 'x', (t) => [`var(--t-${t}-l)`, `var(--t-${t}-d)`]);
+  expect(svg).not.toMatch(/<img|onerror/);
+});

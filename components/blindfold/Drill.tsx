@@ -9,7 +9,7 @@ import { useLocale, useT } from '@/components/i18n/I18nProvider';
 import { latinSquares } from '@/lib/play/notation';
 import { nextAid, type Aid, type AidState } from '@/lib/blindfold/aids';
 import { STAGES, type DrillSlug } from '@/lib/blindfold/stages';
-import { PASS, piecesOf, ROUND, walk, type Man, type Task } from '@/lib/blindfold/tasks';
+import { PASS, piecesOf, ROUND, walk, xy, type Man, type Task } from '@/lib/blindfold/tasks';
 import { toSan } from '@/lib/play/game';
 import { describePieces } from '@/lib/puzzles/describe';
 import { moveWords } from '@/lib/speech/moves';
@@ -59,13 +59,15 @@ export default function Drill({ slug, tasks, aid: start, sp, again }: { slug: Dr
   const q = tasks[i] as Task | undefined; // none once the round is over
   const words = q && question(q, t);
   const list = q?.fen && describePieces(q.fen, t);
+  // the ring is only drawn: said by counting, since its name is the answer (369)
+  const place = q?.kind === 'name' ? t('blindfold.ringed', { file: xy(q.marks[0])[0] + 1, rank: xy(q.marks[0])[1] + 1 }) : '';
   useEffect(() => {
     if (phase === 'done') return done.current?.focus({ preventScroll: true });
+    ask.current?.focus({ preventScroll: true }); // the heading of whichever step this is
     if (phase !== 'ask' || !words) return;
     asked.current = performance.now();
-    ask.current?.focus({ preventScroll: true });
-    read.current(list ? `${words} ${list}` : words);
-  }, [phase, i, words, list]);
+    read.current([words, place, list].filter(Boolean).join(' '));
+  }, [phase, i, words, place, list]);
 
   // one column: each question starts with its first line under the bar, so question, board and choices share the screen
   useEffect(() => { if (innerWidth < 1024) box.current?.scrollIntoView({ block: 'start' }); }, [i]);
@@ -139,11 +141,11 @@ export default function Drill({ slug, tasks, aid: start, sp, again }: { slug: Dr
           <span>{t('blindfold.status', { n: i + 1, of: ROUND, right: score })}</span>
           <span data-testid="drill-aid">{t(`blindfold.aid.${aids.aid}`)}</span>
         </p>
-        {phase === 'study' && <><h2 className="text-title font-semibold">{t('blindfold.study')}</h2><p className="sr-only">{seen}</p></>}
-        {phase === 'moves' && <h2 className="text-title font-semibold">{t('blindfold.stepMoves')}</h2>}
+        {phase === 'study' && <><h2 ref={ask} tabIndex={-1} className="text-title font-semibold outline-none">{t('blindfold.study')}</h2><p className="sr-only">{seen}</p></>}
+        {phase === 'moves' && <h2 ref={ask} tabIndex={-1} className="text-title font-semibold outline-none">{t('blindfold.stepMoves')}</h2>}
         {(phase === 'ask' || over) && (
           <div className="border-y-2 border-ink py-4">
-            <h2 ref={ask} tabIndex={-1} data-testid="blindfold-question" className="text-title font-semibold outline-none">{words}</h2>
+            <h2 ref={ask} tabIndex={-1} data-testid="blindfold-question" className="text-title font-semibold outline-none">{words}{place && <span className="sr-only"> {place}</span>}</h2>
             {list && <p className="mt-2 text-title tabular-nums">{list}</p>}
           </div>
         )}

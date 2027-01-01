@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import ResetOnHide from '@/components/ResetOnHide';
 import Board from '@/components/Board';
+import { describePosition } from '@/lib/puzzles/describe';
 import MoveInput from '@/components/play/MoveInput';
 import { Button, ButtonLink, SectionHead } from '@/components/ui';
 import DrillHeader from '@/components/puzzle/DrillHeader';
 import { useFormat, useT } from '@/components/i18n/I18nProvider';
 import { askedFrom, isDue } from '@/lib/srs';
-import { apply, newGame, resultText, toSan, turn, type GameState, type Side } from '@/lib/play/game';
+import { apply, lastMove, newGame, resultText, toSan, turn, type GameState, type Side } from '@/lib/play/game';
 import { lineTokens } from '@/lib/puzzles/line';
 import { moveWords } from '@/lib/speech/moves';
 import { endgameType, type EndgameType } from '@/lib/analysis/motifs';
@@ -27,12 +28,16 @@ import { figurines, San } from '@/components/chess/San';
 import ResultBlock from '@/components/puzzle/ResultBlock';
 import { T } from '@/components/i18n/T';
 import { BOARD_COLS } from '@/components/puzzle/PuzzleBoard';
+import SoloBar from '@/components/puzzle/SoloBar';
+import { markOn, type Sign } from '@/components/review/MoveSign';
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 const KINDS: EndgameType[] = ['pawn', 'rook', 'minor', 'queen'];
+const HOLD_MS = 1000; // your move stays on the board in its colour at least this long before the reply
 const LOOK_MS = 4000; // the attacker's lookahead budget a move: past it, the plain ranking
 
-type Drill = { p: Position; state: GameState; made: number; tb: Tb | null /* the position on the board, once it is your move */ };
+type Drill = { p: Position; state: GameState; made: number; tb: Tb | null /* the position on the board, once it is your move */;
+  sign?: Sign /* your move, while it is the last one */ };
 type Why = 'mate' | 'convert' | 'drawn' | 'held' | 'dead' | 'rules' | 'limit' | 'slipWin' | 'slipDraw' | 'resigned';
 const BETTER_MAX = 3; // moves named after a slip; with more, how many there were
 type End = { pass: boolean; why: Why; better: string[] };
@@ -139,6 +144,7 @@ function EndgamesPage() {
 
   const reply = (d: Drill) => step(async () => {
     const mine = gen.current;
+    const held = new Promise((r) => setTimeout(r, d.sign ? HOLD_MS : 0));
     const tb = await probe(d.state.fen);
     // it looks one move further for the most testing reply, attacking a draw or defending a win (a few cached requests)
     let best = bestMove(tb, d.p.goal);
@@ -156,8 +162,9 @@ function EndgamesPage() {
     }
     const san = best && toSan(d.state.fen, best.uci);
     if (!best || !san) throw new Error('no tablebase move');
+    await held;
     if (mine !== gen.current) return;
-    const next: Drill = { ...d, state: apply(d.state, san), tb: null };
+    const next: Drill = { ...d, state: apply(d.state, san), tb: null, sign: undefined };
     setDrill(next);
     say(t('puzzles.endgames.theyPlayed', { move: moveWords(san, t) }));
     const v = judgeReply(d.p.goal, next.state.status);
@@ -173,12 +180,14 @@ function EndgamesPage() {
     const m = uci && d.tb!.moves.find((x) => x.uci === uci);
     if (!m) return;
     const state = apply(d.state, san);
-    const next: Drill = { ...d, state, made: d.made + 1, tb: null };
+    const made = d.made + 1;
+    const v = judge(d.p.goal, d.p.limit, sideOf(d.p), state.fen, state.status, m.category, made);
+    const slip = !keeps(d.p.goal, m.category);
+    // a good move that only came too late (the move limit, the fifty moves) stays yellow
+    const next: Drill = { ...d, state, made, tb: null, sign: slip ? 'wrong' : v === 'failed' ? undefined : 'right' };
     setDrill(next);
     say(t('puzzles.endgames.youPlayed', { move: moveWords(san, t) }));
-    const v = judge(d.p.goal, d.p.limit, sideOf(d.p), state.fen, state.status, m.category, next.made);
     if (v === 'play') return void reply(next);
-    const slip = !keeps(d.p.goal, m.category);
     const over = state.status !== 'playing';
     const why: Why = v === 'won' ? (state.status === 'checkmate' ? 'mate' : 'convert')
       : v === 'held' ? (over ? 'drawn' : deadDraw(state.fen, sideOf(d.p), m.category) ? 'dead' : 'held')
@@ -374,11 +383,15 @@ function EndgamesPage() {
     const testNext = end && outcome === 'going' ? test!.list[test!.results.length] : undefined;
     const you = sideOf(p);
     const mine = !end && !busy && !!drill.tb && turn(s) === you;
+    const last = lastMove(s);
     body = (
+      <><SoloBar onStop={fromDue ? undefined : back} />
       <section aria-labelledby="eg-drill" className={BOARD_COLS}>
         <div className="min-w-0">
           <Board fen={s.fen} orientation={you === 'w' ? 'white' : 'black'} interactive={mine} announce={false}
+            lastMove={last} mark={markOn(last, drill.sign)}
             onMove={(from, to, promotion) => { const san = toSan(s.fen, from + to + (promotion ?? '')); if (san && mine) play(drill, san); }} />
+          <p className="sr-only" data-testid="endgame-position">{describePosition(s.fen, t)}</p>
         </div>
         <div className="min-w-0 space-y-5">
           {/* phones: the task, where it stands and its actions in one band under the board, then the move box, so a
@@ -426,20 +439,20 @@ function EndgamesPage() {
           </div>
           {/* once it ends the move box goes: nothing left to play */}
           {!end && <MoveInput key={p.id} fen={s.fen} onMove={(san) => mine && play(drill, san)} disabled={!mine} />}
-          <p className="text-ink-soft">{t(`puzzles.endgames.rules.${p.goal}`, { limit: p.limit })}</p>
-          <ol aria-label={t('play.movesLabel')} className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
+          <p className="solo-off text-ink-soft">{t(`puzzles.endgames.rules.${p.goal}`, { limit: p.limit })}</p>
+          <ol aria-label={t('play.movesLabel')} className="solo-off flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
             {movePairs(p.fen, s.moves).map((m, i) => <li key={i}><San>{m}</San></li>)}
           </ol>
-          <details className="border-y border-rule py-2">
+          <details className="solo-off border-y border-rule py-2">
             <summary className="min-h-11 cursor-pointer content-center font-medium">{t('puzzles.endgames.ideaLabel')}</summary>
             <p className="mt-2">{t(`puzzles.endgames.idea.${p.idea}`)}</p>
           </details>
           {/* out of the band while playing: two actions fit one row on a phone, three don't; after the end it is the result's way back */}
-          {!end && <Button onClick={back}>{t('puzzles.endgames.back')}</Button>}
+          {!end && <Button className="solo-off" onClick={back}>{t('puzzles.endgames.back')}</Button>}
           {/* the tablebase defends your wins and attacks your draws */}
-          <p className="note text-sm text-ink-soft">{t(p.goal === 'draw' ? 'puzzles.endgames.creditDraw' : 'puzzles.endgames.credit')}</p>
+          <p className="solo-off note text-sm text-ink-soft">{t(p.goal === 'draw' ? 'puzzles.endgames.creditDraw' : 'puzzles.endgames.credit')}</p>
         </div>
-      </section>
+      </section></>
     );
   }
 

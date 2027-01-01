@@ -13,8 +13,9 @@ import { ownMove } from '@/lib/comic/own';
 import { db } from '@/lib/db';
 import { getMoves } from '@/lib/games';
 import { blindSpots, type Spot } from '@/lib/home/blindSpots';
-import { patternGrid, weekOf, type Cell } from '@/lib/home/season';
+import { patternGrid, weekOf, type Cell, type WeekRow } from '@/lib/home/season';
 import { openingName } from '@/lib/openings';
+import { loadWeekDays } from '@/lib/plan/week';
 import { PROVISIONAL, gameRates } from '@/lib/rates';
 import { heldBack } from '@/lib/review/self';
 import { recentGames } from '@/lib/skills';
@@ -26,14 +27,14 @@ import RecentGames, { type Recent } from './RecentGames';
 import WeekChart from './WeekChart';
 
 type Data = {
-  today: string; games: number; analysed: number; week: DayRow[]; names: Usernames;
+  today: string; games: number; analysed: number; week: WeekRow[]; names: Usernames;
   spots: Spot[]; early: boolean; provisional: boolean /* a provisional pattern missed in the recent games: the profile lists it */; grid: { games: { id: string; date: number }[]; cells: Cell[][] }; recent: Recent[];
 };
 const RECENT = 5;
 
 async function load(): Promise<Data> {
   const now = Date.now();
-  const [games, analysed, names] = await Promise.all([db.games.count(), db.games.where('analysis').equals('done').count(), getUsernames()]);
+  const [games, analysed, names, work] = await Promise.all([db.games.count(), db.games.where('analysis').equals('done').count(), getUsernames(), loadWeekDays(now)]);
   let stored: DayRow[] = [];
   try {
     stored = parseWeek(localStorage.getItem(WEEK_KEY));
@@ -41,7 +42,7 @@ async function load(): Promise<Data> {
     const saved = parseSession(localStorage.getItem(SESSION_KEY), now);
     if (saved.done.length) stored = withDay(stored, { day: dayKey(now), rounds: roundsOf(saved.done) }, 7);
   } catch { /* storage blocked: an empty week */ }
-  const base = { today: dayKey(now), games, analysed, week: weekOf(now, stored), names };
+  const base = { today: dayKey(now), games, analysed, week: weekOf(now, stored, work.days), names };
   if (!analysed) return { ...base, spots: [], early: false, provisional: false, grid: { games: [], cells: [] }, recent: [] };
 
   const [opps, held, last] = await Promise.all([
@@ -91,12 +92,13 @@ export default function SeasonSheet() {
   );
   if (!data) return <div aria-hidden="true" className="min-h-96" />;
 
-  const played = data.week.filter((r) => r.rounds.length);
+  const played = data.week.filter((r) => r.rounds.length || r.min); // a day counts once, whatever was done on it
   const rounds = played.flatMap((r) => r.rounds);
   const title = !data.games ? t('overview.title.empty')
     : !data.analysed ? t('overview.title.pending', { count: data.games })
-      : played.length ? t('overview.title.week', { count: played.length, points: points(scoreOf(rounds)), total: rounds.length })
-        : t('overview.title.none');
+      : rounds.length ? t('overview.title.week', { count: played.length, points: points(scoreOf(rounds)), total: rounds.length })
+        : played.length ? t('overview.title.time', { count: played.length, minutes: played.reduce((a, r) => a + r.min, 0) })
+          : t('overview.title.none');
 
   // a blank sheet's first row says what fills it: importing, or the analysis already under way
   const blank = (k: 'overview.spots.blank' | 'overview.recent.blank') => (data.games ? t('overview.pending')

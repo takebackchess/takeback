@@ -5,12 +5,15 @@ import type { OpportunityRow } from '@/lib/types';
 
 // The overview's season sheet (components/overview): the week's wall chart and the patterns against the recent games.
 
-/** Monday to Sunday of the week `now` falls in, each day with its session from the stored rows (no rounds: not played). */
-export function weekOf(now: number, rows: DayRow[]): DayRow[] {
+/** A day of the week: its rounds on Today, and its minutes as the Plan page counts them. */
+export type WeekRow = DayRow & { min: number };
+/** Monday to Sunday of the week `now` falls in, each day with its rounds from the stored rows and its minutes from
+ *  lib/plan/week.ts loadWeekDays (neither: not played). */
+export function weekOf(now: number, rows: DayRow[], work: { day: string; ms: number }[]): WeekRow[] {
   const d = new Date(now), back = (d.getDay() + 6) % 7;
   return Array.from({ length: 7 }, (_, i) => {
     const day = dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - back + i, 12).getTime());
-    return { day, rounds: rows.find((r) => r.day === day)?.rounds ?? [] };
+    return { day, rounds: rows.find((r) => r.day === day)?.rounds ?? [], min: Math.floor((work.find((w) => w.day === day)?.ms ?? 0) / 60_000) };
   });
 }
 

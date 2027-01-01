@@ -107,6 +107,7 @@ export function Cut({ at, pieces, tone, last, lift, bob, beams, bang, say, fall,
 
 const STEP: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
+export const pieceKey = (p: Piece) => `memory.piece.${p.k[0] === 'w' ? p.k[1] : p.k[1].toLowerCase()}` as MsgKey;
 /** The squares to press, over the picture. One tab stop: the arrow keys walk the board, Enter or Space takes and puts down. */
 export function Squares({ at, pieces, from, to, start, reach, onPick, onDrag }: { at: string; pieces: Piece[]; from?: string; to: string[]; start: string; reach: Record<string, string[]>; onPick: (sq: string) => void; onDrag: (from: string, to: string) => void }) {
   const t = useT();
@@ -143,7 +144,7 @@ export function Squares({ at, pieces, from, to, start, reach, onPick, onDrag }: 
       onPointerUp={(e) => { const s = under(e), d = drop(); if (d && s && s !== d.s) onDrag(d.s, s); }}>
       {all.map((s) => {
         const p = pieces.find((x) => !x.gone && x.sq === s), can = to.includes(s);
-        const piece = p && (p.id === 0 ? 'Otto' : t(`memory.piece.${p.k[0] === 'w' ? p.k[1] : p.k[1].toLowerCase()}` as MsgKey));
+        const piece = p && (p.id === 0 ? 'Otto' : t(pieceKey(p)));
         const name = piece ? t('otto.square', { square: s, piece }) : s;
         return <button key={s} type="button" data-s={s} tabIndex={s === on ? 0 : -1} aria-pressed={s === from || undefined} aria-label={can ? t('otto.can', { square: name }) : name}
           className={can ? (p ? 'o-eat' : 'o-dot') : ''} onFocus={() => setOn(s)} onClick={() => onPick(s)} />;

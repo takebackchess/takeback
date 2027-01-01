@@ -53,6 +53,7 @@ test("random: perfect first run, then a wrong answer lists what is missing; fits
   await expect(page.getByRole("status")).toHaveText("Accuracy 100%. First run at this setting.");
   await expect(page.getByText("Next: 6 pieces, unlimited time.", { exact: true })).toBeVisible();
   await expect(page.locator(".cg-shapes circle").first()).toBeAttached();
+  await expect(page.locator(".cg-shapes circle").first()).toHaveCSS("stroke", "rgb(21, 120, 27)"); // "Green circle: right" is green by day too (382)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await page.getByRole("button", { name: "Try again" }).click();

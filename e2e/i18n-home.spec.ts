@@ -32,14 +32,14 @@ test("RU: home, import and games stay Russian and under /ru", async ({ page }) =
 
   await (await navLink(page, "Главное меню", "План")).click();
   await expect(page).toHaveURL(/\/ru\/plan$/);
-  await expect(page.getByRole("heading", { name: "Сегодня", exact: true })).toBeVisible();
-  await expect(page.getByTestId("plan-memory").getByRole("link")).toHaveAttribute("href", "/ru/memory");
+  await expect(page.getByRole("heading", { name: "Ваша неделя" })).toBeVisible();
+  await expect(page.getByTestId("plan-start")).toHaveAttribute("href", "/ru/plan/run");
 });
 
 test("ES: plan, profile and import are Spanish and under /es", async ({ page }) => {
   await page.goto("/es/plan");
-  await expect(page.getByRole("heading", { name: "Hoy", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Importar tus partidas" })).toHaveAttribute("href", "/es/import");
+  await expect(page.getByTestId("plan-week")).toBeVisible();
+  await expect(page.getByTestId("plan-import").getByRole("link", { name: "Importar partidas" })).toHaveAttribute("href", "/es/import");
 
   await page.goto("/es/profile");
   // the h1 is a fact once loaded (no games here); the page's name is its title

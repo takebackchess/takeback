@@ -23,7 +23,7 @@ test("a site that refuses the browser is asked through our server", async ({ pag
     return url.hostname === "lichess.org" ? route.abort() : route.fulfill({ contentType: "application/x-ndjson", body: "" });
   });
   await page.goto("/import");
-  await page.getByLabel("Lichess username").fill("DrNykterstein");
+  await expect(page.getByLabel("Lichess username")).toHaveValue("DrNykterstein"); // the page fills in the saved name itself
   await page.getByRole("button", { name: "Import from Lichess" }).click();
   await expect(page.getByTestId("import-status")).toBeVisible();
   await expect.poll(() => asked.slice(0, 2)).toEqual(["/api/games/user/DrNykterstein", "/api/lichess/games"]);

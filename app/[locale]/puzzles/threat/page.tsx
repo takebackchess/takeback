@@ -20,10 +20,11 @@ import { recordAttempt } from '@/lib/srs';
 import type { AttemptRow } from '@/lib/types';
 import { figurines } from '@/components/chess/San';
 import { BOARD_COLS } from '@/components/puzzle/PuzzleBoard';
+import SoloBar from '@/components/puzzle/SoloBar';
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 
-type Result = { grade: Grade; played?: string /* SAN; none when the player asked to be shown */ };
+type Result = { grade: Grade; uci?: string; played?: string /* SAN; none when the player asked to be shown */ };
 
 function sanToUci(fen: string, san: string): string | undefined {
   try { const m = new Chess(fen).move(san); return m.from + m.to + (m.promotion ?? ''); } catch { return undefined; }
@@ -86,7 +87,8 @@ function ThreatPage() {
   }, [t]); // eslint-disable-line react-hooks/exhaustive-deps -- loads once (again only if the language changes)
   useEffect(() => () => disposeRefuteEngine(), []);
 
-  const line = useDrillLine(result ? threat?.nullFen : undefined, threat?.line);
+  const line = useDrillLine(result ? threat?.nullFen : undefined, threat?.line,
+    result?.uci ? { uci: result.uci, sign: result.grade === 'unknown' ? undefined : result.grade === 'missed' ? 'wrong' : 'right' } : undefined);
 
   async function guess(uci?: string) {
     const th = threat;
@@ -98,7 +100,7 @@ function ThreatPage() {
     const at = Date.now();
     const a: AttemptRow = { puzzleId: th.id, mode: 'threat', solved: grade !== 'missed', timeMs: at - started.current, at };
     setGrading(false);
-    setResult({ grade, played });
+    setResult({ grade, uci, played });
     setNow(at);
     setSay(outcomeText(th, { grade, played }));
     // a guess the engine couldn't judge isn't a miss: shown, not counted
@@ -161,23 +163,24 @@ function ThreatPage() {
     const th = threat;
     const them = th.userColor === 'white' ? 'black' : 'white';
     body = (
+      <><SoloBar />
       <div className={BOARD_COLS}>
         <div className="min-w-0">
           {/* the board holds the passed position, so the opponent's pieces are the ones that move */}
           <p className="sr-only" data-testid="threat-position">{describePosition(line.view?.fen ?? th.nullFen, t)}</p>
-          <Board fen={line.view?.fen ?? th.nullFen} orientation={th.userColor} lastMove={line.view?.last ?? th.lastMove} interactive={!result && !grading} announce={false}
-            arrows={result && !line.view ? [{ from: th.uci.slice(0, 2), to: th.uci.slice(2, 4) }] : undefined}
+          <Board fen={line.view?.fen ?? th.nullFen} orientation={th.userColor} lastMove={line.view?.last ?? th.lastMove} mark={line.mark} interactive={!result && !grading} announce={false}
+            arrows={result && result.uci !== th.uci && !line.at ? [{ from: th.uci.slice(0, 2), to: th.uci.slice(2, 4) }] : undefined}
             onMove={(from, to, promotion) => void guess(from + to + (promotion ?? ''))} />
         </div>
         <div className="min-w-0 space-y-5">
           <div className="min-w-0 space-y-1">
-            <p className="text-sm text-ink-soft tabular-nums">{t('puzzles.threat.count', { n: shown })}</p>
+            <p className="solo-off text-sm text-ink-soft tabular-nums">{t('puzzles.threat.count', { n: shown })}</p>
             <h2 className="text-title font-semibold" data-testid="threat-prompt">{figurines(t(`puzzles.threat.prompt.${them}`, { san: th.lastSan }))}</h2>
             {!result && <p>{t('puzzles.threat.how')}</p>}
           </div>
           {!result ? (
             <div className="space-y-3">
-              <MoveInput key={th.id} fen={th.nullFen} disabled={grading} label={t('puzzles.threat.theirMove')}
+              <MoveInput tap={false} key={th.id} fen={th.nullFen} disabled={grading} label={t('puzzles.threat.theirMove')}
                 onMove={(san) => { const uci = sanToUci(th.nullFen, san); if (uci) void guess(uci); }} />
               <button type="button" className={buttonClass()} disabled={grading} onClick={() => void guess()}>{t('puzzles.threat.show')}</button>
               {grading && <p className="text-ink-soft">{t('puzzles.threat.checking')}</p>}
@@ -190,7 +193,7 @@ function ThreatPage() {
             </DrillResult>
           )}
         </div>
-      </div>
+      </div></>
     );
   }
 

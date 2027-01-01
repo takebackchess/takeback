@@ -18,7 +18,7 @@ test("clock trainer without games: ten easy puzzles; time up keeps the board ope
   await expect(budget(page)).toHaveText("30 sec for this move");
   await expect(page.getByText("Position 1 of 10", { exact: true })).toBeVisible();
   await expect(page.getByTestId("clock-from")).toHaveText("Puzzle");
-  await expect(page.getByRole("button", { name: "Show the move" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Show the move" })).toBeVisible(); // a way past from the start (450)
   await expect(page.getByTestId("clock-pace")).toHaveText("30 sec for each move.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 

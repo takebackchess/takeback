@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localSan, pieceFromLocal, sanFromLocal } from './notation';
+import { localSan, pieceFromLocal, sanFromLocal, typedMove } from './notation';
 import { toSan } from './game';
 import { MESSAGES } from '@/lib/i18n/messages';
 import { LOCALES } from '@/lib/i18n/config';
@@ -14,6 +14,18 @@ describe('localSan', () => {
     expect(localSan('28...Bxd5+', 'de')).toBe('28...Lxd5+');
     expect(localSan('12. exd5', 'es')).toBe('12. exd5');
     for (const l of LOCALES) for (const san of ['Kf2', 'Qd4', 'Ra2', 'Bb2', 'Nf3']) expect(sanFromLocal(localSan(san, l), l)).toBe(san);
+  });
+});
+
+// Text on the page is printed with figurines, which read English letters: a Spanish R left as typed came out as a rook (444).
+describe('typedMove', () => {
+  it('names the piece that was typed, and leaves what is no move alone', () => {
+    expect(typedMove('Rc1', 'es')).toBe('Kc1');
+    expect(typedMove('Txc1+', 'es')).toBe('Rxc1+');
+    expect(typedMove('Sf3', 'de')).toBe('Nf3');
+    expect(typedMove('Крf1', 'ru')).toBe('Kf1');
+    expect(typedMove('Rc1', 'en')).toBe('Rc1');
+    for (const s of ['Caballo', 'Rc9', 'e2e4', 'c8=D']) expect(typedMove(s, 'es')).toBe(s);
   });
 });
 

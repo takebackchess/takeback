@@ -23,6 +23,7 @@ import { recordAttempt } from '@/lib/srs';
 import type { AttemptRow } from '@/lib/types';
 import { figurines } from '@/components/chess/San';
 import { BOARD_COLS } from '@/components/puzzle/PuzzleBoard';
+import SoloBar from '@/components/puzzle/SoloBar';
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 
@@ -79,7 +80,7 @@ function DefencePage() {
 
   const san = (uci: string) => (pos && toSan(pos.fen, uci)) ?? uci;
   const best = result?.top[0];
-  const line = useDrillLine(pos?.fen, best && (best.pv ?? [best.uci]));
+  const line = useDrillLine(pos?.fen, best && (best.pv ?? [best.uci]), result ? { uci: result.uci, sign: result.grade === 'unknown' ? undefined : result.credit === 1 ? 'right' : result.credit ? '?!' : 'wrong' } : undefined);
 
   const outcomeText = (r: Result) => t(r.grade === 'unknown' && r.top[0]?.uci === r.uci ? 'puzzles.defence.grade.unsure' : `puzzles.defence.grade.${r.grade}`, { played: r.played });
 
@@ -146,16 +147,17 @@ function DefencePage() {
   else {
     const p = pos;
     body = (
+      <><SoloBar />
       <div className={BOARD_COLS}>
         <div className="min-w-0">
           <p className="sr-only" data-testid="defence-position">{describePosition(line.view?.fen ?? p.fen, t)}</p>
-          <Board fen={line.view?.fen ?? p.fen} lastMove={line.view?.last} orientation={p.userColor} interactive={!result && !grading} announce={false}
-            arrows={best && !line.view ? [{ from: best.uci.slice(0, 2), to: best.uci.slice(2, 4) }] : undefined}
+          <Board fen={line.view?.fen ?? p.fen} lastMove={line.view?.last} mark={line.mark} orientation={p.userColor} interactive={!result && !grading} announce={false}
+            arrows={best && best.uci !== result?.uci && !line.at ? [{ from: best.uci.slice(0, 2), to: best.uci.slice(2, 4) }] : undefined}
             onMove={(from, to, promotion) => void guess(from + to + (promotion ?? ''))} />
         </div>
         <div className="min-w-0 space-y-5">
           <div className="min-w-0 space-y-1">
-            <p className="text-sm text-ink-soft tabular-nums">{t('puzzles.defence.count', { n: i + 1 })}</p>
+            <p className="solo-off text-sm text-ink-soft tabular-nums">{t('puzzles.defence.count', { n: i + 1 })}</p>
             <h2 className="text-title font-semibold">{prompt}</h2>
             <p data-testid="defence-status">{t('puzzles.defence.status')}</p>
           </div>
@@ -192,7 +194,7 @@ function DefencePage() {
             </DrillResult>
           )}
         </div>
-      </div>
+      </div></>
     );
   }
 

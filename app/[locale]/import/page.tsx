@@ -46,7 +46,7 @@ export default function ImportPage() {
   const [calibrated, setCalibrated] = useState<Calibration>(); // the level this import set from your ratings
   const [names, setNames] = useState(''); // your names in PGN files: with them, each game's colour comes from its players
   const [players, setPlayers] = useState<string[]>(); // who plays in the pasted games that have none of your names
-  const [stored, setStored] = useState(0); // games in this browser: the title says how many once there are any
+  const [stored, setStored] = useState<number>(); // games in this browser: the title says how many once there are any
   const [oldest, setOldest] = useState<{ [S in Site]?: number }>({}); // when the named player's oldest stored game was played
   const [sync, setSync] = useState<SyncResult | null>(null); // account sync has a limit, unlike this browser
   const t = useT();
@@ -66,6 +66,7 @@ export default function ImportPage() {
 
   // Pre-fill the usernames from /settings, unless the field was already typed in.
   useEffect(() => {
+    db.games.count().then(setStored, () => {}); // not after the sign-in check below: it may wait for the network
     getUsernames().then(async (u) => {
       const saved = await getPgnNames().catch(() => '');
       // no saved name, but signed in with Lichess: use that account
@@ -215,7 +216,8 @@ export default function ImportPage() {
 
   return (
     <main className="px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
-      <PageHeader art="import" title={<span className={`block ${sheetTitle()}`}>{stored ? t('import.titleCount', { count: stored }) : t('import.title')}</span>} lead={t('import.lead')} />
+      <PageHeader art="import" title={<span className={`block ${sheetTitle()}`}>{stored ? t('import.titleCount', { count: stored }) : t('import.title')}</span>} lead={t('import.lead')}
+        actions={stored === 0 && <ButtonLink href="/openings/play">{t('nav.play')}</ButtonLink>} />
       {/* the result, once there is one, between the title and the sheet */}
       <div ref={result} tabIndex={-1} className={`scroll-mt-24 outline-none ${status ? 'mb-6 space-y-3' : ''}`}>
         <p aria-live="polite" data-testid="import-status" className="font-bold">{status}</p>

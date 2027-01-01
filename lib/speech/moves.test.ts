@@ -17,7 +17,7 @@ describe('moveWords', () => {
   it.each([
     ['Nf3', 'Knight f3'],
     ['e4', 'e4'],
-    ['exd5', 'Pawn takes d5'],
+    ['exd5', 'Pawn from e takes d5'],
     ['O-O', 'Castles kingside'],
     ['O-O-O', 'Castles queenside'],
     ['Qe7+', 'Queen e7, check'],
@@ -25,7 +25,7 @@ describe('moveWords', () => {
     ['Nbd2', 'Knight from b to d2'],
     ['N1d2', 'Knight from 1 to d2'],
     ['Nxd5', 'Knight takes d5'],
-    ['exd8=Q', 'Pawn takes d8 promotes to queen'],
+    ['exd8=Q', 'Pawn from e takes d8 promotes to queen'],
     ['O-O+', 'Castles kingside, check'],
   ])('%s -> %s', (san, words) => expect(moveWords(san, en)).toBe(words));
   it('speaks the page language, as the tablebase reply is read out', () => {

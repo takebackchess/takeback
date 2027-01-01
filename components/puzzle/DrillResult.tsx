@@ -12,21 +12,25 @@ import type { Score } from '@/lib/types';
 import { keyIs } from '@/lib/keys';
 import { figurines } from '@/components/chess/San';
 import ResultBlock from '@/components/puzzle/ResultBlock';
+import { markOn, type Sign } from '@/components/review/MoveSign';
 
 // One result screen for the drills from your games (threat, deep, positional, defence): the verdict, the drill's own
 // detail, the engine line to step through on the board, the game move and what it cost, then Next.
 
 /** The engine line's step, kept by the page so its board can show it; a new line starts again from its position.
- *  Keyed by the line's text, not its array, so a caller passing a fresh array each render doesn't reset the step. */
-export function useDrillLine(fen: string | undefined, moves: string[] | undefined) {
+ *  Keyed by the line's text, not its array, so a caller passing a fresh array each render doesn't reset the step.
+ *  Until the first step the board keeps your own move, `answer`, in the colour of its sign. */
+export function useDrillLine(fen: string | undefined, moves: string[] | undefined, answer?: { uci: string; sign?: Sign }) {
   const key = fen && moves ? `${fen}|${moves.join(' ')}` : '';
   const steps = useMemo(() => (fen && moves ? lineSteps(fen, moves) : []), [fen, moves]);
   const [pos, setPos] = useState({ key, at: 0, moved: false });
   const same = pos.key === key;
   const at = same ? Math.min(pos.at, steps.length) : 0;
+  const yours = fen && answer && !at && !(same && pos.moved) ? lineSteps(fen, [answer.uci])[0] : undefined;
   return {
     fen: fen ?? '', steps, at, moved: same && pos.moved,
-    view: at ? steps[at - 1] : undefined, // the board shows this while stepping, the puzzle's position at the start
+    view: at ? steps[at - 1] : yours, // the board shows this while stepping, the puzzle's position at the start
+    mark: markOn(yours?.last, answer?.sign),
     go: (to: number) => setPos({ key, at: Math.max(0, Math.min(steps.length, to)), moved: true }),
   };
 }
@@ -90,7 +94,7 @@ export default function DrillResult({ testid, verdict, line, lineLabel, orientat
           // at 128px they sat on the pieces of the edge squares
           <div className="flex items-start gap-3">
           <div aria-hidden="true" className="w-32 shrink-0 lg:hidden [&_coords]:!hidden" data-testid="drill-mini-board">
-            <Board fen={line.view?.fen ?? line.fen} lastMove={line.view?.last} orientation={orientation} interactive={false} announce={false} />
+            <Board fen={line.view?.fen ?? line.fen} lastMove={line.view?.last} mark={line.mark} orientation={orientation} interactive={false} announce={false} />
           </div>
           {/* aria-disabled, not disabled: a focused button that disabled itself would drop keyboard focus to the page */}
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">

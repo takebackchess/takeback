@@ -53,7 +53,10 @@ test("endgame syllabus: play a key-squares position to a win against the tableba
     await expect(input).not.toHaveAttribute("aria-disabled", "true");
     await input.fill(mine);
     await input.press("Enter");
+    await expect(page.locator('[data-sign="right"]').first()).toBeVisible(); // it keeps the win: green
     await expect(moves).toContainText(theirs);
+    await expect(page.locator("[data-sign]")).toHaveCount(0); // the reply is only the last move: yellow
+    await expect(page.locator("cg-board square.last-move")).toHaveCount(2);
   }
   await expect(input).not.toHaveAttribute("aria-disabled", "true");
   await input.fill("d8=Q");

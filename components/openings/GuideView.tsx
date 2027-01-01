@@ -7,6 +7,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import Link from '@/components/LocaleLink';
 import MoveInput from '@/components/play/MoveInput';
 import ResultBlock from '@/components/puzzle/ResultBlock';
+import { markOn } from '@/components/review/MoveSign';
 import ResetOnHide from '@/components/ResetOnHide';
 import { Button, ButtonLink } from '@/components/ui';
 import { TabPanel, Tabs } from '@/components/ui/Tabs';
@@ -181,7 +182,7 @@ function TryLine({ g, text, head }: Part) {
   const view = flash ?? pos;
   return (
     <Split label={t('openings.tab.try')} head={head} board={(
-      <Board fen={view.fen} lastMove={view.lastMove} orientation={side(g)} interactive={mine && !flash} announce={false}
+      <Board fen={view.fen} lastMove={view.lastMove} mark={markOn(view.lastMove, flash ? 'wrong' : n && (n % 2 ? 'w' : 'b') === g.side ? 'right' : undefined)} orientation={side(g)} interactive={mine && !flash} announce={false}
         arrows={shown && !flash && usual ? [{ from: usual[0], to: usual[1] }] : []} onMove={(from, to, promo) => answer(toSan(pos.fen, from + to + (promo ?? '')))} />
     )}>
       {over ? (

@@ -6,7 +6,7 @@ const FEN = "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2";
 // one mistake of your own, due today: 2...a6 with a mate in one on the board
 async function seed(page: Page) {
   await page.goto("/plan");
-  await expect(page.getByTestId("plan-memory")).toBeVisible(); // the database exists now
+  await expect(page.getByTestId("plan-week")).toBeVisible(); // the database exists now
   await page.evaluate((fen) => new Promise<void>((res, rej) => {
     const open = indexedDB.open("blindspot");
     open.onsuccess = () => {

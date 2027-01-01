@@ -52,8 +52,7 @@ export default function FirstWeek({ lead = false }: { lead?: boolean }) {
   if (hidden || progress?.next === undefined) return null;
   const s = FIRST_WEEK[progress.next];
   return (
-    // after the session it steps back with the rest while a position is solved (.focus-dim)
-    <section aria-labelledby="week-h" data-testid="first-week" className={lead ? 'c-boxed' : 'focus-dim c-boxed'}>
+    <section aria-labelledby="week-h" data-testid="first-week" className="c-boxed">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
         <h2 id="week-h" className="text-title font-bold">{t('guide.week.today', { day: s.day, days: DAYS.length })}</h2>
         <ol aria-label={t('guide.week.title')} className="flex ps-[1.5px]">

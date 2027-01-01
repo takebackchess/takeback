@@ -116,7 +116,7 @@ export default function RunResult({ played, score, children }: { played: Played[
                     {open === i && (
                       <tr><td colSpan={6} className="pb-6 pt-4">
                         {/* its own id: a streak's last puzzle may still be on the board above. Next opens the run's next puzzle; nothing is saved */}
-                        <PuzzleBoard id={`replay-${x.puzzle.id}`} start={toSessionStart(x.puzzle)} themes={x.puzzle.themes} game={x.puzzle.game} onDone={() => {}}
+                        <PuzzleBoard inPage id={`replay-${x.puzzle.id}`} start={toSessionStart(x.puzzle)} themes={x.puzzle.themes} game={x.puzzle.game} onDone={() => {}}
                           onNext={() => setOpen(i + 1 < played.length ? i + 1 : undefined)} />
                       </td></tr>
                     )}

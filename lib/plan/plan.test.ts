@@ -28,7 +28,8 @@ const att = (mode: AttemptRow['mode'], t: number) => ({ puzzleId: 'p', mode, sol
 const mem = (t: number) => ({ pieces: 4, seconds: 10, source: 'real', accuracy: 1, at: t }) as MemoryRunRow;
 const min = (m: number) => m * 60_000;
 
-beforeEach(async () => { await Promise.all(db.tables.map((t) => t.clear())); });
+// a half-hour day, as these tests were written for; never chosen, so nothing counts as the player's own pick
+beforeEach(async () => { await Promise.all(db.tables.map((t) => t.clear())); await db.settings.put({ key: 'budget', value: 30 }); });
 
 describe('makePlan', () => {
   it('adds one review row for everything due, capped', () => {

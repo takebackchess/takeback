@@ -8,7 +8,13 @@ test("profile page shows tactic rates with sample sizes and a chart over time", 
   await page.goto("/profile");
   // the title is a fact: two games are too few for a pattern to rank as a leak
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 games so far. Blind spots show here from about 20.");
-  // the overview: your patterns against your games, with the verdicts; the rest is one tab away
+  // the first page: an empty short list and four ways further, no speed filter and no figures
+  await expect(page.getByTestId("short-list").getByRole("link", { name: "Import your games" })).toHaveAttribute("href", "/import");
+  await expect(page.getByRole("group", { name: "Speeds on these pages" })).toHaveCount(0);
+  await expect(page.getByTestId("ledger")).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Profile sections" }).locator('a[href="/profile/patterns"]').click();
+  await expect(page).toHaveURL(/\/profile\/patterns$/);
+  // the patterns against your games, with the verdicts
   await expect(page.getByTestId("ledger")).toBeVisible();
   await expect(page.getByTestId("leaks").getByRole("heading", { name: "Your blind spots", level: 2 })).toBeVisible();
   await expect(page.getByTestId("openings")).toHaveCount(0);
@@ -29,8 +35,6 @@ test("profile page shows tactic rates with sample sizes and a chart over time", 
   const squares = plain.getByRole("link", { name: /: (went wrong|handled)$/ });
   await expect(squares).toHaveCount(2);
   for (const a of await squares.all()) await expect(a).toHaveAttribute("href", /\/games\/[^/]+\?ply=\d+$/);
-  await page.getByRole("navigation", { name: "Profile sections" }).getByRole("link", { name: "Patterns" }).click();
-  await expect(page).toHaveURL(/\/profile\/patterns$/);
   // the title is a fact: with two games no pattern has come up in the 10 a rate needs
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 games analysed; no pattern has come up in 10 games yet.");
   await expect(page.getByRole("navigation", { name: "Profile sections" }).getByRole("link", { name: "Patterns" })).toHaveAttribute("aria-current", "page");
@@ -94,7 +98,7 @@ test("profile page shows tactic rates with sample sizes and a chart over time", 
   await expect(openings.locator("tbody tr:has(td)")).toHaveCount(0);
   await speeds.getByRole("button", { name: "Blitz" }).click();
   await expect(openings.locator("tbody tr:has(td)")).toHaveCount(2);
-  await page.getByRole("navigation", { name: "Profile sections" }).getByRole("link", { name: "Overview" }).click();
+  await page.getByRole("navigation", { name: "Profile sections" }).getByRole("link", { name: "Patterns" }).click();
   await expect(page.getByTestId("ledger")).toBeVisible();
   await expect(page.getByRole("group", { name: "Speeds on these pages" }).getByRole("button", { name: "Blitz" })).toHaveAttribute("aria-pressed", "true");
   await speeds.getByRole("button", { name: "All counted speeds" }).click();

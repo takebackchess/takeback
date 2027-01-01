@@ -10,7 +10,6 @@ import { splitLocale } from '@/lib/i18n/config';
 import { SET_END_EVENT } from '@/lib/setEndEvent';
 import type { MsgKey } from '@/lib/i18n/t';
 import { usePrefs } from '@/components/prefs/PrefsProvider';
-import { setSolo } from '@/lib/solo';
 import { saveResult } from '@/lib/saving';
 import { skipOtto } from '@/lib/settings';
 
@@ -34,11 +33,11 @@ const groups = (strong: boolean): Group[] => [
     ['/import', 'nav.import'], ['/settings', 'nav.settings'], ['/homework', 'homework.title'], ['/learn#glossary', 'footer.learn']] },
 ];
 
-// The beginner's Index: one page for today's work (Today), and what a first month needs.
+// The beginner's Index: today's work (Today, or the plan for more time), and what a first month needs.
 const FEW: Group[] = [
-  { key: 'nav.group.start', links: [['/', 'nav.home'], ['/otto', 'otto.nav'], ['/guide', 'nav.guide']] },
+  { key: 'nav.group.start', links: [['/', 'nav.home'], ['/plan', 'nav.plan'], ['/otto', 'otto.nav'], ['/guide', 'nav.guide']] },
   { key: 'nav.group.train', links: [['/puzzles', 'nav.puzzles'], ['/openings/find', 'openings.find.title'], ['/openings/play', 'nav.play'], ['/learn', 'learn.lessons.title']] },
-  { key: 'nav.group.more', links: [['/games', 'nav.games'], ['/import', 'nav.import'], ['/settings', 'nav.settings']] },
+  { key: 'nav.group.more', links: [['/games', 'nav.games'], ['/profile', 'nav.profile'], ['/import', 'nav.import'], ['/settings', 'nav.settings']] },
 ];
 
 // The review queue's size beside "Due today", read again a moment after each page change and each
@@ -83,7 +82,6 @@ const row = (on: boolean) =>
 // boundary with <NavBar path={null} /> (no current item) as the static shell.
 export default function Nav() {
   const path = usePathname();
-  useEffect(() => () => setSolo(false), [path]); // focus mode belongs to the page it was started on
   return <NavBar path={path} due={useDue(path)} />;
 }
 
@@ -92,7 +90,8 @@ export function NavBar({ path, due = 0 }: { path: string | null; due?: number })
   const { level, chosen, setLevel } = usePrefs();
   // a beginner's Index is one short list; the rest is one press away (353)
   const [all, setAll] = useState(false), short = level === 'new' && !all;
-  const GROUPS = short ? FEW : groups(level === 'strong');
+  // what came back stands in the short one too, while there is any: else its dot says nothing (363)
+  const GROUPS = short ? FEW.map((g, i): Group => (i || !due ? g : { ...g, links: [...g.links, ['/due', 'nav.due']] })) : groups(level === 'strong');
   const here = path && splitLocale(path)[1];
   const under = (href: string) => (href === '/' ? here === '/' : here === href || !!here?.startsWith(href + '/'));
   // the deepest link that holds the page: on /puzzles/repertoire that is Your repertoire, not Puzzles
@@ -138,7 +137,8 @@ export function NavBar({ path, due = 0 }: { path: string | null; due?: number })
         {/* someone new gets Otto's comic and one door to all the rest, kept open once used: no menu, no pages of the daily loop (globals.css .nav-visit) */}
         <p className="nav-visit ms-auto text-on-hall [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:font-semibold [&>a]:text-on-hall [&>a]:underline [&>a]:underline-offset-4">
           {/* from the first page, by someone who has said nothing: the puzzles behind it begin easy (347) */}
-          <Link href="/more" onClick={() => { if (here === '/' && !chosen) setLevel('new', true).catch(() => {}); void saveResult(skipOtto()).catch(() => {}); }}><span>{t('otto.skip')}</span><span>{t('otto.toApp')}</span></Link>
+          {/* "To the app" after a finished page (.o-end, as in globals.css) skips nothing: tomorrow's page still comes (451) */}
+          <Link href="/more" onClick={() => { if (here === '/' && !chosen) setLevel('new', true).catch(() => {}); if (!document.querySelector('.o-end')) void saveResult(skipOtto()).catch(() => {}); }}><span>{t('otto.skip')}</span><span>{t('otto.toApp')}</span></Link>
         </p>
         <ul className="nav-days hidden items-center gap-x-1 lg:flex">
           {MAIN.map(([href, key]) => (

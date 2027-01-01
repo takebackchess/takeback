@@ -4,7 +4,11 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import Link from '@/components/LocaleLink';
 import { Chess } from 'chess.js';
 import Board from '@/components/Board';
+import { describePosition } from '@/lib/puzzles/describe';
 import MoveInput from '@/components/play/MoveInput';
+import { BOARD_COLS } from '@/components/puzzle/PuzzleBoard';
+import SoloBar from '@/components/puzzle/SoloBar';
+import { markOn, type Sign } from '@/components/review/MoveSign';
 import ResetOnHide from '@/components/ResetOnHide';
 import ResultBlock from '@/components/puzzle/ResultBlock';
 import { Button, LoadFailed, PageHeader } from '@/components/ui';
@@ -21,6 +25,8 @@ import type { T as Translate } from '@/lib/i18n/t';
 import { errorLine } from '@/lib/saving';
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
+const LOW = 3; // points: this or less is a wrong move
+const HOLD_MS = 1200; // your move stays on the board in its colour this long, then the game goes on
 const FIRST_GUESS = 10; // plies before move 6 are played for you (ruling 6)
 
 const surname = (name: string) => name.split(' ').at(-1)!;
@@ -54,6 +60,7 @@ function scorer() {
 }
 
 type Feedback = { ply: number; guess: string; pts: number; master: string; reply?: string };
+type Shown = { fen: string; last: [string, string]; sign?: Sign }; // your move on the board: being scored, then in its colour
 type Run = { game: Classic; side: 'w' | 'b'; ply: number; score: number; max: number; last?: Feedback; over: boolean };
 
 /** Plays the moves that are not yours: the opening, and the opponent's replies. */
@@ -112,11 +119,13 @@ function Guess() {
   const [run, setRun] = useState<Run>();
   const [thinking, setThinking] = useState(false);
   const [failed, setFailed] = useState<string>(); // the guess to score again
+  const [shown, setShown] = useState<Shown>();
   const [saveError, setSaveError] = useState('');
   const [round, setRound] = useState(0);
   const [engine] = useState(scorer);
   const gen = useRef(0); // bumped on finish, new game and unmount: late scores are dropped
   const heading = useRef<HTMLSpanElement>(null);
+  const stage = useRef<HTMLElement>(null);
 
   useEffect(() => () => { gen.current++; engine.dispose(); }, [engine]);
   // "Guess the whole game" in a lesson names the game in the address
@@ -129,14 +138,24 @@ function Guess() {
     loadClassics().then((g) => { if (alive) { setGames(g); named(g); } }, (e) => alive && setLoadError((e as Error).message));
     return () => { alive = false; };
   }, []);
-  // a new game focuses its title; a finished one, its ResultBlock
-  useEffect(() => { if (!run?.over) heading.current?.focus({ preventScroll: true }); }, [run?.over, run?.game.id]);
+  // a new game focuses its title (the board's section while the page is cleared); a finished one, its ResultBlock
+  useEffect(() => {
+    if (run?.over) return;
+    heading.current?.focus({ preventScroll: true });
+    if (document.activeElement !== heading.current) stage.current?.focus({ preventScroll: true });
+  }, [run?.over, run?.game.id]);
+  useEffect(() => {
+    if (!shown?.sign) return;
+    const timer = setTimeout(() => setShown(undefined), HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [shown]);
 
   const pos = useMemo(() => (run ? fenAt(run.game, run.ply) : undefined), [run]);
 
   function finish(r: Run) {
     gen.current++;
     setThinking(false);
+    setShown(undefined);
     setFailed(undefined);
     setRun({ ...r, over: true });
     if (r.max > 0) save(r);
@@ -153,17 +172,21 @@ function Guess() {
     const master = r.game.moves[r.ply];
     const mine = ++gen.current;
     setFailed(undefined);
+    const c = new Chess(pos.fen), m = c.move(san);
+    const move = { fen: c.fen(), last: [m.from, m.to] as [string, string] };
     let pts = 10;
     if (san !== master) {
       setThinking(true);
+      setShown(move);
       try {
         const after = (m: string) => { const c = new Chess(pos.fen); c.move(m); return c.fen(); };
-        const yours = await engine.evalFor(after(san), r.side);
+        const yours = await engine.evalFor(move.fen, r.side);
         const theirs = await engine.evalFor(after(master), r.side);
         pts = points(yours, theirs);
       } catch {
         if (mine !== gen.current) return;
         setThinking(false);
+        setShown(undefined);
         return setFailed(san);
       }
       if (mine !== gen.current) return;
@@ -173,6 +196,7 @@ function Guess() {
     const next = advance({ ...r, ply: r.ply + 1, score: r.score + pts, max: r.max + 10, last });
     if (next.over) finish(next);
     else setRun(next);
+    setShown({ ...move, sign: pts === 10 ? 'right' : pts > LOW ? '?!' : 'wrong' });
   }
 
   function start(g: Classic) {
@@ -180,6 +204,7 @@ function Guess() {
     setFailed(undefined);
     setSaveError('');
     setThinking(false);
+    setShown(undefined);
     void loadWords(g.id, locale).then((w) => setNotes({ id: g.id, at: w.notes }), () => {}); // without them the game still goes on
     setRound((n) => n + 1);
     setRun(advance({ game: g, side: guessSide(g), ply: 0, score: 0, max: 0, over: false }));
@@ -205,31 +230,36 @@ function Guess() {
   const note = last && notes?.id === game.id ? notes.at[last.ply + 1] : undefined;
   const masterName = surname(side === 'w' ? game.white : game.black);
   const yourTurn = !run.over && !thinking;
+  const leave = () => { gen.current++; setShown(undefined); setRun(undefined); };
 
   return (
     <main className={MAIN}>
       {/* focus lands on the title when a game starts; PageHeader's h1 takes no ref, so its text does */}
       <PageHeader title={<span ref={heading} tabIndex={-1} className="outline-none">{title(game)}</span>} lead={<>{place(t, game)}, {game.year}. {youPlay(t, side, masterName)}</>} />
-      <section aria-label={t('masters.guess.game')} className="board-side grid gap-6 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,600px)_minmax(0,1fr)] lg:gap-x-10">
+      {/* Stop keeps what is scored so far, as Finish does; a finished game brings the page back */}
+      {!run.over && <SoloBar onStop={() => (run.max ? finish(run) : leave())} />}
+      <section ref={stage} tabIndex={-1} aria-label={t('masters.guess.game')} className={`${BOARD_COLS} outline-none`}>
         <div>
           <Board
             key={round}
-            fen={pos!.fen}
+            fen={(shown ?? pos!).fen}
             orientation={side === 'w' ? 'white' : 'black'}
-            interactive={yourTurn}
-            lastMove={pos!.last}
+            interactive={yourTurn && !shown}
+            lastMove={(shown ?? pos!).last}
+            mark={markOn(shown?.last, shown?.sign)}
             announce={false}
             onMove={(from, to, promotion) => { const san = toSan(pos!.fen, from + to + (promotion ?? '')); if (san) void guess(san); }}
           />
+          <p className="sr-only" data-testid="guess-position">{describePosition(pos!.fen, t)}</p>
         </div>
         <div className="min-w-0 space-y-5">
-          {!run.over && <p className="text-title font-semibold tabular-nums" data-testid="guess-score">{scoreText}</p>}
+          {!run.over && <p className="solo-off text-title font-semibold tabular-nums" data-testid="guess-score">{scoreText}</p>}
           <div aria-live="polite" className="space-y-3">
             {last && (
               <div className="space-y-2">
                 <p className="tabular-nums">
                   <T k="masters.guess.feedback" vars={{ no: moveNo(last.ply), guess: last.guess, name: masterName, master: last.master }} components={{ n: bdi, b: (s) => <strong><bdi>{s}</bdi></strong> }} />{' '}
-                  <strong className={`font-num ${last.pts <= 3 ? 'text-danger' : ''}`}><bdi>{last.pts} / 10</bdi></strong>
+                  <strong className={`font-num ${last.pts <= LOW ? 'text-danger' : ''}`}><bdi>{last.pts} / 10</bdi></strong>
                 </p>
                 {note && <p className="text-ink-soft">{figurines(note)}</p>}
                 {last.reply && !run.over && <p className="text-ink-soft tabular-nums"><T k="masters.guess.reply" vars={{ no: moveNo(last.ply + 1), move: last.reply }} components={{ m: bdi }} /></p>}
@@ -247,13 +277,13 @@ function Guess() {
           {run.over ? (
             <ResultBlock verdict={scoreText} verdictTestid="guess-result" actions={<>
               <Button variant="primary" onClick={() => start(game)}>{t('masters.guess.playAgain')}</Button>
-              <Button variant="quiet" onClick={() => { gen.current++; setRun(undefined); }}>{t('masters.guess.another')}</Button>
+              <Button variant="quiet" onClick={leave}>{t('masters.guess.another')}</Button>
             </>} />
           ) : (
             <>
               <p className="font-bold"><T k="masters.guess.question" vars={{ no: moveNo(run.ply), name: masterName }} components={{ n: bdi }} /></p>
               <MoveInput fen={pos!.fen} onMove={(san) => void guess(san)} disabled={!yourTurn} />
-              <Button onClick={() => finish(run)}>{t('masters.guess.finish')}</Button>
+              <Button className="solo-off" onClick={() => finish(run)}>{t('masters.guess.finish')}</Button>
             </>
           )}
         </div>

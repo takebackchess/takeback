@@ -120,7 +120,7 @@ test("the whole board and the move box are in the window without scrolling", asy
   }
 });
 
-test("focus: only the board and the move box, through the next puzzle, until Esc or another page", async ({ page }) => {
+test("focus: only the board and the move box, through the next puzzle, until everything is asked back or another page", async ({ page }) => {
   await servePuzzles(page);
   await page.setViewportSize({ width: 1366, height: 700 });
   await page.goto("/puzzles/rated");
@@ -148,9 +148,8 @@ test("focus: only the board and the move box, through the next puzzle, until Esc
   await expect(status).toContainText("Your turn");
   await expect(nav).toBeHidden();
 
-  await page.getByLabel("Your move").press("Escape"); // from inside the move box too
+  await page.getByTestId("solo-all").click();
   await expect(nav).toBeVisible();
-  await page.getByLabel("Your move").blur();
   await page.keyboard.press("z");
   await expect(nav).toBeHidden();
   await page.keyboard.press("z");
@@ -164,8 +163,7 @@ test("focus: only the board and the move box, through the next puzzle, until Esc
   // a page change inside the app ends it too
   await page.getByTestId("first-drill").getByRole("link", { name: "Solve this position" }).click();
   await expect(status).toContainText("Your turn");
-  await page.keyboard.press("z");
-  await expect(nav).toBeHidden();
+  await expect(nav).toBeHidden(); // the choice is remembered
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: "Puzzles", exact: true })).toBeVisible();
   await expect(nav).toBeVisible();
@@ -645,6 +643,7 @@ test("repertoire: an imported PGN is drilled move by move, the reply played for 
   const status = page.getByTestId("puzzle-status");
   // W21: shallowest first: 2. c4 after 1... Nf6 comes before 3. Nc3
   await expect(status).toContainText("Black played Nf6. Your repertoire move?");
+  await expect(page.getByRole("button", { name: "Show solution" })).toBeVisible(); // a way past from the start (450)
   await expect(page.getByTestId("calc-toggle")).toHaveCount(0);
   // a sound move that is not the file's is no mistake: said so, nothing recorded, and you try again
   const attempts = () => page.evaluate(() => new Promise<number>((res) => { const o = indexedDB.open("blindspot"); o.onsuccess = () => { const q = o.result.transaction("puzzleAttempts").objectStore("puzzleAttempts").count(); q.onsuccess = () => { res(q.result); o.result.close(); }; }; }));
@@ -652,6 +651,7 @@ test("repertoire: an imported PGN is drilled move by move, the reply played for 
   await typeMove(page, "g1f3");
   await expect(status).toHaveText("Nf3 is a good move too, but not the one in your line. Try again.", { timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Next line" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Show solution" })).toBeVisible();
   expect(await attempts()).toBe(before);
   await typeMove(page, "g2g4");
   await expect(status).toContainText("Not in your file (g4). Your move here is c4.", { timeout: 20_000 });
@@ -670,6 +670,10 @@ test("repertoire: an imported PGN is drilled move by move, the reply played for 
   await expect(status).toContainText("Not in your file (g4). Your move here is Nc3.", { timeout: 20_000 });
   await page.getByRole("button", { name: "Next line" }).click();
   await expect(page.getByText("Line 2 of 2")).toBeVisible();
+  await page.getByRole("button", { name: "Show solution" }).click();
+  await expect(status).toContainText("The solution from the start");
+  await expect(page.getByTestId("puzzle-solution")).toContainText("d4");
+  await expect(page.getByRole("button", { name: "Next line" })).toBeVisible();
   await page.getByRole("button", { name: "Back to single moves" }).click();
   // delete asks first, then the repertoire and its lines are gone
   await page.getByRole("tab", { name: "Files" }).click();
@@ -888,6 +892,22 @@ test("coming back to the page after a miss gives a fresh puzzle, without the las
   await expect(status).toContainText("Your turn");
   await expect(page.getByLabel("Your move")).toBeEditable();
   await expect(page.getByTestId("puzzle-rating")).not.toContainText(/\(-\d+\)/);
+});
+
+test("repertoire: Show solution before any try counts as a miss, and Next line goes on (450)", async ({ page }) => {
+  await page.goto("/puzzles/repertoire");
+  const form = page.getByRole("form", { name: "Import a prepared repertoire" });
+  await form.getByLabel("PGN", { exact: true }).fill("1. d4 d5 2. c4 *");
+  await form.getByLabel("Name").fill("White: 1.d4");
+  await form.getByRole("button", { name: "Import repertoire" }).click();
+  await expect(page.getByTestId("rep-due")).toHaveText("Due: 2");
+  await page.getByRole("tab", { name: "Drill" }).click();
+  await page.getByRole("button", { name: "Show solution" }).click();
+  await expect(page.getByTestId("puzzle-status")).toContainText("The solution from the start");
+  await expect(page.getByTestId("puzzle-solution")).toContainText("d4");
+  await expect.poll(() => page.evaluate(() => new Promise<boolean[]>((res) => { const o = indexedDB.open("blindspot"); o.onsuccess = () => { const q = o.result.transaction("puzzleAttempts").objectStore("puzzleAttempts").getAll(); q.onsuccess = () => { res(q.result.map((a: { solved: boolean }) => a.solved)); o.result.close(); }; }; }))).toEqual([false]);
+  await page.getByRole("button", { name: "Next line" }).click();
+  await expect(page.getByRole("button", { name: "Show solution" })).toBeVisible();
 });
 
 test("show solution: the whole line from the start, stepped with the arrow keys, and Next is the only way on", async ({ page }) => {

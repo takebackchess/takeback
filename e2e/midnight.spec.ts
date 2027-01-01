@@ -27,7 +27,7 @@ async function seed(page: Page, dues: Date[]) {
 test("a session finished after midnight closes the day it was started on, not the new one", async ({ page }) => {
   await page.clock.install({ time: EVENING });
   await page.goto("/plan");
-  await expect(page.getByTestId("plan-memory")).toBeVisible(); // the database exists now
+  await expect(page.getByTestId("plan-week")).toBeVisible(); // the database exists now
   await seed(page, [new Date("2026-12-10T12:00:00"), new Date("2026-12-11T00:05:00")]);
   await page.goto("/");
   await page.getByRole("button", { name: "Draw panel 1" }).click();
@@ -52,7 +52,7 @@ test("a session finished after midnight closes the day it was started on, not th
 test("what was put away on Due today is asked again the next day, on a page that was never closed", async ({ page }) => {
   await page.clock.install({ time: EVENING });
   await page.goto("/plan");
-  await expect(page.getByTestId("plan-memory")).toBeVisible();
+  await expect(page.getByTestId("plan-week")).toBeVisible();
   await seed(page, [new Date("2026-12-10T12:00:00"), new Date("2026-12-10T13:00:00")]);
   await page.goto("/due");
   await expect(page.getByTestId("due-count")).toHaveText("2 due");
@@ -65,7 +65,7 @@ test("what was put away on Due today is asked again the next day, on a page that
   await expect(page.getByTestId("due-count")).toHaveText("0 of 2 done"); // skipped is not done
   await expect(page.getByTestId("due-skipped")).toHaveText("Skipped: 2. They stay due.");
   await page.goForward();
-  await expect(page.getByTestId("plan-memory")).toBeVisible(); // the address changes first: the due page is left only once this one shows
+  await expect(page.getByTestId("plan-week")).toBeVisible(); // the address changes first: the due page is left only once this one shows
   await page.clock.setFixedTime(NEXT_DAY);
   await page.goBack();
   await expect(page.locator("[data-puzzle-id]")).toHaveCount(1);
@@ -86,7 +86,7 @@ test("the home page has one main heading, for a new visitor and for a returning 
 test("a session left halfway still counts for its day", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-12-10T20:00:00") });
   await page.goto("/plan");
-  await expect(page.getByTestId("plan-memory")).toBeVisible();
+  await expect(page.getByTestId("plan-week")).toBeVisible();
   await seed(page, [new Date("2026-12-10T12:00:00"), new Date("2026-12-10T13:00:00")]);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 panels to draw.");
@@ -120,7 +120,7 @@ const kept = (page: Page) => page.evaluate(() => Object.keys(localStorage).filte
 /** Two tabs on the day's page, with three positions due. */
 async function twoTabs(a: Page) {
   await a.goto("/plan");
-  await expect(a.getByTestId("plan-memory")).toBeVisible();
+  await expect(a.getByTestId("plan-week")).toBeVisible();
   const hour = 3_600_000;
   await seed(a, [3, 2, 1].map((h) => new Date(Date.now() - h * hour)));
   const b = await a.context().newPage();

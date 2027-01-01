@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useCallback, useEffect, useRef, useState } from "react";
+import { createElement, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Chess, type Square } from "chess.js";
 import { Chessground } from "@lichess-org/chessground";
 import type { Api } from "@lichess-org/chessground/api";
@@ -22,6 +22,8 @@ type Props = {
   lastMove?: [string, string];
   /** `from` equal to `to` rings that square instead. */
   arrows?: { from: string; to: string }[];
+  /** A drawing on the corner of a square, over the pieces. */
+  mark?: { at: string; sign: ReactNode; colour: string };
   /** Announce drag moves in a live region; off when the parent announces moves itself. */
   announce?: boolean;
   /** No move sounds: a board that plays by itself. */
@@ -46,7 +48,7 @@ function view(chess: Chess) {
 
 const SQUARE = /^[a-h][1-8]$/;
 
-export default function Board({ fen, orientation = "white", onMove, interactive = true, lastMove, arrows, announce: speak = true, silent = false }: Props) {
+export default function Board({ fen, orientation = "white", onMove, interactive = true, lastMove, arrows, mark, announce: speak = true, silent = false }: Props) {
   const t = useT();
   const el = useRef<HTMLDivElement>(null);
   const api = useRef<Api>(null);
@@ -167,9 +169,11 @@ export default function Board({ fen, orientation = "white", onMove, interactive 
   return (
     <>
       {/* the printed diagram: room around the squares for the coordinates, outside the frame (globals.css) */}
-      <div dir="ltr" className="board-diagram relative w-full max-w-[var(--board-max,480px)] xl:max-w-[var(--board-max,600px)]">
+      <div dir="ltr" data-move-kind={mark && ""} style={mark && { "--move-kind": mark.colour } as React.CSSProperties}
+        className="board-diagram relative w-full max-w-[var(--board-max,480px)] xl:max-w-[var(--board-max,600px)]">
         <div className="relative">
         <div ref={el} role="img" aria-label={t("ui.board")} className="board-frame aspect-square w-full" />
+        {mark && <Corner at={mark.at} white={orientation === "white"}>{mark.sign}</Corner>}
         {picking && (
           <Picker
             col={orientation === "white" ? picking.to.charCodeAt(0) - 97 : 104 - picking.to.charCodeAt(0)}
@@ -193,14 +197,34 @@ export default function Board({ fen, orientation = "white", onMove, interactive 
   );
 }
 
+/** On the square's upper right corner, and still inside the board at its edges. */
+function Corner({ at, white, children }: { at: string; white: boolean; children: ReactNode }) {
+  const file = at.charCodeAt(0) - 97, rank = Number(at[1]);
+  const left = ((white ? file : 7 - file) + 1) * 12.5 - 3.6, top = (white ? 8 - rank : rank - 1) * 12.5 - 2.6;
+  return (
+    <span className="pointer-events-none absolute z-10 w-[6.2%]" style={{ left: `${Math.min(left, 93.8)}%`, top: `${Math.max(top, 0)}%` }}>{children}</span>
+  );
+}
+
 /** Four squares running from the promotion square toward the centre, over a dimmed board, as on lichess. */
 function Picker({ col, top, color, label, name, refs, onPick, onCancel }: {
   col: number; top: boolean; color: "white" | "black"; label: string; name: (p: Promotion) => string;
   refs: React.RefObject<(HTMLButtonElement | null)[]>; onPick: (p: Promotion) => void; onCancel: () => void;
 }) {
+  // Escape closes only this, wherever the focus is: caught before the page's own Escape, which leaves the session (456)
+  const escape = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    e.stopPropagation();
+    onCancel();
+  });
+  useLayoutEffect(() => { // from the moment it is on the screen, not a moment later
+    const h = (e: KeyboardEvent) => escape(e);
+    document.addEventListener("keydown", h, true);
+    return () => document.removeEventListener("keydown", h, true);
+  }, []);
   function key(e: React.KeyboardEvent, i: number) {
     e.stopPropagation(); // the page's own shortcuts (the review's arrows, f, n…) must not act while choosing
-    if (e.key === "Escape") return onCancel();
     // Down walks away from a top-edge square, Up away from a bottom-edge one
     const d = { ArrowDown: top ? 1 : -1, ArrowUp: top ? -1 : 1, ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (d === undefined) return;

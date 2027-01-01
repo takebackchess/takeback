@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useReturning } from '@/components/home/ReturningFlag';
 import { useT } from '@/components/i18n/I18nProvider';
+import { T } from '@/components/i18n/T';
+import Link from '@/components/LocaleLink';
 import FindDoor from '@/components/openings/FindDoor';
 import { usePrefs } from '@/components/prefs/PrefsProvider';
 import { Button, ButtonLink } from '@/components/ui';
@@ -62,6 +64,14 @@ export default function OttoHome({ home }: { home?: boolean }) {
   // the last panel's button is gone: the keyboard goes on from the page's heading (345)
   const end = useRef<HTMLHeadingElement>(null), ended = !now && moves > 0;
   useEffect(() => { if (ended) end.current?.focus({ preventScroll: true }); }, [ended]);
+  // puzzles missed beside the week come back on /due, where nobody who starts here would look (363)
+  const [due, setDue] = useState(0), idle = !!today && !now;
+  useEffect(() => {
+    if (!idle) return;
+    let live = true;
+    import('@/lib/plan/due').then(({ dueTotal }) => dueTotal()).then((n) => { if (live) setDue(n); }, () => {});
+    return () => { live = false; };
+  }, [idle]);
   if (home && returning) return null;
   // nobody said how well they play, and they may know the moves and still miss the simplest tactic: the puzzles behind this page begin easy
   const beginner = () => { if (home && !chosen) setLevel('new', true).catch(() => {}); };
@@ -122,7 +132,8 @@ export default function OttoHome({ home }: { home?: boolean }) {
       <div className="o-end" data-testid="otto-page">
         <div className="c-box o-side">
           <h1 ref={end} tabIndex={-1} className="outline-none">{replay ? t(titleKey(replay.d, book)) : over ? t('otto.done.week') : !fresh ? t('otto.done.back') : drawn === 1 ? t('otto.done.first') : t('otto.done', { n: drawn })}</h1>
-          {!replay && <p data-testid="otto-back">{n ? t('otto.missed', { count: n }) : home && over && level === 'new' ? t('otto.after') : t('otto.clean')}</p>}
+          {!replay && (n > 0 || !due || (home && over && level === 'new')) && <p data-testid="otto-back">{n ? t('otto.missed', { count: n }) : home && over && level === 'new' ? t('otto.after') : t('otto.clean')}</p>}
+          {!replay && due > 0 && <p data-testid="otto-due"><T k="otto.due" vars={{ count: due }} components={{ link: (s) => <Link className="link" href="/due">{s}</Link> }} /></p>}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             {onward && <ButtonLink variant="primary" href="/puzzles/rated">{t('home.hero.puzzles')}</ButtonLink>}
             <Button variant="secondary" onClick={() => open(shown)}>{t('otto.replay')}</Button>

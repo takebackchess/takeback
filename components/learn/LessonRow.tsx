@@ -30,7 +30,7 @@ export default function LessonRow({ id, title, lead }: { id: LessonId; title: st
     : s.checkDue === undefined ? t('learn.lesson.row.done')
       : t(s.checkDue > now ? 'learn.lesson.row.checkOn' : 'learn.lesson.row.checkWas', { date: fmt.day(s.checkDue) });
   return (
-    <Cover art={LESSON_ART[id]} href={`/learn/${id}`} label={`${t(going ? 'learn.lesson.continue' : 'learn.lesson.start')}: ${title}`} title={title} text={lead}
+    <Cover art={LESSON_ART[id]} href={`/learn/${id}`} label={s && !going ? title : `${t(going ? 'learn.lesson.continue' : 'learn.lesson.start')}: ${title}`} title={title} text={lead}
       // the line is kept for every cover: progress is read after the first paint and must not push the page down
       state={<p data-testid="lesson-state" className="min-h-5 text-sm font-semibold">{state}</p>} />
   );

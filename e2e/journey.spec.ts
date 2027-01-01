@@ -119,7 +119,7 @@ test("journey: import, review, profile, plan, every drill, report, prep, setting
     await expect(moves.nth(90)).toHaveAttribute("aria-current", "true");
     await page.keyboard.press("Home");
     await page.keyboard.press("]");
-    await expect(page.locator('[data-testid="move"][aria-current="true"]')).toHaveText(/\?/);
+    await expect(page.locator('[data-testid="move"][aria-current="true"] :is([data-sign*="?"], [data-sign="missed"])')).toBeVisible();
     await page.keyboard.press("f");
     await expect(page.locator(".cg-wrap")).toHaveClass(/orientation-black/);
     await page.keyboard.press("f");
@@ -170,14 +170,17 @@ test("journey: import, review, profile, plan, every drill, report, prep, setting
 
   await test.step("profile: every page through the section strip, details toggles", async () => {
     await page.goto("/profile");
-    await expect(page.getByTestId("leaks").getByRole("heading", { name: "Your blind spots", level: 2 })).toBeVisible();
-    await expect(page.getByTestId("ledger")).toBeVisible();
-    // V24: the season lives on the profile; two analysed games are too few for one (e2e/plan.spec.ts starts one on seeded data)
+    await expect(page.getByTestId("short-list")).toBeVisible();
+    await page.goto("/report");
+    // the season lives on the report; two analysed games are too few for one (e2e/plan.spec.ts starts one on seeded data)
     const season = page.getByRole("region", { name: "Training season" });
     await expect(season).toContainText("more games before a season can start");
     await expect(season.getByRole("button", { name: "Start the season" })).toHaveCount(0);
+    await page.goto("/profile/patterns");
+    await expect(page.getByTestId("leaks").getByRole("heading", { name: "Your blind spots", level: 2 })).toBeVisible();
+    await expect(page.getByTestId("ledger")).toBeVisible();
     const strip = page.getByRole("navigation", { name: "Profile sections" });
-    await expect(strip.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+    await expect(strip.getByRole("link", { name: "Overview" })).toHaveAttribute("href", "/profile");
     for (const [name, path] of [["Patterns", "/profile/patterns"], ["Thinking", "/profile/thinking"], ["Openings", "/profile/openings"]]) {
       await strip.getByRole("link", { name }).click();
       await expect(page).toHaveURL(new RegExp(`${path}$`));
@@ -192,11 +195,12 @@ test("journey: import, review, profile, plan, every drill, report, prep, setting
     await expect(page.getByTestId("openings").locator("tbody tr:has(td)")).toHaveCount(2);
   });
 
-  await test.step("plan: the lesson only, items link to drills", async () => {
+  await test.step("plan: the session only, the season is on the report", async () => {
     await page.goto("/plan");
-    await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+    await expect(page.getByTestId("plan-week")).toBeVisible();
     await expect(page.getByRole("region", { name: "Training season" })).toHaveCount(0);
-    await expect(page.getByRole("main").getByRole("link", { name: "Training season and progress on your profile" })).toHaveAttribute("href", "/profile");
+    await page.getByTestId("plan-more").locator("summary").click();
+    await expect(page.getByRole("main").getByRole("link", { name: "Training season and progress" })).toHaveAttribute("href", "/report#season-h");
     for (const a of await page.locator('[data-testid^="plan-"] a').all())
       expect(await a.getAttribute("href")).toMatch(/^\/[a-z]/);
   });
@@ -259,6 +263,7 @@ test("journey: import, review, profile, plan, every drill, report, prep, setting
       await typeMove(page, c.moves()[0]);
       await expect(movesList.getByRole("listitem")).toHaveCount(played.length + 2, { timeout: 30_000 });
     }
+    await expect(page.locator("cg-board square.last-move")).toHaveCount(2); // the engine's reply is marked
     expect(goal).toMatch(/Convert|Hold/);
     page.once("dialog", (d) => d.accept());
     await resign.click();
@@ -360,7 +365,7 @@ test("journey: import, review, profile, plan, every drill, report, prep, setting
     await expect(page.getByLabel("Move sounds")).not.toBeChecked();
     await expect(page.getByLabel("Move animation")).not.toBeChecked();
     await expect(page.getByRole("group", { name: "Count in stats" }).getByLabel("Blitz")).not.toBeChecked();
-    await page.goto("/profile");
+    await page.goto("/report");
     await expect(page.getByRole("region", { name: "Training season" }).getByTestId("season-games").or(page.getByText(/before a season can start/))).toBeVisible();
     await page.goto("/puzzles");
     await expect(page.getByTestId("last-streak")).toHaveText("0");

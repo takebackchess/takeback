@@ -8,7 +8,10 @@ import { buildSnapshot, cleanSnapshot, DRILL_NAMES, JUDGES, LEVEL_NAMES, SPEED_N
 import { LEVELS, SPEEDS } from '@/lib/settings';
 import { cleanHomework, COMMENT_MAX, homeworkBranch, homeworkNotes, MAX_SET_VAR_MOVES, parseHomeworkPgn } from './homework';
 import { db } from '@/lib/db';
-import { addHomework, getHomework, listHomework, nextAfter, nextIndex, recordHomework, recordShown, removeHomework, summary } from './sets';
+import { addHomework, getHomework, listHomework, nextAfter, nextIndex, recordHomework, recordShown, removeHomework, solvedLine, summary, type HomeworkSet } from './sets';
+import { MESSAGES } from '@/lib/i18n/messages';
+import type { Locale } from '@/lib/i18n/config';
+import { createT } from '@/lib/i18n/t';
 
 // an id in the selection half (lib/rates.ts measured), which the leaks are ranked on
 const sel = (id: string) => { let s = id; for (let k = 0; measured(s); k++) s = `${id}~${k}`; return s; };
@@ -304,5 +307,28 @@ describe('homework variations and comments', () => {
     expect(one({ comment: 'x'.repeat(COMMENT_MAX + 50) })?.comment).toHaveLength(COMMENT_MAX);
     expect(one({ comment: 42 })).toEqual(base);
     expect(one({ comment: ctl })).toEqual(base);
+  });
+});
+
+describe('solvedLine, the result in words for the coach (459)', () => {
+  const said = (marks: string, locale: Locale = 'en') => solvedLine({
+    positions: [...marks].map(() => ({ fen: '', solution: [] })),
+    results: Object.fromEntries([...marks].map((m, i) => [i, { first: m === 'f', solved: m === 'f' || m === 'l', ...(m === 's' ? { shown: true } : {}) }])),
+  } as unknown as HomeworkSet, createT(locale, MESSAGES[locale]), locale);
+
+  it('names the puzzles, one or several', () => {
+    expect(said('fsfl')).toBe('Solved: puzzles 1, 3 and 4. Missed: puzzle 2.');
+    expect(said('sfx')).toBe('Solved: puzzle 2. Missed: puzzles 1 and 3.');
+    expect(said('ffff')).toBe('All solved.');
+    expect(said('sx')).toBe('None solved.');
+    expect(said('f')).toBe('Solved: puzzle 1.');
+    expect(said('s')).toBe('Missed: puzzle 1.');
+  });
+
+  it('in every language, also for 21 puzzles', () => {
+    expect(said('fsfl', 'de')).toBe('Gelöst: Aufgaben 1, 3 und 4. Nicht gelöst: Aufgabe 2.');
+    expect(said('fsfl', 'es')).toBe('Resueltas: posiciones 1, 3 y 4. Fallada: posición 2.');
+    expect(said('fsfl', 'ru')).toBe('Решены: задачи 1, 3 и 4. Не решена: задача 2.');
+    expect(said('f'.repeat(21) + 's', 'ru')).toMatch(/^Решены: задачи 1, .* и 21\. Не решена: задача 22\.$/);
   });
 });

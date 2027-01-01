@@ -50,6 +50,12 @@ export function toSan(fen: string, text: string): string | null {
 /** A promotion typed without its piece, with a queen: the example "Which piece?" gives. Null when it is something else. */
 export const asQueen = (fen: string, text: string) => toSan(fen, `${text.trim().replace(/[+#]$/, '')}=Q`);
 
+/** The last move's two squares, for the board's yellow. */
+export function lastMove(s: GameState): [string, string] | undefined {
+  const m = replay(s).history({ verbose: true }).at(-1);
+  return m && [m.from, m.to];
+}
+
 /** Plays legal SAN moves; a finished game is returned unchanged. Throws on an illegal move. The game so far is replayed
  *  once, however many moves follow (238). */
 export function apply(s: GameState, ...sans: string[]): GameState {

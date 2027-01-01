@@ -109,7 +109,7 @@ export default function CyclePage() {
         {short > 0 && <p data-testid="cycle-short">{t('puzzles.cycle.short', { count: short })}</p>}
         {puzzle ? (
             <PuzzleBoard lead={
-              <p role="status" data-testid="cycle-progress" className="text-ink-soft tabular-nums">
+              <p role="status" data-testid="cycle-progress" className="solo-off text-ink-soft tabular-nums">
                 {t('puzzles.cycle.progress', { n, i: Math.min(at + 1, total), total, time: dur(c.ms) })}
               </p>} key={slot} id={puzzle.id} start={toSessionStart(puzzle)} themes={puzzle.themes} game={puzzle.game}
               onDone={onDone} onNext={() => setAt(current(set).done)} />

@@ -143,7 +143,7 @@ test("the plan's five times stand three and two, never one alone (192)", async (
   for (const [path, width] of [["/plan", 1366], ["/de/plan", 1366], ["/plan", 390], ["/de/plan", 375]] as const) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(path);
-    const cells = page.getByTestId("plan-adjust").getByRole("radio").filter({ hasText: /min/i });
+    const cells = page.getByTestId("plan-pick").locator("label");
     await expect(cells).toHaveCount(5);
     const tops = await cells.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     expect(new Set(tops.slice(0, 3)).size, path).toBe(1);
@@ -155,7 +155,7 @@ test("high contrast shows the squares, the chosen option and your colour (107, 1
   await seed(page, 2, 0);
   await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
   await page.goto("/plan");
-  const bg = (checked: boolean) => page.getByRole("radiogroup", { name: "Time today" }).locator(`[aria-checked="${checked}"]`).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  const bg = (checked: boolean) => page.getByTestId("plan-pick").locator(`label:has(input${checked ? ":checked" : ":not(:checked)"})`).first().evaluate((e) => getComputedStyle(e).backgroundColor);
   await expect.poll(async () => (await bg(true)) !== (await bg(false))).toBe(true);
   await page.goto("/games");
   const mark = (name: string) => page.locator("tbody").getByRole("img", { name, exact: true }).first().evaluate((e) => getComputedStyle(e).backgroundColor);

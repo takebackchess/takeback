@@ -144,6 +144,7 @@ for (const where of ["first", "next", "due"] as const)
             await page.keyboard.press("n");
             await expect(row).not.toHaveAttribute("data-puzzle-id", id);
             await expect(page.locator("[data-puzzle-id] form input").first()).toBeEnabled();
+            await note.evaluate((n) => n.setAttribute("data-old", "")); // the next failure puts a new note in its place
           }
           if (how === "shown") await showSolution(page);
           else {
@@ -163,6 +164,7 @@ for (const where of ["first", "next", "due"] as const)
             await box.press("Enter");
           }
           await expect(note, at).toBeVisible();
+          await expect(note, at).not.toHaveAttribute("data-old");
           await expect(page.locator(".board-side .c-over").first(), at).toBeVisible();
           const read = [page.getByTestId("puzzle-status"), page.locator("[data-puzzle-id] cg-board"), ...how === "shown" ? [page.getByTestId("puzzle-solution"), page.getByTestId("puzzle-solution").getByRole("button").first(), page.getByTestId("puzzle-solution").getByRole("button").last()] : []];
           for (const [i, x] of read.entries()) {

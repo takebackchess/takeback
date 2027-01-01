@@ -9,7 +9,7 @@ import Link from '@/components/LocaleLink';
 import Board from '@/components/Board';
 import MoveInput from '@/components/play/MoveInput';
 import { Engine, pickEngineFile } from '@/lib/engine/uci';
-import { apply, fenParam, newGame, resign, resultText, toSan, turn, type GameState, type Side } from '@/lib/play/game';
+import { apply, fenParam, lastMove, newGame, resign, resultText, toSan, turn, type GameState, type Side } from '@/lib/play/game';
 import { moveWords } from '@/lib/speech/moves';
 import {
   ENGINE_MOVETIME_MS, FINAL_DEPTH, MATE_CP, MAX_MOVES, OPENING_MOVES, drillOver, finalCp, holdFrom, listPlayouts, passed, recordResult, type Goal, type Listed,
@@ -21,6 +21,7 @@ import { useFormat, useT } from '@/components/i18n/I18nProvider';
 import type { T } from '@/lib/i18n/t';
 import { figurines, San } from '@/components/chess/San';
 import { BOARD_COLS } from '@/components/puzzle/PuzzleBoard';
+import SoloBar from '@/components/puzzle/SoloBar';
 import ResultBlock from '@/components/puzzle/ResultBlock';
 import { describePosition } from '@/lib/puzzles/describe';
 import { saveResult } from '@/lib/saving';
@@ -215,10 +216,12 @@ function PlayoutPage() {
     const made = Math.ceil(s.moves.length / 2);
     const decisive = s.status === 'checkmate' || s.status === 'resigned';
     body = (
+      <><SoloBar onStop={fromDue || drill.p.repair ? undefined : back} />
       <section aria-label={t('puzzles.playout.title')} className={BOARD_COLS}>
         <div className="min-w-0">
           <Board
             fen={s.fen}
+            lastMove={lastMove(s)}
             orientation={drill.p.side === 'w' ? 'white' : 'black'}
             interactive={yours}
             announce={false}
@@ -253,7 +256,7 @@ function PlayoutPage() {
             <div ref={goalRef} tabIndex={-1} className="border-y-[1.5px] border-ink py-4 outline-none">
               <p className="text-title font-semibold">{drill.free ? t('puzzles.playout.fromHere') : figurines(goalText(drill.p.goal, t))}</p>
               {drill.free && <p className="mt-1">{t('puzzles.playout.freeGoal')}</p>}
-              <p className="mt-1 text-ink-soft">{t('puzzles.playout.rules', { moves: maxOf(drill) })}</p>
+              <p className="solo-off mt-1 text-ink-soft">{t('puzzles.playout.rules', { moves: maxOf(drill) })}</p>
               {!over && <p className="mt-1 text-sm tabular-nums text-ink-soft">{t('puzzles.playout.progress', { made, total: maxOf(drill) })}</p>}
             </div>
           )}
@@ -272,12 +275,12 @@ function PlayoutPage() {
             <div className="flex flex-wrap gap-3">
               {!over && <Button onClick={resignClick}>{t('play.resign')}</Button>}
               <Button onClick={() => start(drill.p, drill.free)}>{t('puzzles.playout.again')}</Button>
-              <Button onClick={back}>{t('puzzles.playout.back')}</Button>
+              <Button className="solo-off" onClick={back}>{t('puzzles.playout.back')}</Button>
             </div>
           )}
-          {!drill.p.repair && <p className="text-ink-soft">{source(drill.p, drill.free)}</p>}
+          {!drill.p.repair && <p className="solo-off text-ink-soft">{source(drill.p, drill.free)}</p>}
         </div>
-      </section>
+      </section></>
     );
   }
 

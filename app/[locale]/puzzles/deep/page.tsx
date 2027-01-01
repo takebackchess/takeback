@@ -21,6 +21,7 @@ import { sanFromLocal } from '@/lib/play/notation';
 import { costs, lineMoves } from '@/lib/puzzles/line';
 import { isolated, ltr } from '@/lib/i18n/t';
 import { BOARD_COLS } from '@/components/puzzle/PuzzleBoard';
+import SoloBar from '@/components/puzzle/SoloBar';
 
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
@@ -190,6 +191,7 @@ function DeepPage() {
     };
     const mainMax = FIRST_POINTS + MOVE_POINTS + (e.bestLine.length >= 5 ? MOVE_POINTS : 0);
     body = (
+      <><SoloBar />
       <div className={BOARD_COLS}>
         <div className="min-w-0">
           <p className="sr-only" data-testid="deep-position">{describePosition(engine.view?.fen ?? e.fen, t)}</p>
@@ -197,9 +199,9 @@ function DeepPage() {
         </div>
         <div className="min-w-0 space-y-5">
           <div className="min-w-0 space-y-1">
-            <p className="text-sm text-ink-soft tabular-nums">{t('puzzles.deep.count', { n: i + 1 })}</p>
+            <p className="solo-off text-sm text-ink-soft tabular-nums">{t('puzzles.deep.count', { n: i + 1 })}</p>
             <h2 className="text-title font-semibold">{t(white ? 'puzzles.deep.prompt.white' : 'puzzles.deep.prompt.black')}</h2>
-            <p className="font-semibold tabular-nums" data-testid="deep-worth">{t('puzzles.deep.worth', { n: e.maxPoints })}</p>
+            <p className="solo-off font-semibold tabular-nums" data-testid="deep-worth">{t('puzzles.deep.worth', { n: e.maxPoints })}</p>
             <p className="note text-sm text-ink-soft">{t('puzzles.deep.numbering')}</p>
           </div>
           <p className="sr-only" aria-live="polite" data-testid="deep-say">{progress ? t('puzzles.deep.checking', { done: progress.done, total: progress.total }) : say}</p>
@@ -269,7 +271,7 @@ function DeepPage() {
             </DrillResult>
           )}
         </div>
-      </div>
+      </div></>
     );
   }
 

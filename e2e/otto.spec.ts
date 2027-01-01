@@ -69,8 +69,11 @@ test("someone new plays two panels and a short game, stops, and what was missed 
   await expect(page.getByRole("region", { name: "My comics" }).getByRole("button").locator("piece")).toHaveCount(32); // the game that was played
   await expect(page.getByRole("region", { name: "My comics" }).getByRole("button")).toHaveCount(1);
 
+  await page.locator(".nav-visit a").click(); // to the app, which skips nothing (451)
+  await expect(page).toHaveURL(/\/more$/);
+
   await page.clock.setFixedTime(new Date("2026-03-03T09:00:00"));
-  await page.reload();
+  await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Otto meets a bishop");
   await expect(page.getByTestId("otto-panel")).toContainText("From last time.");
   await expect(page.getByRole("img", { name: "Panel 1 of 6" })).toBeVisible();
@@ -144,6 +147,7 @@ test("the keyboard plays a panel, and after two misses the move can be shown", a
   for (let i = 0; i < 2; i++) {
     await expect(page.getByRole("button", { name: "Show me" })).toHaveCount(0);
     await play(page, "g4f4"); // the knight takes Otto
+    await expect(says(page)).toContainText("Takes on d5: black knight from c7."); // the answer is only drawn: said in words too (372)
     await go(page, "Take it back");
   }
   await go(page, "Show me");

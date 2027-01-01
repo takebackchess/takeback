@@ -114,10 +114,10 @@ describe('a saved lesson', () => {
     expect(parseSaved(saved({ step: 'guided', n: 1, found: { guided: [true, false] } }), 'missed_fork', at(2))).toMatchObject({ step: 'guided', n: 2 });
     expect(parseSaved(saved({ step: 'mixed', n: 4, found: { mixed: [true, true, false, true, true] } }), 'missed_fork', at(2))).toMatchObject({ step: 'check', n: 0, day: '2026-11-02' });
   });
-  it('stays finished for its day, then a new lesson starts', () => {
+  it('stays finished on later days too, so its result can be read again', () => {
     const done = JSON.stringify(moveOn({ ...begin(full()), step: 'mixed', n: 4 }, at(2)));
     expect(parseSaved(done, 'missed_fork', at(2))).toMatchObject({ step: 'check', day: '2026-11-02' });
-    expect(parseSaved(done, 'missed_fork', at(3))).toBeNull();
+    expect(parseSaved(done, 'missed_fork', at(3))).toMatchObject({ step: 'check', day: '2026-11-02' });
   });
   it('is no lesson when it is another lesson\'s, out of range or unreadable', () => {
     expect(parseSaved(saved({}), 'defence', at(2))).toBeNull();

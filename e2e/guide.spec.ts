@@ -103,10 +103,10 @@ test("on a board the step is one slim line that goes at the first move, and focu
   const dir = path.join(__dirname, "fixtures", "puzzles");
   await page.route(/\/puzzles\/.*\.json$/, (route) => route.fulfill({ path: path.join(dir, new URL(route.request().url()).pathname.replace(/^\/puzzles\//, "")) }));
   await page.goto("/guide");
-  await page.getByRole("link", { name: "Try it Clear the screen" }).click();
+  await page.getByRole("link", { name: "Try it Only the board" }).click();
   await expect(page).toHaveURL(/\/puzzles\/rated$/);
   const note = page.getByTestId("guide-arrival"), board = page.locator("cg-board");
-  await expect(note).toContainText("Press Z or the focus button");
+  await expect(note).toContainText("The page clears while you solve");
   await expect(note.locator("svg")).toHaveCount(0);
   expect((await note.boundingBox())!.height).toBeLessThanOrEqual(44);
   await expect(page.getByTestId("puzzle-status")).toContainText("Your turn", { timeout: 30_000 });
@@ -114,8 +114,8 @@ test("on a board the step is one slim line that goes at the first move, and focu
   expect(before.y + before.height).toBeLessThan(700);
   await page.keyboard.press("z");
   await expect(note).toHaveCount(0);
-  await page.keyboard.press("Escape");
-  await expect(note).toContainText("Press Z");
+  await page.getByTestId("solo-all").click();
+  await expect(note).toContainText("The page clears");
   // the first move puts the words away and leaves the board where it was
   const id = await page.locator("[data-puzzle-id]").getAttribute("data-puzzle-id");
   const puzzle = (JSON.parse(readFileSync(path.join(dir, "mix", "1500.json"), "utf8")) as string[][]).find((x) => x[0] === id)!;
@@ -124,7 +124,7 @@ test("on a board the step is one slim line that goes at the first move, and focu
   await expect(note).toHaveText("");
   expect((await board.boundingBox())!.y).toBeCloseTo(before.y, 0);
   await page.goto("/guide");
-  await expect(page.getByTestId("week-list").locator("li[data-done]")).toContainText("Clear the screen");
+  await expect(page.getByTestId("week-list").locator("li[data-done]")).toContainText("Only the board");
 });
 
 test("on a game's review the step is one slim line and the step buttons stay on the first screen", async ({ page }) => {

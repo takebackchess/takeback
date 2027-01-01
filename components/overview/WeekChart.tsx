@@ -1,17 +1,19 @@
 'use client';
 
 import { useLocale, useT } from '@/components/i18n/I18nProvider';
-import { RUSHED_MS, SESSION_SIZE, clock, points, scoreOf, type DayRow, type Round } from '@/lib/session';
+import type { WeekRow } from '@/lib/home/season';
+import { RUSHED_MS, SESSION_SIZE, clock, points, scoreOf, type Round } from '@/lib/session';
 
 // The cell drawing is copied from components/home/Session.tsx Crosstable (the end screen's week), which this page may
-// not change: here every day of the week has a row, played or not, and an unplayed day's points stay blank.
+// not change: here every day of the week has a row, played or not, and an unplayed day's points stay blank; a day
+// with no rounds but time on the plan says its minutes (462).
 // Unify the two with the shared sheet primitives later.
 const FIGURE = 'font-num font-bold leading-none';
 const verdict = (r: Round) => `home.session.verdict.${r.pts === 1 ? 'found' : r.pts ? 'half' : 'missed'}` as const;
 
 /** The week as a wall chart: a row a day, Monday to Sunday, a column a round (1, ½, 0 over its time), points at the
  *  end. Today's day cell is yellow: where you are. Ink rules above and below, soft ones between. */
-export default function WeekChart({ rows, today }: { rows: DayRow[]; today: string }) {
+export default function WeekChart({ rows, today }: { rows: WeekRow[]; today: string }) {
   const t = useT();
   const locale = useLocale();
   const cols = Math.max(SESSION_SIZE, ...rows.map((r) => r.rounds.length));
@@ -36,7 +38,7 @@ export default function WeekChart({ rows, today }: { rows: DayRow[]; today: stri
                   <th scope="row" className={`h-11 whitespace-nowrap ps-3 pe-2 text-start text-base font-bold ${on ? 'bg-now text-on-now' : ''}`}>
                     {on ? t('home.session.today') : new Date(`${row.day}T12:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric' })}
                   </th>
-                  {Array.from({ length: cols }, (_, i) => {
+                  {!row.rounds.length && row.min > 0 ? <td colSpan={cols} className="border-s border-rule px-3 text-start dark:border-rule-strong">{t('plan.day.min', { minutes: row.min })}</td> : Array.from({ length: cols }, (_, i) => {
                     const r = row.rounds[i];
                     return (
                       <td key={i} className="border-s border-rule py-1.5 dark:border-rule-strong">

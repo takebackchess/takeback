@@ -21,6 +21,7 @@ import { recordAttempt } from '@/lib/srs';
 import type { AttemptRow } from '@/lib/types';
 import { figurines } from '@/components/chess/San';
 import { BOARD_COLS } from '@/components/puzzle/PuzzleBoard';
+import SoloBar from '@/components/puzzle/SoloBar';
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 
@@ -68,7 +69,7 @@ function PositionalPage() {
 
   const san = (uci: string) => (pos && toSan(pos.fen, uci)) ?? uci;
   const top = result?.top[0];
-  const line = useDrillLine(pos?.fen, top && (top.pv ?? [top.uci]));
+  const line = useDrillLine(pos?.fen, top && (top.pv ?? [top.uci]), result ? { uci: result.uci, sign: result.grade === 'unknown' ? undefined : result.credit === 1 ? 'right' : result.credit ? '?!' : 'wrong' } : undefined);
 
   const outcomeText = (r: Result) => t(`puzzles.positional.grade.${r.grade}`, { played: r.played });
 
@@ -136,16 +137,17 @@ function PositionalPage() {
     const p = pos;
     const best = top?.uci;
     body = (
+      <><SoloBar />
       <div className={BOARD_COLS}>
         <div className="min-w-0">
           <p className="sr-only" data-testid="positional-position">{describePosition(line.view?.fen ?? p.fen, t)}</p>
-          <Board fen={line.view?.fen ?? p.fen} lastMove={line.view?.last} orientation={p.userColor} interactive={!result && !grading} announce={false}
-            arrows={best && !line.view ? [{ from: best.slice(0, 2), to: best.slice(2, 4) }] : undefined}
+          <Board fen={line.view?.fen ?? p.fen} lastMove={line.view?.last} mark={line.mark} orientation={p.userColor} interactive={!result && !grading} announce={false}
+            arrows={best && best !== result?.uci && !line.at ? [{ from: best.slice(0, 2), to: best.slice(2, 4) }] : undefined}
             onMove={(from, to, promotion) => void guess(from + to + (promotion ?? ''))} />
         </div>
         <div className="min-w-0 space-y-5">
           <div className="min-w-0 space-y-1">
-            <p className="text-sm text-ink-soft tabular-nums">{t('puzzles.positional.count', { n: i + 1 })}</p>
+            <p className="solo-off text-sm text-ink-soft tabular-nums">{t('puzzles.positional.count', { n: i + 1 })}</p>
             <h2 className="text-title font-semibold">{prompt}</h2>
             <p data-testid="positional-status">{t('puzzles.positional.status')}</p>
           </div>
@@ -175,7 +177,7 @@ function PositionalPage() {
             </DrillResult>
           )}
         </div>
-      </div>
+      </div></>
     );
   }
 

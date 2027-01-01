@@ -40,7 +40,8 @@ export function squaresOf(fen: string): Record<string, string> {
   return m;
 }
 
-const cell = (me: Side, s: string): [number, number] => {
+/** The column and row of square `s` as the board is seen. */
+export const cell = (me: Side, s: string): [number, number] => {
   const f = FILES.indexOf(s[0]), r = Number(s[1]) - 1;
   return me === 'w' ? [f, 7 - r] : [7 - f, r];
 };
@@ -54,9 +55,10 @@ export function spotOf(o: Scene, s: string): [number, number] {
 
 const piece = (code: string, x: number, y: number, size = 1, extra = '') => `<g transform="translate(${n(x)} ${n(y)}) scale(${n(size / 45)})"${extra}>${PIECES[code]}</g>`;
 
-/** `id`: unique on the page (the dots are a pattern, faded in by a mask). `colour`: a tone's two squares; print by default. */
+/** The drawing goes into the page as markup and a panel may come from a restored backup: only numbers and known tones get in.
+ *  `id`: unique on the page (the dots are a pattern, faded in by a mask). `colour`: a tone's two squares; print by default. */
 export function sceneSvg(o: Scene, id: string, colour: (t: Tone) => readonly [string, string] = (t) => TONES[t]): string {
-  const m = squaresOf(o.fen), [cx, cy] = cell(o.me, o.on), [lt, dk] = colour(o.tone), mx = cx + 0.5, my = cy + 0.5;
+  const m = squaresOf(o.fen), [cx, cy] = cell(o.me, o.on), [lt, dk] = colour(Object.keys(TONES).includes(o.tone) ? o.tone : 'calm'), mx = cx + 0.5, my = cy + 0.5;
   const reach = o.span * 0.75 + 1.5; // what the frame can show, tilted and in a panel up to twice as wide as high
   const near = (x: number, y: number) => Math.abs(x + 0.5 - mx - (o.dx ?? 0)) < reach && Math.abs(y + 0.5 - my - (o.dy ?? 0)) < reach;
   let g = `<rect x="-.12" y="-.12" width="8.24" height="8.24" fill="${INK}"/><rect width="8" height="8" fill="${lt}"/><path fill="${dk}" d="`;
@@ -81,5 +83,5 @@ export function sceneSvg(o: Scene, id: string, colour: (t: Tone) => readonly [st
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(x0)} ${n(y0)} ${n(o.span)} ${n(o.span)}" preserveAspectRatio="xMidYMid slice"><defs>`
     + `<linearGradient id="f${id}" x1="0" y1="0" x2="1" y2="1"><stop offset=".35" stop-color="#000"/><stop offset="1" stop-color="#999"/></linearGradient><mask id="m${id}"><rect x="-6" y="-6" width="20" height="20" fill="url(#f${id})"/></mask>`
     + `<pattern id="d${id}" width=".16" height=".16" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><circle cx=".08" cy=".08" r=".04" fill="${INK}"/></pattern></defs>`
-    + `<rect x="-20" y="-20" width="48" height="48" fill="${dk}"/><g transform="rotate(${o.tilt ?? 0} ${mx} ${my})">${g}</g></svg>`;
+    + `<rect x="-20" y="-20" width="48" height="48" fill="${dk}"/><g transform="rotate(${n(o.tilt ?? 0)} ${n(mx)} ${n(my)})">${g}</g></svg>`;
 }

@@ -180,10 +180,10 @@ export const setWeekTarget = (v: WeekTarget) => put('weekTarget', clampWeekTarge
 export const clampTrainingDays = (v: unknown): number[] => (Array.isArray(v) ? [1, 2, 3, 4, 5, 6, 7].filter((d) => v.includes(d)) : []);
 export const getTrainingDays = async () => clampTrainingDays(await get('trainingDays'));
 export const setTrainingDays = (v: number[]) => put('trainingDays', clampTrainingDays(v));
-/** Minutes a day's lesson is sized to (lib/plan/estimate.ts fitBudget); 30 when unset or invalid. */
-export const BUDGETS = [15, 30, 45, 60, 90] as const;
+/** Minutes a session lasts, by the clock (lib/plan/run.ts); 15 when unset, and the 90 there once was is 60. */
+export const BUDGETS = [5, 15, 30, 45, 60] as const;
 export type Budget = (typeof BUDGETS)[number];
-export const clampBudget = (v: unknown): Budget => (BUDGETS.includes(v as Budget) ? (v as Budget) : 30);
+export const clampBudget = (v: unknown): Budget => (BUDGETS.includes(v as Budget) ? (v as Budget) : v === 90 ? 60 : 15);
 export const getBudget = async () => clampBudget(await get('budget'));
 export const setBudget = (v: Budget) => put('budget', clampBudget(v));
 

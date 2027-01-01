@@ -1,6 +1,9 @@
 export type MoveClass = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder' | 'missedWin';
 export type Score = { cp?: number; mate?: number }; // white POV
 
+/** A missed win that costs this many points of win chance counts, and is signed, as a blunder. */
+export const WIN_GONE = 30;
+
 // mate: 0 is unsupported; callers map terminal positions explicitly.
 export function winPct(s: Score): number {
   if (s.mate !== undefined) return s.mate > 0 ? 100 : 0;

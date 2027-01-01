@@ -7,6 +7,7 @@ import { San } from '@/components/chess/San';
 import { useT } from '@/components/i18n/I18nProvider';
 import MoveInput from '@/components/play/MoveInput';
 import { usePrefs } from '@/components/prefs/PrefsProvider';
+import { markOn } from '@/components/review/MoveSign';
 import { Button } from '@/components/ui';
 import { Position, uci as uciOf } from '@/lib/bot/board';
 import { chooseMove } from '@/lib/bot/levels';
@@ -127,6 +128,7 @@ export function OwnPanel({ own, again, last, focus, onMiss, onNext }: {
       <div className="c-box o-panel" data-testid="otto-panel" data-state={right ? 'right' : bad ? 'wrong' : 'turn'}>
         <p className="o-cap">{t(own.example ? 'otto.own.capEx' : 'otto.own.cap')}{again && <span> {t('otto.again')}</span>}</p>
         <Board fen={played ? after : own.fen} lastMove={played ? ends(played) : undefined} interactive={turn}
+          mark={played ? markOn(ends(played), right ? 'right' : 'wrong') : undefined}
           arrows={bad?.line[0] ? [{ from: bad.line[0].slice(0, 2), to: bad.line[0].slice(2, 4) }] : undefined} onMove={(f, to, p) => go(f + to + (p ?? ''))} />
       </div>
       <div className="o-words" data-testid="otto-ask">

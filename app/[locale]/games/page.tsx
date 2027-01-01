@@ -77,7 +77,7 @@ function toRow(g: GameRow, moves: MoveRow[], held: boolean): Row {
   });
   const turn = best && (({ drop, i }) => {
     const m = moves[i];
-    return { move: `${moveNo(m.fen)}${m.san}`, fen: m.fen, uci: m.uci, cls: m.cls as Bad, drop,
+    return { move: `${moveNo(m.fen)}${m.san}`, fen: m.fen, uci: m.uci, cls: signOf(m.cls!, drop) === '??' ? 'blunder' : m.cls as Bad, drop,
       ms: spentMs(moves, i, parseInitialMs(timeControlOf(g)), incrementMs(timeControlOf(g)), timeControlOf(g)) };
   })(best);
   return { g, opening, turn, blunders, held };
@@ -206,7 +206,10 @@ function Games() {
       <main className={MAIN}>
         <PageHeader art="games" title={<span className={`block ${sheetTitle()}`}>{t('games.title')}</span>} />
         <p className="text-title">{t('games.empty')}</p>
-        <ButtonLink variant="primary" href="/import" className="mt-6">{t('home.hero.import')}</ButtonLink>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <ButtonLink variant="primary" href="/import">{t('home.hero.import')}</ButtonLink>
+          <ButtonLink href="/openings/play">{t('nav.play')}</ButtonLink>
+        </div>
         <Joke at="games-empty" className="mt-10" />
       </main>
     );

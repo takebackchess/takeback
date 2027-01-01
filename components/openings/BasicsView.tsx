@@ -5,7 +5,9 @@ import Board from '@/components/Board';
 import { figurines } from '@/components/chess/San';
 import { useT } from '@/components/i18n/I18nProvider';
 import MoveInput from '@/components/play/MoveInput';
+import SoloBar from '@/components/puzzle/SoloBar';
 import ResultBlock from '@/components/puzzle/ResultBlock';
+import { markOn } from '@/components/review/MoveSign';
 import { Button, ButtonLink } from '@/components/ui';
 import { after, BASICS, judgeBasics, type BasicsText } from '@/lib/openings/guides';
 import { toSan } from '@/lib/play/game';
@@ -32,8 +34,9 @@ export default function BasicsView({ text }: { text: BasicsText }) {
   };
   const next = () => { setK(k + 1); setPlayed(''); heading.current?.focus(); };
   return (
-    <Split label={text.name} head={<h1 className="font-display text-section font-bold text-balance">{text.name}</h1>} board={(
-      <Board fen={view.fen} lastMove={view.lastMove} arrows={played || flash || over ? [] : b.marks} interactive={!played && !flash && !over} announce={false}
+    <>{!over && <SoloBar />}
+    <Split label={text.name} head={<h1 className="solo-off font-display text-section font-bold text-balance">{text.name}</h1>} board={(
+      <Board fen={view.fen} lastMove={view.lastMove} mark={markOn(view.lastMove, flash ? 'wrong' : played ? 'right' : undefined)} arrows={played || flash || over ? [] : b.marks} interactive={!played && !flash && !over} announce={false}
         onMove={(from, to, promo) => answer(toSan(start.fen, from + to + (promo ?? '')))} />
     )}>
       {over ? (
@@ -46,7 +49,7 @@ export default function BasicsView({ text }: { text: BasicsText }) {
       ) : (
         <>
           <div className="max-w-[40rem] space-y-1 border-t-[1.5px] border-ink pt-3">
-            <p className="text-ink-soft tabular-nums">{t('openings.basics.step', { n: k + 1, total: BASICS.length })}</p>
+            <p className="solo-off text-ink-soft tabular-nums">{t('openings.basics.step', { n: k + 1, total: BASICS.length })}</p>
             <h2 ref={heading} tabIndex={-1} className="text-title font-bold outline-none">{words.title}</h2>
             <p>{figurines(words.text)}</p>
           </div>
@@ -57,6 +60,6 @@ export default function BasicsView({ text }: { text: BasicsText }) {
             : <MoveInput fen={start.fen} onMove={answer} disabled={!!flash} />}
         </>
       )}
-    </Split>
+    </Split></>
   );
 }

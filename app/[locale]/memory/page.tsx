@@ -3,12 +3,10 @@
 import ResetOnHide from '@/components/ResetOnHide';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from '@/components/LocaleLink';
-import type { DrawShape } from '@lichess-org/chessground/draw';
-import type { Key, Role } from '@lichess-org/chessground/types';
 import dynamic from 'next/dynamic';
 import { describePieces } from '@/lib/puzzles/describe';
 import { MemoryLoadError, ownPosition, randomPosition, realPosition, type Placement } from '@/lib/memory/positions';
-import { diffText, nextSetting, type Diff, type Setting } from '@/lib/memory/score';
+import { diffText, nextSetting, type Setting } from '@/lib/memory/score';
 import { DEFAULTS, bestFor, loadAdaptive, loadSettings, realVsRandom, recordRun, saveAdaptive, saveSettings } from '@/lib/memory/runs';
 import { reduce, type RunEvent, type RunState } from '@/lib/memory/run';
 import { Button, PageHeader, buttonClass } from '@/components/ui';
@@ -20,6 +18,7 @@ import CoachTip from '@/components/coach/CoachTip';
 import DrillHeader from '@/components/puzzle/DrillHeader';
 import ResultBlock from '@/components/puzzle/ResultBlock';
 import { errorLine } from '@/lib/saving';
+import { shapesFor } from '@/components/memory/shapes';
 
 // chessground loads only when a board is shown; the placeholder keeps the board's square.
 const square = () => <div className="aspect-square w-full max-w-[var(--board-max,480px)]" />;
@@ -28,7 +27,6 @@ const EditorBoard = dynamic(() => import('@/components/memory/EditorBoard'), { l
 
 const TIMES: Setting['seconds'][] = [3, 5, 10, 30, 0];
 const SOURCES: Setting['source'][] = ['real', 'random', 'own'];
-const ROLE: Record<string, Role> = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 // Wide screens: the board on the left across both rows, the rest on the right. DOM order is unchanged.
 // --board-max keeps the board on the first screen under the low header of a run (globals.css .head-compact).
@@ -42,18 +40,6 @@ const clamp = (n: number) => Math.min(32, Math.max(2, n));
 
 type Stats = Awaited<ReturnType<typeof realVsRandom>>;
 type Problem = { kind: 'load'; text: string } | { kind: 'nogames' };
-
-function shapesFor(d: Diff): DrawShape[] {
-  return [
-    ...d.correct.map((s) => ({ orig: s as Key, brush: 'green' })),
-    ...[...d.wrongPiece, ...d.extra].map((x) => ({ orig: x.square as Key, brush: 'red' })),
-    // missed (D13 red, not chessground's orange "yellow", which reads as "where you are"); the ghost piece shows what was wanted
-    ...d.missing.flatMap((m) => [
-      { orig: m.square as Key, brush: 'red' },
-      { orig: m.square as Key, brush: 'red', piece: { role: ROLE[m.want.toLowerCase()], color: m.want === m.want.toUpperCase() ? 'white' as const : 'black' as const } },
-    ]),
-  ];
-}
 
 const side = (x: Stats['real'], t: TFn) => (x.avg === undefined ? t('memory.notEnough') : t('memory.avg', { avg: x.avg, n: x.n }));
 
@@ -310,7 +296,8 @@ function MemoryPage() {
             <p className="note text-sm text-ink-soft">{t('memory.legend')}</p>
           </ResultBlock>
         </div>
-        <div className={LEFT}>
+        {/* the right ones ringed in green, as the line beside the board says; everywhere else the brush is ink (382) */}
+        <div className={`${LEFT} [--arrow:#15781b]`}>
           <EditorBoard key="result" value={run.answer} onChange={() => {}} shapes={shapes} interactive={false} />
         </div>
       </section>

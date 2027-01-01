@@ -9,7 +9,7 @@ export function moveWords(san: string, t: T): string {
   const from = file ?? rank;
   const name = piece && t(`blindfold.piece.${piece.toLowerCase() as 'k' | 'q' | 'r' | 'b' | 'n'}`);
   let out = castle ? t(castle === 'O-O' ? 'blindfold.say.castleShort' : 'blindfold.say.castleLong')
-    : !name ? (x ? t('blindfold.say.pawnTakes', { to }) : to)
+    : !name ? (x ? t('blindfold.say.pawnTakes', { from: file, to }) : to)
       : t(from ? (x ? 'blindfold.say.fromTakes' : 'blindfold.say.from') : x ? 'blindfold.say.takes' : 'blindfold.say.move', { piece: name, from: from ?? '', to });
   if (promo) out = t(`blindfold.say.promote.${promo.toLowerCase() as 'q' | 'r' | 'b' | 'n'}`, { move: out });
   return check ? t(check === '#' ? 'blindfold.say.mate' : 'blindfold.say.check', { move: out }) : out;

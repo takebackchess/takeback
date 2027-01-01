@@ -60,6 +60,8 @@ test("self-review: mark your mistakes without the engine, then compare", async (
 
   await page.getByRole("button", { name: "Compare with the engine" }).click();
   await expect(page.getByTestId("review")).toBeVisible();
+  await expect(page.getByTestId("self-result").locator("summary")).toBeFocused(); // the pressed button is gone: on to its answer, in sight (375)
+  await expect(page.getByTestId("self-summary")).toBeInViewport();
   await page.getByTestId("self-summary").click(); // the result in one line; the moves are one press in
   await page.getByTestId("self-notes").getByRole("button").first().click();
   await expect(page.getByTestId("your-note")).toContainText("Feared the knight jump");

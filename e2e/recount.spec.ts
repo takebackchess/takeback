@@ -63,15 +63,15 @@ test("an old accuracy is counted again, with its blunders beside it, and the pag
   await expect(page.getByTestId("review")).toContainText("(6 blunders)");
 });
 
-test("your profile says what rating you played like, from ten games on (417)", async ({ page }) => {
+test("your report says what rating you played like, from ten games on (417)", async ({ page }) => {
   await seed(page, { rated: 9, oldGame: false });
-  await page.goto("/profile");
+  await page.goto("/report");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await expect(page.getByTestId("played-like")).toHaveCount(0);
 
   await seed(page, { rated: 40, oldGame: false });
-  await page.goto("/profile");
+  await page.goto("/report");
   const played = page.getByTestId("played-like");
   await expect(played.getByRole("heading")).toHaveText("You played like 1500"); // half the points against 1500s
   await expect(played).toContainText("Your last 20 games on Lichess (Blitz). Your rating there: 1400.");

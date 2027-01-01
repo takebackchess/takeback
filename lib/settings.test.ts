@@ -169,7 +169,7 @@ it('a first Chess.com import keeps its name, and never replaces a saved one', as
   expect(await getUsernames()).toEqual({ lichess: 'DrNykterstein', chesscom: 'hikaru' });
 });
 
-it('V18: training days keep only weekdays 1-7, sorted; budgets reach 90 minutes', async () => {
+it('V18: training days keep only weekdays 1-7, sorted; budgets reach 60 minutes, and 90 is 60', async () => {
   const { clampBudget, getTrainingDays, setTrainingDays } = await import('./settings');
   expect(await getTrainingDays()).toEqual([]);
   await db.settings.put({ key: 'trainingDays', value: [6, 'x', 2, 2, 0, 9, 2.5] }); // a synced row
@@ -178,5 +178,5 @@ it('V18: training days keep only weekdays 1-7, sorted; budgets reach 90 minutes'
   expect(await getTrainingDays()).toEqual([]);
   await setTrainingDays([7, 1]);
   expect(await getTrainingDays()).toEqual([1, 7]);
-  expect([60, 90, 120].map(clampBudget)).toEqual([60, 90, 30]);
+  expect([5, 60, 90, 120].map(clampBudget)).toEqual([5, 60, 60, 15]);
 });

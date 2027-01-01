@@ -111,7 +111,7 @@ test("a memory run starts offline from a page visited online, board and all", as
 
 // The worker precaches these at install, in the language of the page that registered it, so they open offline without
 // an online visit of their own.
-const LOCAL_ONLY = ["/report", "/prep", "/puzzles/judge", "/puzzles/repertoire", "/puzzles/critical", "/puzzles/playout", "/plan"];
+const LOCAL_ONLY = ["/report", "/prep", "/puzzles/judge", "/puzzles/repertoire", "/puzzles/critical", "/puzzles/playout", "/plan", "/plan/run"];
 const OFFLINE_TITLE = { en: "Offline", es: "Sin conexión" };
 const PREP_OFFLINE = { en: "You're offline; prep needs to read the opponent's games.", es: "Estás sin conexión; la preparación necesita leer las partidas del rival." };
 const BUILD = { en: "Build the sheet", es: "Crear la ficha" };

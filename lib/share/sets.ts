@@ -3,6 +3,8 @@
 import { db } from '@/lib/db';
 import { cleanHomework, type Homework } from './homework';
 import type { HomeworkResult } from './snapshot';
+import type { Locale } from '@/lib/i18n/config';
+import type { T } from '@/lib/i18n/t';
 
 const PREFIX = 'homework:';
 /** Per position: `first`, the first try's result; `solved`, solved on a try before its solution was shown; `shown`,
@@ -68,6 +70,17 @@ export const summary = (s: HomeworkSet): HomeworkResult => {
   return { id: s.id, title: s.title, ...(s.due ? { due: s.due } : {}), total: s.positions.length,
     firstTry: r.filter((x) => x.first).length, solved: r.filter((x) => x.solved).length, marks: marksOf(s) };
 };
+
+/** Which puzzles were solved and which were not, in words, for the message to the coach. A shown solution is a miss. */
+export function solvedLine(s: HomeworkSet, t: T, locale: Locale) {
+  const nums = (want: string) => [...marksOf(s)].flatMap((m, i) => (want.includes(m) ? [String(i + 1)] : []));
+  const solved = nums('fl'), missed = nums('sx'), total = s.positions.length;
+  if (total > 1 && solved.length === total) return t('homework.allSolved');
+  if (total > 1 && missed.length === total) return t('homework.noneSolved');
+  // the word goes with "one or several", not with the number: 21 would be singular in Russian. English as en-GB: no comma before "and"
+  const vars = (list: string[]) => ({ count: Math.min(list.length, 2), list: new Intl.ListFormat(locale === 'en' ? 'en-GB' : locale).format(list) });
+  return [solved.length && t('homework.solved', vars(solved)), missed.length && t('homework.missed', vars(missed))].filter(Boolean).join(' ');
+}
 
 /** Whether a position still waits for an answer: neither solved nor its solution shown. */
 export const open = (s: HomeworkSet, k: number) => !s.results[k]?.solved && !s.results[k]?.shown;

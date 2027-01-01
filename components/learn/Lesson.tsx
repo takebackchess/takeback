@@ -15,8 +15,9 @@ import { Circled, Corrected } from '@/components/ui/Pen';
 import { TAG_DRILL, TAG_THEMES, type Drill } from '@/lib/analysis/tags';
 import type { MsgKey } from '@/lib/i18n/t';
 import { HELPED, SOURCE, begin, count, lessonKey, moveOn, otherPattern, parseSaved, stepName, stepsOf, type LessonId, type Pos, type Saved } from '@/lib/lessons/lesson';
-import { exampleOf, type Own } from '@/lib/lessons/example';
+import { exampleOf, isExample, type ExampleId, type Own } from '@/lib/lessons/example';
 import { TooFewError, buildLesson, markOf, stillFits } from '@/lib/lessons/load';
+import { dayKey } from '@/lib/plan/day';
 import { NOT_OFFLINE, PuzzleLoadError, type Puzzle } from '@/lib/puzzles/data';
 import { lineTokens } from '@/lib/puzzles/line';
 import { describePosition } from '@/lib/puzzles/describe';
@@ -48,6 +49,7 @@ export default function Lesson({ id }: { id: LessonId }) {
   const [s, setS] = useState<Saved | null>(null);
   const [resumed, setResumed] = useState(false);
   const [tries, setTries] = useState(0); // "Start again", or a retry after a failed load
+  const [openedAt, setOpenedAt] = useState(0);
   const [error, setError] = useState('');
   const [few, setFew] = useState<TooFewError>(); // a lesson from your own games alone, with too few of them yet
   const [judged, setJudged] = useState<{ key: string; solved: boolean }>(); // the first try at the position on the board
@@ -64,8 +66,8 @@ export default function Lesson({ id }: { id: LessonId }) {
       try { saved = parseSaved(localStorage.getItem(lessonKey(id)), id, now); } catch { /* storage blocked: a new lesson */ }
       // an update can have corrected the labels it was put together by
       if (saved && saved.step !== 'check' && !(await stillFits(saved.lesson).catch(() => true))) saved = null;
-      return { s: saved ?? { ...begin(await buildLesson(id, now)), ...(keptDue.current !== undefined && { checkDue: keptDue.current }) }, resumed: !!saved && saved.step !== 'check' };
-    })().then((r) => { if (alive) { setS(r.s); setResumed(r.resumed); } }, (e) => {
+      return { s: saved ?? { ...begin(await buildLesson(id, now)), ...(keptDue.current !== undefined && { checkDue: keptDue.current }) }, resumed: !!saved && saved.step !== 'check', now };
+    })().then((r) => { if (alive) { setS(r.s); setResumed(r.resumed); setOpenedAt(r.now); } }, (e) => {
       if (e instanceof TooFewError) { if (alive) setFew(e); return; }
       console.error('Lesson:', e);
       if (alive) setError(e instanceof PuzzleLoadError ? t(e.message === NOT_OFFLINE ? 'puzzles.notOffline' : 'puzzles.loadFailed') : t('puzzles.loadFailedDetail', { error: (e as Error).message }));
@@ -99,7 +101,7 @@ export default function Lesson({ id }: { id: LessonId }) {
   const drill = pageTitle ? { href: `/puzzles/${page}`, title: t(pageTitle) } : undefined;
   const restart = () => {
     try { localStorage.removeItem(lessonKey(id)); } catch { /* nothing was kept */ }
-    keptDue.current = s?.checkDue;
+    keptDue.current = s?.day === dayKey(Date.now()) ? s.checkDue : undefined;
     setS(null);
     setJudged(undefined); // the new lesson's first position has the old one's key
     setTries((n) => n + 1);
@@ -207,7 +209,7 @@ export default function Lesson({ id }: { id: LessonId }) {
           <Rule id={id} />
         </div>
         <p data-testid="lesson-check" className="max-w-[40rem]">
-          {s.checkDue !== undefined ? t('learn.lesson.check.set', { date: fmt.day(s.checkDue) }) : l.check ? ''
+          {s.checkDue !== undefined ? t(s.checkDue > openedAt ? 'learn.lesson.check.set' : 'learn.lesson.row.checkWas', { date: fmt.day(s.checkDue) }) : l.check ? ''
             : drill ? <T k="learn.lesson.check.own" vars={{ drill: drill.title }} components={{ link: (x) => <Link className="link" href={drill.href}>{x}</Link> }} />
               : t('learn.lesson.check.none')}
         </p>
@@ -355,6 +357,7 @@ function Explain({ id, pos, questions, onNext }: { id: LessonId; pos?: Pos; ques
           <Corrected><span className="sr-only">{t('home.session.best')} </span><San>{move(best)}</San></Corrected>
         </p>
       )}
+      {pos && isExample(pos) && <p data-testid="lesson-example-why" className="max-w-[40rem]">{t(`learn.lesson.${id as ExampleId}.example`)}</p>}
       <Line label={t('learn.lesson.explain.game')} line={failed} go={go('failed')} />
       <Line label={t(why ? 'learn.lesson.explain.best' : 'puzzles.board.solutionLine')} line={best} go={go('best')} />
       <div className="max-w-[40rem]">

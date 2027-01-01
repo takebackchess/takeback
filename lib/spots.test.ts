@@ -50,8 +50,8 @@ describe.each([['en', /miss/i], ['ru', /упущ|упуска|пропу/i], ['d
     for (const v of ['happened', 'wrong']) expect(m[`profile.verb.${v}`]).not.toMatch(miss);
   });
   it('takes the verb', () => {
-    const rows = at('profile.title.leak', 'profile.patterns.fact', 'profile.leaks.rate', 'today.spots.missed', 'plan.why.target');
-    expect(rows.length).toBeGreaterThanOrEqual(5);
+    const rows = at('profile.title.leak', 'profile.patterns.fact', 'profile.leaks.rate', 'today.spots.missed');
+    expect(rows.length).toBeGreaterThanOrEqual(4);
     for (const [k, s] of rows) { expect(s, k).toContain('{verb}'); expect(s.replace(/\{\w+\}/g, ''), k).not.toMatch(miss); }
   });
   it('is neutral', () => {

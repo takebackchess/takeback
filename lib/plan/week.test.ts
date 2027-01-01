@@ -4,7 +4,7 @@ import { db } from '@/lib/db';
 import type { AttemptRow } from '@/lib/types';
 import { recordEndgame } from '@/lib/endgames/progress';
 import { saveSelf } from '@/lib/review/self';
-import { addWorkTime, loadWeek, loadWeekDays, markDone, SESSION_MS, TRAINING, weekSessions, weekStart } from './week';
+import { addWorkTime, isRest, loadWeek, loadWeekDays, markDone, SESSION_MS, TRAINING, weekSessions, weekStart } from './week';
 
 const at = (d: number, h = 12) => new Date(2026, 10, d, h).getTime(); // November 2026: the 23rd is a Monday
 const NOW = at(27, 20); // Friday
@@ -87,6 +87,13 @@ describe("a full evening (U10)", () => {
     await db.settings.put({ key: 'prep:x', value: { event: 'Open', name: 'rival', at: mon(20), sides: [] } });
     expect(await loadWeek(TUE)).toBe(1);
   });
+  it('guesses a time only for a day the clock knows nothing of', async () => {
+    const memory = (at: number) => db.memoryRuns.add({ at } as never);
+    await memory(mon(10));
+    await memory(TUE);
+    await addWorkTime(60_000, TUE, 'a');
+    expect((await loadWeekDays(TUE)).days.slice(0, 2).map((d) => d.ms)).toEqual([180_000, 60_000]);
+  });
   it("adds each device's clock for a day, and keeps the larger of clock and rows", async () => {
     await addWorkTime(SESSION_MS / 2, mon(19), 'a');
     await addWorkTime(SESSION_MS / 2, mon(20), 'a');
@@ -98,7 +105,16 @@ describe("a full evening (U10)", () => {
 describe('TRAINING', () => {
   it('is the training pages, with or without a locale', () => {
     for (const p of ['/puzzles', '/puzzles/deep', '/ru/due', '/games/abc', '/es/games/abc', '/prep', '/memory']) expect(TRAINING.test(p)).toBe(true);
-    for (const p of ['/', '/de', '/plan', '/games', '/settings', '/profile', '/puzzlesx']) expect(TRAINING.test(p)).toBe(false);
+    for (const p of ['/', '/de', '/plan', '/plan/run', '/games', '/settings', '/profile', '/puzzlesx']) expect(TRAINING.test(p)).toBe(false);
   });
 });
 
+describe('a rest day', () => {
+  const week = (today: number, done = 0) => ({ ms: [0, 0, done, 0, 0, 0, 0], today, training: [1, 5] });
+  it('is a day left out of the training days, until a minute is done on it', () => {
+    expect(isRest(week(3))).toBe(true);
+    expect(isRest(week(5))).toBe(false);
+    expect(isRest(week(3, 59_999))).toBe(true);
+    expect(isRest(week(3, 60_000))).toBe(false);
+  });
+});

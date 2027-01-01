@@ -16,7 +16,7 @@ it('moves in quick succession: the first and the last sound, not the ones betwee
   const start = vi.fn(), node = { connect: () => node, start, gain: {}, frequency: {}, Q: {} };
   class Ctx { state = 'running'; currentTime = 0; sampleRate = 1000; destination = node; createBuffer = () => ({ getChannelData: () => [] }); createBufferSource = () => node; createBiquadFilter = () => node; createGain = () => node; }
   vi.stubGlobal('AudioContext', Ctx);
-  vi.advanceTimersByTime(1000);
+  vi.advanceTimersByTime(3_600_000); // the pretend clock starts at 0: past the real one the test above used, however slowly this file loaded
   for (let i = 0; i < 20; i++) { playMove('move'); vi.advanceTimersByTime(100); }
   vi.advanceTimersByTime(1000);
   expect(start).toHaveBeenCalledTimes(2);

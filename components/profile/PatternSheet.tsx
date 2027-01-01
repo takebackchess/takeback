@@ -48,7 +48,7 @@ function Rank({ games }: { games: SpotGame[] }) {
 }
 
 /** Every game as a board, eight to a rank, oldest first: its date on the square, a link to the move. */
-function Board({ games }: { games: SpotGame[] }) {
+export function Board({ games }: { games: SpotGame[] }) {
   const t = useT();
   const fmt = useFormat();
   const shown = games.slice(-BOARD);
@@ -66,9 +66,9 @@ function Board({ games }: { games: SpotGame[] }) {
           return (
             <li key={g.id}>
               <Link href={`/games/${encodeURIComponent(g.id)}?ply=${g.ply}`} aria-label={`${g.undated ? t('profile.spots.undated') : fmt.day(g.date)}: ${t(g.missed ? 'profile.cross.missed' : 'profile.cross.handled')}`}
-                className={`flex h-13 min-h-11 flex-col items-center justify-end pb-1 no-underline hover:underline focus-visible:relative focus-visible:z-10 ${square(g.missed, (i + Math.floor(i / 8)) % 2 === 0)}`}>
+                className={`flex h-13 min-h-11 flex-col items-center justify-end pb-0.5 no-underline hover:underline focus-visible:relative focus-visible:z-10 ${square(g.missed, (i + Math.floor(i / 8)) % 2 === 0)}`}>
                 {g.missed && <Cross className="size-6" />}
-                <span aria-hidden="true" className="text-[0.6875rem] leading-4 whitespace-nowrap tracking-tight">{date}</span>
+                <span aria-hidden="true" className="text-center text-[0.6875rem] leading-3 tracking-tight">{date}</span>
               </Link>
             </li>
           );
@@ -121,6 +121,19 @@ function Spot({ name, desc, rate, counts, games, now, train, more, children, ...
   );
 }
 
+/** Then against now, in one sentence: a trained pattern has the ledger's verdict, the others their newest games */
+export function useNow() {
+  const t = useT();
+  const now = ({ ledger: l, games, rate }: PatternRow) => {
+    if (!rate.available) return <span className="text-ink-soft">{t('profile.spots.now.none')}</span>;
+    if (l) return t(`profile.spots.trained.${l.judgement}`, { a: l.since.missed, n: l.since.available, b: l.before.missed, m: l.before.available, total: l.judgement === 'holding' ? CONFIRM_GAMES : MIN_GAMES });
+    const c = lately(games);
+    return c.v === 'few' ? <span className="text-ink-soft">{t('profile.spots.now.few')}</span>
+      : t(`profile.spots.now.${c.v}`, { a: c.now.missed, n: c.now.available, b: c.before.missed, m: c.before.available });
+  };
+  return now;
+}
+
 /** Your blind spots: the situations worth training first, a ruled row each, in the order home and the plan rank them;
  *  then the others in training; the rest wait behind a fold. Errors no pattern explains close the sheet. */
 export default function PatternSheet({ rows, training, rest, plain, overall, foot }: {
@@ -129,6 +142,7 @@ export default function PatternSheet({ rows, training, rest, plain, overall, foo
   const t = useT();
   const fmt = useFormat();
   const tagName = useTagName();
+  const now = useNow();
   const says = useVerdict();
   const toGo = useToGo();
   // before training a rate shows once it is a baseline (MIN_GAMES games with a chance); since, from the first
@@ -136,14 +150,6 @@ export default function PatternSheet({ rows, training, rest, plain, overall, foo
   const of = (r: Rate) => (r.available < MIN_GAMES ? t('profile.ledger.of', { n: r.available, total: MIN_GAMES }) : fmt.number(r.available));
   const rates = (b: Rate, s: Rate) => <li>{t('profile.ledger.before')} {before(b)} · {t('profile.ledger.since')} <RangedRate r={s} /> · {t('profile.ledger.chances')} <bdi data-testid="ledger-chances">{of(s)}</bdi></li>;
 
-  // then against now, in one sentence: a trained pattern has the ledger's verdict, the others their newest games
-  const now = ({ ledger: l, games, rate }: PatternRow) => {
-    if (!rate.available) return <span className="text-ink-soft">{t('profile.spots.now.none')}</span>;
-    if (l) return t(`profile.spots.trained.${l.judgement}`, { a: l.since.missed, n: l.since.available, b: l.before.missed, m: l.before.available, total: l.judgement === 'holding' ? CONFIRM_GAMES : MIN_GAMES });
-    const c = lately(games);
-    return c.v === 'few' ? <span className="text-ink-soft">{t('profile.spots.now.few')}</span>
-      : t(`profile.spots.now.${c.v}`, { a: c.now.missed, n: c.now.available, b: c.before.missed, m: c.before.available });
-  };
   // the figures behind the row, for whoever opened it: its rate with the range, the verdict's rates, the games to go,
   // the baseline it lacks, the theme's rating, the puzzles' form
   const more = ({ tag, rate: r, per, ledger: l, form }: PatternRow) => <>

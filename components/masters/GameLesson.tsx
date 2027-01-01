@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Chess } from 'chess.js';
 import Board from '@/components/Board';
+import { markOn } from '@/components/review/MoveSign';
 import { figurines, San, sanTag } from '@/components/chess/San';
 import { useLocale, useT } from '@/components/i18n/I18nProvider';
 import { T } from '@/components/i18n/T';
@@ -220,6 +221,9 @@ function Step({ lesson: { game, steps, words }, at, found, back, onFound, go, no
   }
 
   const frame = track.list[pos];
+  // your own move in the colour of what was said about it: on its try, and in the game once you found it
+  const judged = track.own ? (over && pos === end && say?.tone === 'text-accent' ? 'right' : undefined)
+    : pos !== 1 ? undefined : phase === 'good' ? 'right' : phase === 'wrong' && say?.tone === 'text-danger' ? 'wrong' : undefined;
   const tokens = numbered(track.at, track.list.slice(1).map((f) => f.san!));
   const asking = task && !over;
   const marks = track.own && pos === end && over ? marksOf(step.marks) : hinted && phase === 'ask' && pos === end ? marksOf(task?.hint) : undefined;
@@ -234,7 +238,7 @@ function Step({ lesson: { game, steps, words }, at, found, back, onFound, go, no
   return (
     <div className={COLUMNS}>
       <div>
-        <Board fen={frame.fen} lastMove={frame.last} orientation={side} arrows={marks} announce={false}
+        <Board fen={frame.fen} lastMove={frame.last} mark={markOn(frame.last, judged)} orientation={side} arrows={marks} announce={false}
           interactive={!!asking && phase !== 'thinking' && frame.fen === start.fen} onMove={drop} />
       </div>
       <div className="min-w-0 max-w-[40rem] space-y-4">

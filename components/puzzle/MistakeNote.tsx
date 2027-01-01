@@ -25,10 +25,11 @@ export default function MistakeNote({ m, solution }: { m: MistakeRow; solution: 
     return () => { alive = false; };
   }, [m.gameId, m.ply]);
   const played = tryMove(new Chess(m.fen), m.playedUci)?.san ?? m.playedUci;
+  const glyph = signOf(m.cls, m.winDrop), sign = glyph && glyph !== 'missed' ? glyph : ''; // the lost win's sign is a drawing, no letters
   return (
     <div data-testid="mistake-why" className="space-y-1">
       <p className="tabular-nums"><T k="puzzles.mistake.line" vars={{ line: numbered(m.fen, solution, 0, true) }} components={BDI} /></p>
-      <p><T k="puzzles.mistake.inGame" vars={{ move: played + (signOf(m.cls, m.winDrop) ?? ''), drop: Math.round(m.winDrop) }} components={BDI} /></p>
+      <p><T k="puzzles.mistake.inGame" vars={{ move: played + sign, drop: Math.round(m.winDrop) }} components={BDI} /></p>
       {own.reason && <p data-testid="mistake-reason"><span className="font-medium">{t('self.reason.said')}</span> {t(`self.reason.${own.reason}`)}</p>}
       {own.note && <p data-testid="mistake-own-note" className="max-w-[40rem] whitespace-pre-line break-words"><span className="font-medium">{t('self.yourNote')}</span> {own.note}</p>}
     </div>

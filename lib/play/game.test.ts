@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createT } from '@/lib/i18n/t';
 import { MESSAGES } from '@/lib/i18n/messages';
-import { apply, fenParam, moveNumber, newGame, pgn, resign, resultText, toSan, type GameState } from './game';
+import { apply, fenParam, lastMove, moveNumber, newGame, pgn, resign, resultText, toSan, type GameState } from './game';
 
 const en = createT('en', MESSAGES.en);
 const play = (s: GameState, ...sans: string[]) => apply(s, ...sans);
@@ -26,6 +26,14 @@ describe('fenParam', () => {
 });
 
 describe('game', () => {
+  it("gives the last move's squares, the king's for castling", () => {
+    expect(lastMove(newGame())).toBeUndefined();
+    expect(lastMove(play(newGame(), 'e4', 'e5'))).toEqual(['e7', 'e5']);
+    expect(lastMove(play(newGame(), 'e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'O-O'))).toEqual(['e1', 'g1']);
+    const k = newGame('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1');
+    expect(lastMove(play(k, 'e4'))).toEqual(['e2', 'e4']);
+  });
+
   it("fool's mate is checkmate, black wins", () => {
     const s = play(newGame(), 'f3', 'e5', 'g4', 'Qh4#');
     expect(s.status).toBe('checkmate');

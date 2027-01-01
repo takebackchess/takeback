@@ -1,21 +1,24 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { asQueen, toSan } from '@/lib/play/game';
 import { sanFromLocal } from '@/lib/play/notation';
 import { parseSpoken } from '@/lib/speech/moves';
 import { listen, speechSupported } from '@/lib/speech/voice';
 import { buttonClass } from '@/components/ui';
+import { typeMoves, useSolo, useTypeMoves } from '@/lib/solo';
 import { useLocale, useT } from '@/components/i18n/I18nProvider';
 
 type Props = { fen: string; onMove: (san: string) => void; disabled?: boolean; voice?: boolean; label?: string /* default: "Your move" */;
   note?: string; // shown in the status line while it is empty: a move refused on the board
+  tap?: boolean; // on a cleared page, say how to move on the board; off where the page says it itself
   children?: ReactNode; // more buttons in the row
 };
 
 
 /** Typed SAN/UCI (Enter submits), an optional voice button, and a polite status line. */
-export default function MoveInput({ fen, onMove, disabled = false, voice = false, label, note, children }: Props) {
+export default function MoveInput({ fen, onMove, disabled = false, voice = false, label, note, tap = true, children }: Props) {
   const tr = useT();
   const locale = useLocale();
   const [text, setText] = useState('');
@@ -27,6 +30,7 @@ export default function MoveInput({ fen, onMove, disabled = false, voice = false
     setText('');
     setStatus('');
   }
+  const typeBox = useTypeMoves(), solo = useSolo(), input = useRef<HTMLInputElement>(null);
   const latest = useRef({ fen, onMove, disabled });
   const stopRef = useRef<(() => void) | null>(null);
   useEffect(() => {
@@ -90,12 +94,25 @@ export default function MoveInput({ fen, onMove, disabled = false, voice = false
     };
   }
 
+  const line = <p role="status" aria-live="polite" className="min-h-[1.55em]">{status || note}</p>;
+  // on a cleared page the board is the way to answer; the box is one press away, as in PuzzleBoard
+  if (solo && !typeBox)
+    return (
+      <div className="space-y-2">
+        {tap && <p>{tr('puzzles.board.tap')}</p>}
+        <button type="button" data-testid="type-instead" className="min-h-11 cursor-pointer font-bold underline underline-offset-4 hover:text-accent"
+          onClick={() => { flushSync(typeMoves); input.current?.focus(); }}>{tr('puzzles.board.typeInstead')}</button>
+        {children && <div className="flex flex-wrap gap-2">{children}</div>}
+        {line}
+      </div>
+    );
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 font-bold">
           <span>{label ?? tr('play.yourMove')}</span>
           <input
+            ref={input}
             value={text}
             readOnly={disabled} // not `disabled`: a disabled input drops focus while the bot thinks
             aria-disabled={disabled}
@@ -116,7 +133,7 @@ export default function MoveInput({ fen, onMove, disabled = false, voice = false
         )}
         {children}
       </div>
-      <p role="status" aria-live="polite" className="min-h-[1.55em]">{status || note}</p>
+      {line}
     </div>
   );
 }

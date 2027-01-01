@@ -37,7 +37,7 @@ async function solve(page: Page, i: number) {
 test("114: a tab left open overnight books the next evening on its own day", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-12-10T19:00:00") });
   await page.goto("/plan");
-  await expect(page.getByTestId("plan-memory")).toBeVisible(); // the database exists now
+  await expect(page.getByTestId("plan-week")).toBeVisible(); // the database exists now
   await seed(page, [new Date("2026-12-10T12:00:00"), new Date("2026-12-10T13:00:00")]);
   await page.goto("/");
   await page.getByRole("button", { name: "Draw panel 1" }).click();

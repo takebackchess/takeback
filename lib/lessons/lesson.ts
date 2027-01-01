@@ -126,16 +126,15 @@ function readSaved(raw: string | null, id: LessonId): Saved | null {
 }
 const pastAnswered = (s: Saved, now: number) => ((s.found[s.step]?.length ?? 0) > s.n ? moveOn(s, now) : s);
 
-/** The saved lesson to go on with: past a position already answered. A finished one stays for its day, then a new
- *  lesson starts. */
+/** The saved lesson to go on with: past a position already answered. A finished one stays, its result to be read again,
+ *  until the player starts it again. */
 export function parseSaved(raw: string | null, id: LessonId, now: number): Saved | null {
   const s = readSaved(raw, id);
-  if (s?.step === 'check') return s.day === dayKey(now) ? s : null;
-  return s && pastAnswered(s, now);
+  return s && (s.step === 'check' ? s : pastAnswered(s, now));
 }
 
 /** A lesson's row on the Learn page, from the same saved lesson: under way (the step it is on), or finished (when its
- *  check is due). A lesson finished on an earlier day still reads as finished here; opening it starts a new one. */
+ *  check is due). */
 export type Status = { step: Exclude<Step, 'check'> } | { step: 'check'; checkDue?: number };
 export function statusOf(raw: string | null, id: LessonId, now: number): Status | null {
   const s = readSaved(raw, id);

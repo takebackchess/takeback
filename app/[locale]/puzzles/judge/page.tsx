@@ -17,6 +17,7 @@ import type { AttemptRow } from '@/lib/types';
 import { keyIs } from '@/lib/keys';
 import { San } from '@/components/chess/San';
 import { BOARD_COLS } from '@/components/puzzle/PuzzleBoard';
+import SoloBar from '@/components/puzzle/SoloBar';
 import ResultBlock from '@/components/puzzle/ResultBlock';
 
 // disabled before an answer: the plate drops to soft ink on the page, still above 4.5:1 in dark (a 50% plate was 3.7:1)
@@ -106,6 +107,7 @@ function JudgePage() {
     const best = p.bestUci && toSan(p.fen, p.bestUci);
     const g = judged === null ? null : grade(judged, p.win);
     body = (
+      <><SoloBar />
       <section aria-label={t('puzzles.judge.title')} className={BOARD_COLS}>
         <div className="min-w-0">
           <p className="sr-only" data-testid="judge-position">{describePosition(p.fen, t)}</p>
@@ -132,20 +134,20 @@ function JudgePage() {
             <ResultBlock testid="judge-reveal" tone={g === 'exact' ? 'text-accent' : g === 'off' ? 'text-danger' : ''} verdict={t(`puzzles.judge.grade.${g}`)}
               actions={<>
                 <Button variant="primary" onClick={next}>{t('puzzles.judge.next')}</Button>
-                <p className="note text-sm text-ink-soft pointer-coarse:hidden">{t('puzzles.judge.keys')}</p>
+                <p className="solo-off note text-sm text-ink-soft pointer-coarse:hidden">{t('puzzles.judge.keys')}</p>
               </>}>
               <p>{isolated(t('puzzles.judge.engine', { bucket: `${ltr(SIGNS[truth])} ${t(`puzzles.judge.b.${truth}`)}`, eval: ltr(evalText(p.win)) }))}</p>
               {best && <p>{t('puzzles.judge.best')} <San className="font-semibold">{best}</San></p>}
               <p><ButtonLink variant="quiet" href={`/games/${encodeURIComponent(p.gameId)}?ply=${p.ply}`}>{t('puzzles.openGame')}</ButtonLink></p>
             </ResultBlock>
           ) : (
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="solo-off flex flex-wrap items-center gap-3">
               <Button variant="primary" disabled className={NEXT_OFF}>{t('puzzles.judge.next')}</Button>
               <p className="note text-sm text-ink-soft pointer-coarse:hidden">{t('puzzles.judge.keys')}</p>
             </div>
           )}
         </div>
-      </section>
+      </section></>
     );
   }
 

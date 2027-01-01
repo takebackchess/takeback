@@ -92,10 +92,10 @@ export const LOOP = [
   ] }] },
   { id: 'check', groups: [{ id: 'main', features: [
     own('profile', '/profile', 'profile.title'),
-    { id: 'season', href: '/profile#season-h', name: 'plan.season.title', text: 'home.train.seasons.text' },
+    { id: 'season', href: '/report#season-h', name: 'plan.season.title', text: 'home.train.seasons.text' },
     { id: 'repairs', href: '/puzzles/repertoire#fix-h', name: 'puzzles.rep.fix.title', text: 'puzzles.rep.fix.lead' },
     { id: 'report', href: '/report', name: 'report.title', text: 'report.meta' },
-    own('share', '/profile#share-h', 'share.title'),
+    own('share', '/report#share-h', 'share.title'),
   ] }] },
 ] as const satisfies readonly { id: string; groups: readonly Group[] }[];
 

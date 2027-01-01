@@ -1,8 +1,8 @@
-import type { MoveRow, MoveClass } from '@/lib/types';
+import { badOf, type Bad } from '@/lib/analysis/mark';
+import type { MoveRow } from '@/lib/types';
 import { useT } from '@/components/i18n/I18nProvider';
-import { CHIP, GLYPH, MARK } from './classes';
-
-type Bad = 'inaccuracy' | 'mistake' | 'blunder' | 'missedWin';
+import { GLYPH, MARK } from './classes';
+import MoveSign from './MoveSign';
 
 const SHAPE = {
   ring: <circle cx="6" cy="6" r="3.5" />,
@@ -13,7 +13,7 @@ const SHAPE = {
 
 // A mistake's marker: told apart by shape, in ink, the blunder's cross in the spot red. A surface halo keeps it
 // readable over the curve and Black's tint; the ring and triangle stay hollow.
-function Marker({ cls }: { cls: MoveClass }) {
+function Marker({ cls }: { cls: Bad }) {
   const kind = MARK[cls]!;
   const ink = cls === 'blunder' ? 'var(--danger)' : 'var(--ink)';
   return (
@@ -32,10 +32,11 @@ export default function EvalGraph({ wins, moves, ply, onSelect }: {
   const n = wins.length - 1;
   const t = useT();
   const pct = (i: number) => (n === 0 ? 0 : (i / n) * 100);
-  const counts: Record<string, number> = {};
-  for (const m of moves) if (m.cls && MARK[m.cls]) counts[m.cls] = (counts[m.cls] ?? 0) + 1;
+  const bad = moves.flatMap((m) => badOf(m) ?? []);
+  const counts: Partial<Record<Bad, number>> = {};
+  for (const k of bad) counts[k] = (counts[k] ?? 0) + 1;
   const label = t('review.graph', { count: n }) +
-    (Object.keys(counts).length ? Object.entries(counts).map(([c, k]) => t('review.graphCount', { count: k, label: t(`cls.${c as Bad}`) })).join(', ') : t('review.noMistakes'));
+    (bad.length ? Object.entries(counts).map(([c, k]) => t('review.graphCount', { count: k, label: t(`cls.${c as Bad}`) })).join(', ') : t('review.noMistakes'));
   const curve = wins.map((w, i) => `${i},${100 - w}`).join(' ');
   return (
     <>
@@ -51,17 +52,17 @@ export default function EvalGraph({ wins, moves, ply, onSelect }: {
           <line x1={ply} x2={ply} y1={0} y2={100} stroke="var(--surface)" strokeWidth={4} vectorEffect="non-scaling-stroke" />
           <line data-testid="graph-cursor" x1={ply} x2={ply} y1={0} y2={100} stroke="var(--ink)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
         </svg>
-        {moves.map((m) => m.cls && MARK[m.cls] && (
-          <span key={m.ply} data-testid="graph-dot" data-ply={m.ply} data-cls={m.cls}
+        {moves.map((m) => badOf(m) && (
+          <span key={m.ply} data-testid="graph-dot" data-ply={m.ply} data-cls={badOf(m)}
             className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${pct(m.ply)}%`, top: `${100 - wins[m.ply]}%` }}><Marker cls={m.cls} /></span>
+            style={{ left: `${pct(m.ply)}%`, top: `${100 - wins[m.ply]}%` }}><Marker cls={badOf(m)!} /></span>
         ))}
       </div>
       {/* the key to the shapes, with the glyph and the name, so nothing rests on the marker alone */}
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
         {(Object.keys(MARK) as Bad[]).map((c) => (
           <li key={c} className="flex items-center gap-1.5">
-            <Marker cls={c} /><span aria-hidden="true" className={`rounded-sm px-1 font-bold ${CHIP[c]}`}>{GLYPH[c]}</span>{t(`cls.${c}`)}
+            <Marker cls={c} /><MoveSign sign={GLYPH[c]} className="size-5" />{t(`cls.${c}`)}
           </li>
         ))}
       </ul>

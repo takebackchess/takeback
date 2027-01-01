@@ -124,7 +124,7 @@ export async function setTournament(t: Omit<Tournament, 'id' | 'prep' | 'ownBudg
 /** Kept in the list as removed, so another device's copy of it doesn't bring it back. */
 export const removeTournament = (id: string) => edit(id, (x) => ({ ...x, removed: true }));
 /** After the player picks a time budget: it wins over the active event's last days' cap. */
-export async function ownBudget(now: number): Promise<void> {
+export async function ownBudget(now = Date.now()): Promise<void> {
   const active = await loadTournament(now);
   if (active && !active.ownBudget) await edit(active.id, (x) => ({ ...x, ownBudget: true }));
 }

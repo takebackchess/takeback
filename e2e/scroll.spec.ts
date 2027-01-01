@@ -36,10 +36,12 @@ for (const size of [{ width: 1280, height: 720 }, { width: 375, height: 667 }]) 
     const id = (await page.locator("[data-puzzle-id]").getAttribute("data-puzzle-id"))!;
     const moves = MIX.find((t) => t[0] === id)![2].split(" ");
     await page.evaluate(() => document.querySelector("cg-board")!.scrollIntoView({ block: "center" }));
+    const mine = (await page.locator(".cg-wrap.orientation-black").count()) ? "Black to move" : "White to move";
     const top = await boardTop(page);
     for (let i = 1; i < moves.length; i += 2) {
       await play(page, moves[i]);
       await expect(status).toContainText(i + 2 < moves.length ? "Correct." : "Solved.");
+      if (i + 2 < moves.length) await expect(page.getByTestId("puzzle-position")).toContainText(mine); // the reply lands a moment after your move
     }
     await page.waitForTimeout(600); // focus and panels settle
     expect(await boardTop(page)).toBe(top);

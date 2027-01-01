@@ -36,6 +36,7 @@ test("a puzzle steps back after a right move and once it is solved, and the piec
   await box.fill("Ra7");
   await box.press("Enter");
   await expect(status).toContainText("Correct.");
+  await expect(page.getByTestId("puzzle-position")).toContainText("White to move"); // the reply lands a moment after your move
   const mid = await position(page);
   // in the middle of the line: back to the start with the arrows, from the empty move box too, and on again
   await box.focus();
@@ -114,7 +115,7 @@ for (const [width, height] of [[1024, 768], [1100, 700], [1024, 600], [1280, 640
   test.setTimeout(120_000);
   await page.setViewportSize({ width, height });
   await page.goto("/plan");
-  await expect(page.getByTestId("plan-memory")).toBeVisible();
+  await expect(page.getByTestId("plan-week")).toBeVisible();
   const fen = "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2";
   await seed(page, { games: [{ id: "day", source: "pgn", white: "marlow12", black: "me", userColor: "black", result: "*", date: Date.now(), pgn: "", importedAt: 0, analysis: "done" }],
     moves: [{ gameId: "day", ply: 3, fen: "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2", uci: "g2g4", san: "g4" }, { gameId: "day", ply: 4, fen, uci: "a7a6", san: "a6" }],

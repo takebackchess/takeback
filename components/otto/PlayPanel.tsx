@@ -9,10 +9,10 @@ import type { MsgKey } from '@/lib/i18n/t';
 import { mates, moved, movesOf, piecesOf, reachOf, replyTo, type Piece, type Place } from '@/lib/otto/play';
 import { WEEK } from '@/lib/otto/story';
 import { playMove } from '@/lib/sound';
-import { Cut, Squares, type CutProps } from './Cut';
+import { Cut, pieceKey, Squares, type CutProps } from './Cut';
 
 const wait = (ms: number) => new Promise((r) => { setTimeout(r, ms); });
-type Over = { right: boolean; text: string; small: string };
+type Over = { right: boolean; text: string; small: string; heard?: string };
 
 /** One panel of the comic: the picture is the board, one sentence says what to do. A wrong move is answered on the board and taken back. */
 export default function PlayPanel({ place: [d, i], again, first, last, focus, ready, cap, onMiss, onNext }: {
@@ -76,7 +76,8 @@ export default function PlayPanel({ place: [d, i], again, first, last, focus, re
       await ms(560);
       if (!live()) return;
       setShow({ last: r.from + r.to, tone: 'red', say: { sq: r.to, text: t('otto.thanks') } });
-      setOver({ right: false, text: t(otto ? 'otto.gone' : 'otto.lost'), small: '' });
+      setOver({ right: false, text: t(otto ? 'otto.gone' : 'otto.lost'), small: '',
+        heard: t('otto.took', { to: r.to, from: r.from, piece: t(pieceKey(now.find((x) => !x.gone && x.sq === r.from)!)) }) });
     } else {
       setShow({ last: uci, tone: 'red' });
       setOver({ right: false, text: t(k('miss')), small: t('otto.retry') });
@@ -113,6 +114,7 @@ export default function PlayPanel({ place: [d, i], again, first, last, focus, re
         </Cut>
       </div>
       <div className="o-words" role="status" data-testid="otto-ask">
+        {over?.heard && <p className="sr-only">{over.heard}</p>}
         <p>{over ? over.text : t(k('ask'))}</p>
         {(over ? over.small : note || first) && <p className="o-small">{over ? over.small : t(note ? `otto.${note}` : 'otto.how')}</p>}
       </div>

@@ -152,6 +152,14 @@ export default function RunPage({ mode }: { mode: Mode }) {
     return () => clearInterval(h);
   }, [ticking]);
 
+  // as leaving the page does: an unfinished run isn't kept
+  const stop = () => {
+    runRef.current = null;
+    setRun(null);
+    region.current?.focus({ preventScroll: true }); // the button is gone
+    load().then(setInfo, () => {}); // after a finished one the best may be new; else the old one stands
+  };
+
   const again = () => {
     runRef.current = null;
     setRun(null);
@@ -216,6 +224,9 @@ export default function RunPage({ mode }: { mode: Mode }) {
                 <span data-testid="run-clock" className={left < MARK_MS ? 'text-danger' : ''}>{clock(left)}</span>
               </p>
             )}
+            {/* held sideways the menu makes room for the board (globals.css), so the way out is here */}
+            <button type="button" data-stop="" data-testid="run-stop" onClick={stop}
+              className="hidden min-h-11 cursor-pointer items-center border-3 border-current bg-surface px-3 font-bold sideways:inline-flex">{t('puzzles.board.stop')}</button>
             <p className="flex items-baseline gap-2">
               <span className="text-ink-soft">{t('puzzles.solved')}</span> <span data-testid="run-score" className={BIG}>{run.solved}</span>
             </p>

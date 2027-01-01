@@ -85,7 +85,7 @@ import esComic from '@/messages/es/comic.json';
 import esOtto from '@/messages/es/otto.json';
 import type { Locale } from './config';
 
-// Area files share one key space: prefix keys with the area ("nav.", "home.") so they never collide.
+// Area files share one key space: prefix keys with the area (nav, home) so they never collide. Unquoted: route-keys.mjs reads a quoted prefix as a use.
 const en = { ...enCommon, ...enHome, ...enPlan, ...enProfile, ...enGames, ...enPuzzles, ...enMemory, ...enPlay, ...enBlindfold, ...enMasters, ...enSettings, ...enAbout, ...enCoach, ...enJokes, ...enLearn, ...enReport, ...enPrep, ...enGuide, ...enOpenings, ...enComic, ...enOtto };
 
 export type Messages = typeof en;

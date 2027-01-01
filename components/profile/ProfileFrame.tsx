@@ -8,6 +8,8 @@ import type { GameRow, OpportunityRow } from '@/lib/types';
 import type { Tag } from '@/lib/analysis/tags';
 import { ownMove } from '@/lib/comic/own';
 import type { Panel } from '@/lib/comic/story';
+import { firstImport, ledger, overallRating } from '@/lib/mastery';
+import { drillWork, loadStarts } from '@/lib/plan/starts';
 import { countedOpportunities, countsInStats } from '@/lib/stats';
 import { getStatSpeeds, SPEEDS, type Speed } from '@/lib/settings';
 import { heldBack } from '@/lib/review/self';
@@ -41,8 +43,8 @@ const subscribe = (f: () => void) => { listeners.add(f); return () => { listener
 const setFilter = (f: SpeedFilter) => { filter = f; listeners.forEach((l) => l()); };
 export const useFilter = () => useSyncExternalStore(subscribe, () => filter, () => 'all' as const);
 
-export async function loadBase(): Promise<Base> {
-  const counted = await getStatSpeeds(), pick = FILTER_SPEEDS[filter];
+export async function loadBase(by = filter): Promise<Base> {
+  const counted = await getStatSpeeds(), pick = FILTER_SPEEDS[by];
   // a filter narrows the setting, never widens it; games of unknown speed then stay out
   const only = pick && counted.filter((s) => pick.includes(s)), speeds = only ?? counted;
   const [pending, counts, all, analysed, held] = await Promise.all([
@@ -61,6 +63,13 @@ export const loadOpps = (base: Base): Promise<OpportunityRow[]> => countedOpport
 /** W8: the counted opportunities at every counted speed, whatever the filter: the ledger's verdicts and the leaks'
  *  ranking read these, as the plan does, so a filter is never a fresh look at the test. */
 export const verdictOpps = (): Promise<OpportunityRow[]> => countedOpportunities();
+
+/** What you trained and whether it helped, from the opportunities at every counted speed (verdictOpps). */
+export async function loadLedger(base: Base, all: OpportunityRow[]) {
+  const [attempts, planned, cards] = await Promise.all([db.puzzleAttempts.toArray(), loadStarts(), drillWork()]);
+  const overall = overallRating(attempts);
+  return { attempts, overall, rows: ledger(attempts, all, overall, firstImport(base.analysed), planned, cards, Date.now()) };
+}
 
 /** Your newest mistake among `opps`, of the pattern the page's title names if it names one, drawn for the title card.
  *  A game waiting for your own review gives none away. */
@@ -83,7 +92,7 @@ export default function ProfileFrame<D extends { base: Base }>({ section, load, 
   const seq = useRef(0);
   const t = useT();
   const picked = useFilter(); // a new pick reloads every mounted profile page
-  const speeds = useSpeedsLine(picked === 'all' ? data?.base.speeds : undefined);
+  const speeds = useSpeedsLine(picked === 'all' || section === 'overview' ? data?.base.speeds : undefined);
 
   useEffect(() => {
     let alive = true;
@@ -118,26 +127,31 @@ export default function ProfileFrame<D extends { base: Base }>({ section, load, 
   // nothing analysed: the title is the one plain sentence of the empty page
   const empty = base && !base.analysed.length && t(base.pending > 0 ? 'profile.analysing' : 'profile.empty');
   const fact = empty || (data && base?.analysed.length && title ? title(data) : named);
-  const header = <>
+  // the overview is the short list: no drawing and no filter, and its "Look closer" leads to the other sections
+  const short = section === 'overview' && !empty;
+  const header = short ? <ProfileHeader fact={fact} /> : <>
     <ProfileHeader fact={fact} lead={speeds} art={art && !data ? null : (data && art?.(data)) ?? 'profile'} />
     <ProfileNav current={section} picked={picked} filter={!empty} />
     {/* W8: a filter narrows the rates and charts; the verdicts and the leaks stay on every counted speed */}
     {picked !== 'all' && <p data-testid="speed-note" className="-mt-10 mb-12 text-sm text-ink-soft">{t('profile.speedFilter.note')}</p>}
   </>;
-  if (!data || !base) return <main className={MAIN}>{header}<p>{t('home.loading')}</p></main>;
+  if (!data || !base) return <main className={short ? `${MAIN} short-page` : MAIN}>{header}<p>{t('home.loading')}</p></main>;
   if (base.analysed.length === 0) // games only of excluded speeds still open the profile, with the note on what counts
     return (
       <main className={MAIN}>
         {header}
         {base.pending > 0 ? <Joke at="profile-analysing" /> : <>
           {start && <div className="mb-6">{start}</div>}
-          <ButtonLink variant="primary" href="/import">{t('home.hero.import')}</ButtonLink>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink variant="primary" href="/import">{t('home.hero.import')}</ButtonLink>
+            <ButtonLink href="/openings/play">{t('nav.play')}</ButtonLink>
+          </div>
           {!start && <Joke at="profile-empty" className="mt-10" />}
         </>}
       </main>
     );
   return (
-    <main className={MAIN}>
+    <main className={short ? `${MAIN} short-page` : MAIN}>
       {header}
       {children(data)}
     </main>

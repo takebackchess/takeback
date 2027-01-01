@@ -10,7 +10,7 @@ import { repertoireCard } from '@/components/puzzle/repertoireCard';
 import { toSessionStart } from '@/lib/puzzles/session';
 import { weighOwn } from '@/lib/puzzles/refute';
 import { mistakeStart } from '@/lib/puzzles/mistakeLine';
-import { LiveBoard } from '@/lib/solo';
+import SoloBar from './SoloBar';
 import type { MistakeRow } from '@/lib/types';
 import { ButtonLink } from '@/components/ui';
 import { useFormat, useT } from '@/components/i18n/I18nProvider';
@@ -18,13 +18,14 @@ import { useFormat, useT } from '@/components/i18n/I18nProvider';
 // One item of the review queue (lib/plan/due.ts), as the Due today page and the home session play it.
 export type Result = Parameters<Parameters<typeof PuzzleBoard>[0]['onDone']>[0];
 
-export default function QueueItem({ item, onDone, onJudged, onNext, onHandOff, lead, under, retryText, onShown }: { item: DueItem; onDone: (r: Result) => void; onJudged: (id: string, j: { bestListed: boolean; missedKinds: string[] }) => void; onNext: () => void; onHandOff: () => void; lead?: ReactNode; under?: ReactNode; retryText?: string;
+export default function QueueItem({ item, onDone, onJudged, onNext, onHandOff, onStop, lead, under, retryText, nextText, onShown }: { item: DueItem; onDone: (r: Result) => void; onJudged: (id: string, j: { bestListed: boolean; missedKinds: string[] }) => void; onNext: () => void; onHandOff: () => void; lead?: ReactNode; under?: ReactNode; retryText?: string; nextText?: string;
   /** called once, when the answer is shown or the tries have run out (never for one solved without it) */
-  onShown?: () => void }) {
+  onShown?: () => void;
+  onStop?: () => void }) {
   const t = useT();
   const fmt = useFormat();
   // D12, the home session: its sentence stands beside the board and its strip under it, the options folded away
-  const board = { themes: [], onDone, onJudged, onNext, onShown: onShown && (() => onShown()), ...(lead !== undefined && { lead, under, plain: true, retryText }) };
+  const board = { themes: [], onStop, onDone, onJudged, onNext, nextText, onShown: onShown && (() => onShown()), ...(lead !== undefined && { lead, under, plain: true, retryText }) };
   if (item.kind === 'cards') return <MistakeCard m={item.mistake} board={board} />;
   if (item.kind === 'lines') {
     const l = item.line;
@@ -82,6 +83,6 @@ export function MistakeCard({ m, board }: { m: MistakeRow; board: Omit<Parameter
     void mistakeStart(m).then((s) => alive && setStart(s));
     return () => { alive = false; };
   }, [m]);
-  if (!start) return <div className={BOARD_COLS}><LiveBoard /><div aria-hidden="true" className="board-diagram w-full max-w-[var(--board-max,480px)] xl:max-w-[var(--board-max,600px)]"><div className="board-frame board-swatch aspect-square" /></div></div>;
+  if (!start) return <><SoloBar onStop={board.onStop} ownToggle /><div className={BOARD_COLS}><div aria-hidden="true" className="board-diagram w-full max-w-[var(--board-max,480px)] xl:max-w-[var(--board-max,600px)]"><div className="board-frame board-swatch aspect-square" /></div></div></>;
   return <PuzzleBoard id={m.id} start={start} alternative={weighOwn(m)} review={<MistakeNote m={m} solution={start.solution} />} {...board} />;
 }

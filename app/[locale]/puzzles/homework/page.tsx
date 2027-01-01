@@ -6,23 +6,21 @@ import Link from '@/components/LocaleLink';
 import PuzzleBoard from '@/components/puzzle/PuzzleBoard';
 import { Button, PageHeader } from '@/components/ui';
 import DrillHeader from '@/components/puzzle/DrillHeader';
-import { useFormat, useT } from '@/components/i18n/I18nProvider';
-import { getHomework, nextAfter, nextIndex, recordHomework, recordShown, removeHomework, summary, type HomeworkSet } from '@/lib/share/sets';
+import { useFormat, useLocale, useT } from '@/components/i18n/I18nProvider';
+import { getHomework, nextAfter, nextIndex, recordHomework, recordShown, removeHomework, solvedLine, summary, type HomeworkSet } from '@/lib/share/sets';
 import { dueDay, homeworkBranch, homeworkNotes } from '@/lib/share/homework';
 import { saveResult } from '@/lib/saving';
 
 const MAIN = 'px-4 pb-16 pt-10 sm:px-6 sm:pt-14';
 const LINK = 'inline-flex min-h-11 items-center link'; // 44px tall: a tap target on a phone
 
-const MARKS = [['f', 'shared.hw.mark.f'], ['l', 'shared.hw.mark.l'], ['s', 'shared.hw.mark.s'], ['x', 'shared.hw.mark.x']] as const;
-
 /** The finished set as a message for the coach (355): the phone's share sheet, else copied. No account, and nothing goes through our server. */
 function SendResult({ set }: { set: HomeworkSet }) {
   const t = useT();
+  const locale = useLocale();
   const [state, setState] = useState<'sent' | 'byHand'>();
-  const s = summary(set), marks = [...(s.marks ?? '')];
-  const text = [`Takeback: ${set.title}`, t('shared.homeworkLine', { firstTry: s.firstTry, solved: s.solved, total: s.total }),
-    ...MARKS.flatMap(([m, key]) => { const at = marks.flatMap((x, i) => (x === m ? [i + 1] : [])); return at.length ? [`${t(key)}: ${at.join(', ')}`] : []; })].join('\n');
+  const s = summary(set);
+  const text = [`Takeback: ${set.title}`, t('shared.homeworkLine', { firstTry: s.firstTry, solved: s.solved, total: s.total }), solvedLine(set, t, locale)].join('\n');
   async function send() {
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({ text });
@@ -105,7 +103,7 @@ function Play() {
           <Link href="/puzzles" className={LINK}>{t('homework.back')}</Link>
         </div>
       ) : (
-          <PuzzleBoard lead={<p className="text-ink-soft tabular-nums">{t('homework.position', { n: at + 1, total: s.total })}</p>} key={`${set.id}:${at}`} id={`homework:${set.id}:${at}`} start={pos} onDone={(r) => void onDone(r)} onLater={onLater} onNext={next} onShown={(passed) => { if (!passed) void record(recordShown); }}
+          <PuzzleBoard lead={<p className="solo-off text-ink-soft tabular-nums">{t('homework.position', { n: at + 1, total: s.total })}</p>} key={`${set.id}:${at}`} id={`homework:${set.id}:${at}`} start={pos} onDone={(r) => void onDone(r)} onLater={onLater} onNext={next} onShown={(passed) => { if (!passed) void record(recordShown); }}
             tree={tree} alsoText={(best) => t('homework.also', { best })}
             review={pos.comment && <p data-testid="homework-comment"><span className="font-medium">{t('homework.note')}</span> <bdi>{pos.comment}</bdi></p>} />
       )}

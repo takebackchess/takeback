@@ -2,17 +2,18 @@ import { Fragment, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { MoveRow } from '@/lib/types';
 import { useLocale, useT } from '@/components/i18n/I18nProvider';
 import { formatScore } from '@/lib/analysis/score';
-import { CHIP, GLYPH, signOf } from './classes';
+import { GLYPH } from './classes';
+import MoveSign from './MoveSign';
 
 // the shown move: tinted, with a soft accent ring (D11), drawn inside so the list's edge never clips it
 const HERE = `bg-[color-mix(in_srgb,var(--accent)_12%,var(--surface))] font-bold text-ink ring-1 ring-inset ring-[color-mix(in_srgb,var(--accent)_35%,transparent)]`;
-import { drop, grade, type Note } from '@/lib/analysis/notes';
+import type { Note } from '@/lib/analysis/notes';
+import { badOf, markOf } from '@/lib/analysis/mark';
 import { localSan } from '@/lib/play/notation';
 import { fenPly } from '@/lib/puzzles/line';
 import { variationTree, type VarLine, type VarNode } from '@/lib/review/variations';
 import { San } from '@/components/chess/San';
 
-type Bad = 'inaccuracy' | 'mistake' | 'blunder' | 'missedWin';
 export type Vars = { lines: VarLine[]; active: { id: string; at: number } | null; onSelect: (from: number, id: string, at: number) => void };
 
 // "12." before a White move; "12..." before a Black move that starts a sequence.
@@ -73,6 +74,10 @@ export default function MoveList({ moves, ply, onSelect, evals = false, noted = 
 
   // Rows of one fixed height (44px on a phone, a tap target), the list exactly 10 (phone 8) of them tall plus its frame,
   // and every row a snap point: the list always starts and ends on a row boundary, no row cut in half.
+  const praised = useMemo(() => new Map(moves.flatMap((m, i) => {
+    const k = markOf(m, moves[i - 1]);
+    return k === 'brilliant' || k === 'great' ? [[m.ply, k] as const] : [];
+  })), [moves]);
   // shortcut: a saved line between moves is taller than a row, so below one the last row can still be cut; fine while lines are rare.
   return (
     <ol ref={list} className="c-moves relative grid content-start max-h-[calc(22.5rem+2*var(--line))] snap-y snap-mandatory grid-cols-2 gap-x-1 overflow-y-auto tabular-nums max-sm:max-h-[calc(22rem+2*var(--line))]" aria-label={t('review.moves')}>
@@ -82,20 +87,23 @@ export default function MoveList({ moves, ply, onSelect, evals = false, noted = 
           {/* explicit columns, so a variation between a White and a Black move doesn't shift the Black move */}
           <li className={`snap-start ${(m.ply + off) % 2 ? 'col-start-1' : 'col-start-2'}`}>
             <button type="button" data-testid="move" aria-current={m.ply === ply && !active ? 'true' : undefined} onClick={() => onSelect(m.ply)}
-              className={`block h-9 w-full truncate rounded-md px-2 text-start leading-9 hover:bg-surface-2 max-sm:h-11 max-sm:leading-[2.75rem] ${m.ply === ply ? HERE : ''}`}>
-              <span className="text-ink-soft">{num(m.ply + off, m === moves[0])}</span>
-              {marked ? <><San>{m.san}</San>{marked.has(m.ply) && <><span className="font-bold text-accent" aria-hidden="true"> ?</span><span className="sr-only">, {t('self.markedShort')}</span></>}</>
-              : <>{grade(m) === 'imprecise'
-                ? <><span className="underline decoration-ink-soft decoration-dotted decoration-2 underline-offset-4"><San>{m.san}</San></span><span className="sr-only">, {t('grade.lower.imprecise')}</span></>
-                : <San>{m.san}</San>}
-              {noted[m.ply - 1]?.length > 0 && <><span aria-hidden="true" className="ms-1 inline-block size-1.5 rounded-full bg-accent align-middle" /><span className="sr-only">, {t('review.hasNote')}</span></>}
-              {m.cls && GLYPH[m.cls] && (
-                <>
-                  <span className={`ms-1 rounded-sm px-1 text-sm font-bold ${CHIP[m.cls]}`} aria-hidden="true">{signOf(m.cls, drop(m))}</span>
-                  <span className="sr-only">, {t(`cls.${m.cls as Bad}`)}</span>
-                </>
-              )}
-              {evals && m.score && <span data-testid="move-eval" className="float-end ps-1 text-sm leading-[inherit] text-ink-soft">{formatScore(m.score)}</span>}</>}
+              className={`flex h-9 w-full flex-wrap content-start overflow-hidden rounded-md px-1.5 text-start leading-9 hover:bg-surface-2 max-sm:h-11 max-sm:leading-[2.75rem] ${m.ply === ply ? HERE : ''}`}>
+              {/* in a row too narrow for all, the engine's number drops out of sight: never the move or its sign */}
+              <span className="max-w-full truncate">
+                <span className="text-ink-soft">{num(m.ply + off, m === moves[0])}</span>
+                {marked ? <><San>{m.san}</San>{marked.has(m.ply) && <><span className="font-bold text-accent" aria-hidden="true"> ?</span><span className="sr-only">, {t('self.markedShort')}</span></>}</>
+                : <><San>{m.san}</San>
+                {noted[m.ply - 1]?.length > 0 && <><span aria-hidden="true" className="ms-1 inline-block size-1.5 rounded-full bg-accent align-middle" /><span className="sr-only">, {t('review.hasNote')}</span></>}
+                {praised.has(m.ply) && <><MoveSign sign={praised.get(m.ply)!} className="ms-0.5 inline-block size-5 align-[-0.25em]" /><span className="sr-only">, {t(`grade.${praised.get(m.ply)!}`)}</span></>}
+                {badOf(m) && (
+                  <>
+                    <MoveSign sign={GLYPH[badOf(m)!]} className="ms-0.5 inline-block size-5 align-[-0.25em]" />
+                    <span className="sr-only">, {t(`cls.${badOf(m)!}`)}</span>
+                  </>
+                )}
+                </>}
+              </span>
+              {!marked && evals && m.score && <span data-testid="move-eval" className="ms-auto ps-1 text-sm leading-[inherit] text-ink-soft">{formatScore(m.score)}</span>}
             </button>
           </li>
           {tree(m.ply)}

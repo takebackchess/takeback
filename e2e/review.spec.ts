@@ -51,13 +51,28 @@ test("game review: navigation, flip, graph dots, best-move arrow", async ({ page
   await expect(page.locator(".cg-wrap")).toHaveClass(/orientation-black/);
   await page.keyboard.press("f");
 
-  const marked = moves.filter({ hasText: /\?/ });
+  const marked = moves.filter({ has: page.locator('[data-sign*="?"], [data-sign="missed"]') });
   const count = await marked.count();
   expect(count).toBeGreaterThan(0);
   await expect(page.getByTestId("graph-dot")).toHaveCount(count);
 
+  // one sign, one kind: no two rows of the overview share a sign, and a count steps through all its moves (491)
+  const rows = page.getByTestId("overview").locator("tr[data-kind]");
+  const signs = await rows.locator("th [data-sign]").evaluateAll((els) => els.map((e) => e.getAttribute("data-sign")));
+  expect(signs.length).toBe(await rows.count());
+  expect(new Set(signs).size).toBe(signs.length);
+  const steps = rows.filter({ has: page.locator('[data-sign*="?"], [data-sign="missed"]') }).getByRole("button");
+  for (const b of await steps.all()) {
+    const seen = new Set<number>(), n = Number(await b.textContent());
+    for (let i = 0; i < n; i++) {
+      await b.click();
+      seen.add(await moves.evaluateAll((els) => els.findIndex((e) => e.hasAttribute("aria-current"))));
+    }
+    expect(seen.size).toBe(n);
+  }
+
   // position before a mistake: arrow for the best move, legal and starting on a mover's piece
-  const idx = (await moves.evaluateAll((els) => els.map((e) => /\?/.test(e.textContent ?? "")))).findIndex((x, i) => x && i >= 1);
+  const idx = (await moves.evaluateAll((els) => els.map((e) => !!e.querySelector('[data-sign="?"], [data-sign="??"]')))).findIndex((x, i) => x && i >= 1);
   await moves.nth(idx - 1).click(); // ply idx = position before ply idx+1
   const panel = page.getByTestId("mistake-panel");
   // one of the moments that decided the game keeps its better move back until asked
@@ -83,7 +98,7 @@ test("game review: navigation, flip, graph dots, best-move arrow", async ({ page
   await page.keyboard.press("ArrowRight");
   await expect(panel).toContainText(/win\)\. Best was/);
   // (unless the reply is flagged too: then its own better move is drawn)
-  if (!/\?/.test((await moves.nth(idx + 1).textContent()) ?? "")) await expect(page.locator("svg.cg-shapes line")).toHaveCount(0);
+  if (!(await moves.nth(idx + 1).locator(':is([data-sign*="?"], [data-sign="missed"])').count())) await expect(page.locator("svg.cg-shapes line")).toHaveCount(0);
 
   // phones: the note sits under the board's steps, before the graph and the engine (T15)
   const size = page.viewportSize()!;
@@ -115,6 +130,9 @@ test("game review: navigation, flip, graph dots, best-move arrow", async ({ page
   await expect(moves.nth(53)).toHaveAttribute("aria-current", "true");
   await expect(row).toHaveAttribute("aria-current", "true");
   await expect(page.getByTestId("moment-ask")).toContainText("You played Nd2 here.");
+  // 439: the move just played keeps its colour, sign and name while the note asks about the next one
+  await expect(page.getByRole("main").locator("[data-move-kind] [data-sign]")).toBeVisible();
+  await expect(page.getByTestId("played")).toContainText("27... ");
   await expect(page.locator("svg.cg-shapes line")).toHaveCount(0);
   await expect(page.getByTestId("review-endings")).toHaveCount(0);
   await expect(page.getByTestId("review-moments")).not.toContainText("Kd2");
@@ -139,8 +157,9 @@ test("game review: navigation, flip, graph dots, best-move arrow", async ({ page
   // [ and ] jump between the user's flagged moves
   await page.keyboard.press("Home");
   await page.keyboard.press("]");
-  const firstMine = await page.locator('[data-testid="move"][aria-current="true"]').textContent();
-  expect(firstMine).toMatch(/\?/);
+  const mine = page.locator('[data-testid="move"][aria-current="true"]');
+  await expect(mine.locator(':is([data-sign*="?"], [data-sign="missed"])')).toBeVisible();
+  const firstMine = await mine.textContent();
   await page.getByRole("button", { name: "Next move" }).click();
   await page.getByRole("button", { name: "Previous mistake" }).click();
   await expect(page.locator('[data-testid="move"][aria-current="true"]')).toHaveText(firstMine!);
@@ -285,7 +304,28 @@ test("review shows tags and explanations for the user's mistake", async ({ page 
   await expect(page.getByTestId("book-note")).toContainText("The queen's pawn opening claims the centre.");
 
   // every move gets a grade and, when it cost something, the engine's preference
-  await expect(page.getByTestId("grade")).toHaveText(/^(Best move|Good move|Imprecise)/);
+  await expect(page.getByTestId("grade")).toHaveText(/^(Brilliant move|Great move|Best move|Excellent move|Good move|Inaccuracy)/);
+  // 437: the board's squares take the colour of the move's kind, with its sign on them
+  const board = page.getByRole("main").locator("[data-move-kind]");
+  await expect(board.locator("[data-sign]")).toBeVisible();
+  // the overview counts every kind (brilliant and great even at nought); a number shows its moves one after another
+  const kinds = page.getByRole("main").getByTestId("overview");
+  await expect(kinds.locator('[data-kind="brilliant"], [data-kind="great"]')).toHaveCount(2);
+  const number = kinds.getByRole("button").filter({ hasText: /^([2-9]|\d\d)$/ }).first(), now = page.locator('[data-testid="move"][aria-current="true"]');
+  await number.click();
+  const first = (await now.textContent())!;
+  await expect(board.locator("[data-sign]")).toBeVisible();
+  await number.click();
+  await expect(now).not.toHaveText(first);
+  // 441: the links under the board walk the kind just pressed, until another move is chosen
+  const steps = page.getByTestId("review-steps"), second = (await now.textContent())!;
+  await expect(steps.getByRole("button", { name: "Next mistake" })).toHaveCount(0);
+  await steps.getByRole("button", { name: /^Previous (?!move)/ }).click();
+  await expect(now).toHaveText(first);
+  await steps.getByRole("button", { name: /^Next (?!move)/ }).click();
+  await expect(now).toHaveText(second);
+  await page.getByRole("button", { name: "Next move" }).click();
+  await expect(steps.getByRole("button", { name: "Next mistake" })).toBeVisible();
 
   // "Use online sources" switched off: not even the first look at the page asks for the note
   await page.evaluate(() => new Promise<void>((res, rej) => {
@@ -300,7 +340,7 @@ test("review shows tags and explanations for the user's mistake", async ({ page 
   const asked: string[] = [];
   page.on("request", (r) => { if (r.url().includes("wikibooks.org")) asked.push(r.url()); });
   await page.reload();
-  await expect(page.getByTestId("grade")).toHaveText(/^(Best move|Good move|Imprecise)/);
+  await expect(page.getByTestId("grade")).toHaveText(/^(Brilliant move|Great move|Best move|Excellent move|Good move|Inaccuracy)/);
   await page.waitForLoadState("networkidle");
   expect(asked).toEqual([]);
   await expect(page.getByTestId("book-note")).toHaveCount(0);
@@ -507,7 +547,7 @@ async function seedMastery(page: Page, importedDays: number, opps: [number, stri
 }
 
 test("training ledger: a pattern the games since training stopped missing is fixed, a leak is not", async ({ page }) => {
-  await page.goto("/profile");
+  await page.goto("/profile/patterns");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   // the title shows while the page loads: wait for the app to create its database before seeding it
   await page.waitForLoadState("networkidle");
@@ -546,10 +586,24 @@ test("training ledger: a pattern the games since training stopped missing is fix
   await expect(names).toHaveText([TAG_LABEL.missed_fork, TAG_LABEL.hung_piece]);
   await expect(fixed.getByRole("link", { name: `Train ${TAG_LABEL.missed_fork}` })).toHaveAttribute("href", /\/puzzles\/theme\?theme=fork&for=missed_fork$/);
   await expect(nobase.getByRole("link", { name: `Train ${TAG_LABEL.hung_piece}` })).toHaveAttribute("href", /\/puzzles\/threat\?for=hung_piece$/);
+
+  // the profile's first page: the same mistakes in plain words, the most frequent first, one open at a time
+  await page.goto("/profile");
+  const list = page.getByTestId("short-list"), fork = list.locator('details[data-tag="missed_fork"]'), hung = list.locator('details[data-tag="hung_piece"]');
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("leave a piece to be taken");
+  expect(await list.locator("details").evaluateAll((d) => d.map((x) => [x.getAttribute("data-tag"), (x as HTMLDetailsElement).open]))).toEqual([["hung_piece", true], ["missed_fork", false], ["missed_pin", false]]);
+  await expect(hung.getByRole("link", { name: "Train safe pieces" })).toHaveAttribute("href", /\/puzzles\/threat\?for=hung_piece$/);
+  await fork.locator("summary").click();
+  await expect(hung).not.toHaveAttribute("open");
+  await expect(fork.getByRole("link", { name: "Train forks" })).toBeVisible();
+  await expect(fork).toContainText("10 of 20 before"); // its verdict, in words
+  await fork.getByRole("button", { name: "See games" }).click();
+  await expect(fork.getByRole("link", { name: /: (went wrong|handled)$/ }).first()).toBeVisible();
+  await expect(fork.getByRole("button", { name: "Hide games" })).toBeVisible();
 });
 
 test("training ledger: a trained pattern that is no leak any more still shows its verdict, not behind the fold", async ({ page }) => {
-  await page.goto("/profile");
+  await page.goto("/profile/patterns");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.waitForLoadState("networkidle");
   // forks missed only in the measurement half (10 of its 20 old games) and never since: fixed, and nothing the selection half ranks
@@ -565,12 +619,12 @@ test("training ledger: a trained pattern that is no leak any more still shows it
 });
 
 test("a pattern trained but never met in a game is no blind spot: no rank, no 0 of 0", async ({ page }) => {
-  await page.goto("/profile");
+  await page.goto("/profile/patterns");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await seedMastery(page, 1, [[1, ["allowed_tactic"], ["allowed_tactic"], false]], ["missed_skewer"]);
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("1 game so far. Blind spots show here from about 20.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("1 game analysed; no pattern has come up in 10 games yet.");
   const leaks = page.getByTestId("leaks");
   await expect(leaks.getByRole("link", { name: "Import your games" })).toHaveAttribute("href", /\/import$/);
   await expect(leaks.getByText("What you train", { exact: true })).toBeVisible();
@@ -584,7 +638,7 @@ test("a pattern trained but never met in a game is no blind spot: no rank, no 0 
 });
 
 test("training ledger: right after the first import nothing is fixed; rows say how far the check has got", async ({ page }) => {
-  await page.goto("/profile");
+  await page.goto("/profile/patterns");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   // the title shows while the page loads: wait for the app to create its database before seeding it
   await page.waitForLoadState("networkidle");

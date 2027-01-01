@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Link from '@/components/LocaleLink';
 import { getGame, getMoves } from '@/lib/games';
@@ -63,6 +63,16 @@ function Review() {
     return () => { alive = false; };
   }, [id, tick]);
 
+  // the comparison stands at the top of the review, above where its button was pressed (375)
+  const compared = useRef(false);
+  useEffect(() => {
+    if (!compared.current || selfing || !d?.self) return;
+    compared.current = false;
+    const line = document.querySelector<HTMLElement>('[data-testid="self-result"] summary');
+    line?.focus({ preventScroll: true });
+    line?.scrollIntoView({ block: 'center' });
+  }, [selfing, d]);
+
   const pending = d?.game?.analysis === 'pending';
   useEffect(() => {
     if (!pending) return;
@@ -101,7 +111,7 @@ function Review() {
     return (
       <main>
         <SelfReview key={id} game={d.game} moves={d.moves} saved={startFrom(d.self, d.draft)} analysing={pending}
-          onDone={() => { setSelfing(false); setTick((x) => x + 1); }} onSkip={() => { setSelfing(false); setTick((x) => x + 1); }}
+          onDone={() => { compared.current = true; setSelfing(false); setTick((x) => x + 1); }} onSkip={() => { setSelfing(false); setTick((x) => x + 1); }}
           onLater={() => router.push(localeHref(locale, askSelf ? '/plan' : '/games'))} />
       </main>
     );

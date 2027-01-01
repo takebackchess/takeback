@@ -65,14 +65,13 @@ export default function Session() {
   // the head's first try, which is its result
   const [judged, setJudged] = useState<{ key: string; solved: boolean } | null>(null);
   const [about, setAbout] = useState<About>();
-  const [focus, setFocus] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [form, setForm] = useState<Form>({});
   const [lastRule, setLastRule] = useState<(typeof RULES)[number]>();
   const [reading, setReading] = useState(false); // games are here, none analysed yet
   const weekOpen = useWeekOpen(), returning = useReturning(), { level } = usePrefs();
   const [reads, setReads] = useState(0);
-  const [tried, setTried] = useState<{ n: number; solved: number }>(); // puzzles done with no game here yet
+  const [tried, setTried] = useState<{ n: number; solved: number }>(); // puzzles done with no game brought in yet
   const [ledBy, setLedBy] = useState(false); // Otto skipped and no game brought in: puzzles lead, not the week and its lesson (393, 395)
   const [lastGame, setLastGame] = useState<string>();
   const [open, setOpen] = useState(false); // a position is on the board; closed: the day's page
@@ -87,7 +86,7 @@ export default function Session() {
     let alive = true;
     const now = Date.now();
     Promise.all([loadQueue(now), listGames(), loadForm().catch((): Form => ({}))]).then(async ([q, games, f]) => {
-      const [all, skipped] = await Promise.all([games.length ? undefined : db.puzzleAttempts.toArray().catch(() => undefined), ottoSkipped().catch(() => false)]); // before anything shows: the page must not jump
+      const [all, skipped] = await Promise.all([games.some((g) => !againstBot(g)) ? undefined : db.puzzleAttempts.toArray().catch(() => undefined), ottoSkipped().catch(() => false)]); // before anything shows: the page must not jump
       if (!alive) return;
       let saved: Saved = { done: [] }, rule: string | null = null;
       try { saved = parseSession(localStorage.getItem(SESSION_KEY), now); rule = localStorage.getItem(RULE_KEY); setWeek(parseWeek(localStorage.getItem(WEEK_KEY))); } catch { /* storage blocked: a fresh session */ }
@@ -117,13 +116,6 @@ export default function Session() {
     return () => sub.unsubscribe();
   }, [reading]);
   useEffect(() => disposeRefuteEngine, []); // free the Stockfish worker a mistake card may have started
-
-  // while a position is being solved, everything but the board, the prompt and the clock steps back (globals.css [data-focus])
-  useEffect(() => {
-    const root = document.documentElement;
-    if (focus) root.dataset.focus = ''; else delete root.dataset.focus;
-    return () => { delete root.dataset.focus; };
-  }, [focus]);
 
   const head = queue?.[0];
   const headKey = head && keyOf(head);
@@ -215,7 +207,6 @@ export default function Session() {
     setJudged({ key: headKey!, solved: r.solved });
     store((d) => mergeDone(d, [{ ms: r.timeMs, solved: r.solved, key: itemKey(it), ...(gameMs !== undefined && { gameMs }), ...(tag && { tag }), ...(r.art && { art: r.art }), ...(head.retry ? { retry: true as const } : !r.solved && { item: it }) }]));
     setElapsed(r.timeMs);
-    setFocus(false);
   }
   const onJudged = (id: string, j: { bestListed: boolean; missedKinds: string[] }) => void saving.current.then(() => addJudging(id, j)).catch(() => {});
   // a page left open overnight: the position about to open belongs to the new day's session, so that is read first (114)
@@ -227,18 +218,18 @@ export default function Session() {
   };
   const next = () => { if (queue.length < 2 || !newDay()) setQueue((q) => q && q.slice(1)); setJudged(null); setElapsed(0); };
   const start = () => { newDay(); setOpen(true); };
-  const close = () => { setOpen(false); setElapsed(0); setFocus(false); };
+  const close = () => { setOpen(false); setElapsed(0); };
   const why = (w: Overlooked) => { if (judged) store((all) => all.map((d) => (triedKey(d) === judged.key ? { ...d, why: w } : d))); };
 
   const rounds = roundsOf(done);
   // the session's row over the board: what it is, the rounds, the score so far
   const row = (label: string, size: number, current: number | undefined) => (
     <div className="grid grid-cols-[1fr_auto] items-center gap-x-7 gap-y-2 sm:flex sm:flex-wrap">
-      <div className="focus-dim sm:w-44">
+      <div className="sm:w-44">
         {judged ? <p className="font-bold">{t('home.session.title')}</p> : <Button variant="quiet" onClick={close}>{t('comic.day.back')}</Button>}
         <p className="text-sm text-balance text-ink-soft max-sm:hidden">{new Date(today).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       </div>
-      <div className={`focus-dim sm:order-last ${rounds.length ? '' : 'invisible'}`}>
+      <div className={`sm:order-last ${rounds.length ? '' : 'invisible'}`}>
         <p data-testid="session-score" className="flex items-baseline gap-2.5">
           <span className={`${FIGURE} text-[1.75rem] sm:text-[2.75rem]`}>{points(scoreOf(rounds))}</span>
           <span className="text-sm text-ink-soft sm:text-base">{t('home.session.score', { total: rounds.length })}</span>
@@ -279,7 +270,7 @@ export default function Session() {
     const step = weekOpen && !puzzlesFirst;
     return (
       <section aria-labelledby="session-h">
-        <PageHeader id="session-h" title={t(reading ? 'home.session.reading' : tried?.n === 0 && level === 'new' ? 'otto.after' : tried && step ? 'home.session.firstWeek' : 'home.session.none')} lead={reading ? t('home.session.reading.text') : tried?.n ? t('home.session.tried', tried) : undefined} />
+        <PageHeader id="session-h" title={t(reading ? 'home.session.reading' : tried?.n === 0 && level === 'new' ? 'otto.after' : tried && step ? 'home.session.firstWeek' : more ? 'home.session.left' : 'home.session.none')} lead={reading ? t('home.session.reading.text') : tried?.n ? t('home.session.tried', tried) : undefined} />
         {moreDue('mb-7')}
         {/* with a first-week step open, that is the one thing to do */}
         {!puzzlesFirst && <FirstWeek lead />}
@@ -322,7 +313,7 @@ export default function Session() {
             <div>
               {table.length > 0 && <h2 className="font-bold">{t('home.session.patterns')}</h2>}
               {worst && (
-                <p data-testid="session-pattern" className="flex flex-wrap items-center justify-between gap-x-4 py-1">
+                <p data-testid="session-pattern" className="solo-off flex flex-wrap items-center justify-between gap-x-4 py-1">
                   <span><span className="font-semibold">{t('home.session.pattern', { tag: t(`tag.${worst}`) })}</span>{training(worst) && <span className="block text-sm text-ink-soft">{training(worst)}</span>}</span>
                   {trainHref(worst) && <ButtonLink href={trainHref(worst)!}>{t('review.practise')}</ButtonLink>}
                 </p>
@@ -392,10 +383,10 @@ export default function Session() {
     const best = !judged.solved && it.kind === 'cards' && it.mistake.bestUci ? toSan(it.mistake.fen, it.mistake.bestUci) : null;
     lead = (
       <>
-        <p className={`text-title font-bold ${judged.solved ? 'text-accent' : 'text-danger'}`}>{t(judged.solved ? 'home.session.verdict.found' : 'home.session.verdict.missed')}</p>
+        <p className={`solo-off text-title font-bold ${judged.solved ? 'text-accent' : 'text-danger'}`}>{t(judged.solved ? 'home.session.verdict.found' : 'home.session.verdict.missed')}</p>
         {/* the red pen: the game move ringed, its time underlined twice, the move that was there */}
         {!judged.solved && a?.move && (
-          <p data-testid="session-pen" className="flex flex-wrap items-center gap-x-7 gap-y-3 py-1 ps-3 text-title font-semibold">
+          <p data-testid="session-pen" className="solo-off flex flex-wrap items-center gap-x-7 gap-y-3 py-1 ps-3 text-title font-semibold">
             <Circled><San>{a.move}</San></Circled>
             {paceOf(result.gameMs) === 'rushed' && <Twice>{clock(result.gameMs!)}</Twice>}
             {/* not while a retry is offered: it is the answer */}
@@ -407,15 +398,15 @@ export default function Session() {
         </h1>
         {/* the pattern waits for the result: before it, its name would give the move away */}
         {tag && (
-          <p data-testid="session-pattern" className="flex flex-wrap items-center gap-x-3 text-ink-soft">
+          <p data-testid="session-pattern" className="solo-off flex flex-wrap items-center gap-x-3 text-ink-soft">
             <span className="min-w-0 flex-1"><span className="font-bold text-ink">{t(`tag.${tag}`)}.</span> {training(tag)}</span>
             {trainHref(tag) && <ButtonLink variant="quiet" href={trainHref(tag)!}>{t('review.practise')}</ButtonLink>}
           </p>
         )}
         {!judged.solved && (result.why
-          ? <p role="status" className="text-ink-soft">{t('home.session.why.noted')}</p>
+          ? <p role="status" className="solo-off text-ink-soft">{t('home.session.why.noted')}</p>
           : (
-            <fieldset data-testid="session-why">
+            <fieldset data-testid="session-why" className="solo-off">
               <legend className="font-bold">{t('home.session.why')}</legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {OVERLOOKED.map((w) => <Button key={w} className="!min-h-11 !border-2 !px-3 !font-semibold !shadow-none" onClick={() => why(w)}>{t(`home.session.why.${w}`)}</Button>)}
@@ -425,18 +416,18 @@ export default function Session() {
       </>
     );
   } else {
-    // the prompt keeps its full contrast in focus mode (AA): only the chrome around it steps back
+    // .solo-off: away while the page is cleared for the board (globals.css); the sentence stays
     lead = (
       <div className="space-y-4">
-        {head.retry ? <p className="text-ink-soft">{t('home.session.again')}</p>
-          : a?.name && <p className="text-ink-soft"><T k="home.puzzle.from" vars={{ name: a.name }} components={{ name: (s) => <bdi>{s}</bdi> }} /></p>}
+        {head.retry ? <p className="solo-off text-ink-soft">{t('home.session.again')}</p>
+          : a?.name && <p className="solo-off text-ink-soft"><T k="home.puzzle.from" vars={{ name: a.name }} components={{ name: (s) => <bdi>{s}</bdi> }} /></p>}
         <h1 id="session-h" data-testid="session-played" className={HEAD}>
           {head.item.kind === 'lines' ? t('home.session.line') : head.item.kind === 'missed' ? t(head.item.missed.fresh ? 'home.session.fresh' : 'home.session.missed')
             : a?.found ? t('home.session.found')
               : a?.move ? (pace ? <T k={`home.session.${pace}`} vars={{ move: a.move, time: clock(a.gameMs!) }} components={SAN} /> : <T k="home.session.played" vars={{ move: a.move }} components={SAN} />)
                 : count}
         </h1>
-        {a && !a.found && pace && <p className="text-ink-soft">{t(`home.session.${pace}.hint`)}</p>}
+        {a && !a.found && pace && <p className="solo-off text-ink-soft">{t(`home.session.${pace}.hint`)}</p>}
       </div>
     );
   }
@@ -445,8 +436,8 @@ export default function Session() {
     <section aria-labelledby="session-h" className="[--board-above:15.5rem] lg:[@media(max-height:46rem)]:[--board-above:13.25rem]">
       {row(count, total, current)}
       {/* phones: the move box, then the result with its button, straight under the board; the sentence, the times and the pattern after it (351) */}
-      <div className="mt-6 stack:[&_[data-puzzle-id]>:has(>[data-session-lead])]:order-4" onPointerDownCapture={() => { if (!judged) setFocus(true); }} onKeyDownCapture={() => { if (!judged) setFocus(true); }}>
-        <QueueItem key={headKey} item={head.item} onDone={onDone} onJudged={onJudged} onNext={next} onHandOff={() => {}} onShown={() => setShown(headKey)}
+      <div className={`mt-6 ${judged ? 'stack:[&_[data-puzzle-id]>:has(>[data-session-lead])]:order-4' : ''}`}>
+        <QueueItem key={headKey} item={head.item} onDone={onDone} onJudged={onJudged} onNext={next} onStop={close} onHandOff={() => {}} onShown={() => setShown(headKey)}
           retryText={t(head.retry ? 'home.session.retry.last' : 'home.session.retry.first')}
           lead={(
             <div data-session-lead className="space-y-4 pb-1">
@@ -454,7 +445,7 @@ export default function Session() {
               {!judged && (
                 // a plain clock with the rush line as words (D13: no bars); past the line it has said what it had to say,
                 // and steps back
-                <div className="flex items-end gap-5 pt-1">
+                <div className="solo-off flex items-end gap-5 pt-1">
                   <span data-testid="session-clock" className={`${FIGURE} text-[3.5rem] transition-colors duration-300 sm:text-display lg:text-poster ${elapsed >= RUSHED_MS ? 'text-ink-soft' : ''}`}>{clock(elapsed)}</span>
                   <div className="min-w-0 flex-1 pb-1">
                     <p className="text-sm text-ink-soft">{t('home.session.clock')}</p>
@@ -465,7 +456,7 @@ export default function Session() {
             </div>
           )}
           under={(
-            <p className="focus-dim flex flex-wrap max-sm:hidden items-center gap-x-5 gap-y-1 text-sm text-ink-soft">
+            <p className="flex flex-wrap max-sm:hidden items-center gap-x-5 gap-y-1 text-sm text-ink-soft">
               <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-3 border border-ink bg-now" />{t('home.session.key.now')}</span>
               <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-3 bg-danger" />{t('home.session.key.missed')}</span>
             </p>

@@ -46,6 +46,13 @@ export function sanFromLocal(text: string, locale: Locale): string {
     .replace(/([18]=?)(\p{Ll})(?=[+#?!]*(?:\s|$))/gu, (all, at: string, l: string) => { const p = pieceFromLocal(l, locale); return p === 'k' ? all : at + p; });
 }
 
+/** A typed move for a text printed with figurines, which read English letters: the English SAN, so a Spanish R shows a
+ *  king and not a rook (444). What is no move stays as typed. */
+export function typedMove(text: string, locale: Locale): string {
+  const san = sanFromLocal(text, locale);
+  return splitPieces(san).length > 1 ? san : text;
+}
+
 /** An English piece letter as the page language writes it: the knight's N is S in German. */
 export const localPiece = (letter: string, locale: Locale): string =>
   Object.entries(LETTERS[locale]).find(([, en]) => en === letter)?.[0] ?? letter;

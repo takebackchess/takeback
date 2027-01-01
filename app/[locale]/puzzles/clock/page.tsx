@@ -16,7 +16,7 @@ import { alsoGood, disposeRefuteEngine } from '@/lib/puzzles/refute';
 import { toSan } from '@/lib/play/game';
 import { recordAttempt } from '@/lib/srs';
 import { keyIs } from '@/lib/keys';
-import { LiveBoard } from '@/lib/solo';
+import SoloBar from '@/components/puzzle/SoloBar';
 import { figurines, San } from '@/components/chess/San';
 import ResultBlock from '@/components/puzzle/ResultBlock';
 
@@ -223,12 +223,13 @@ function ClockPage() {
           <p className="text-ink-soft" data-testid="clock-from">{t(p.game ? 'puzzles.clock.fromGame' : 'puzzles.clock.fromPuzzle')}</p>
         </div>
         {!result && late && <p className="font-medium" data-testid="clock-up">{t('puzzles.clock.timeUp')}</p>}
-        {!result && (late || limit === null) && <Button onClick={show}>{t('puzzles.clock.show')}</Button>}
+        {!result && <Button onClick={show}>{t('puzzles.clock.show')}</Button>}
       </div>
     );
     body = result?.shown ? (
+          <>
+          <SoloBar />
           <div className={BOARD_COLS}>
-            <LiveBoard />
             <div className="min-w-0">
               <Board fen={p.fen} orientation={p.fen.split(' ')[1] === 'b' ? 'black' : 'white'} interactive={false} arrows={[{ from, to }]} announce={false} />
             </div>
@@ -238,9 +239,10 @@ function ClockPage() {
               <LookEngine key={p.id} fen={p.fen} />
             </div>
           </div>
+          </>
     ) : (
           <PuzzleBoard key={p.id} lead={strip} id={p.id} start={{ fen: p.fen, solution: [p.bestUci] }} themes={[]} onDone={onDone} onNext={next}
-            alternative={(uci) => { setMoved(Date.now()); return alsoGood(p.fen, uci, p.bestUci); }} result={() => answered} />
+            alternative={(uci) => { setMoved(Date.now()); return alsoGood(p.fen, uci, p.bestUci); }} result={() => answered} ownShow />
     );
   }
 

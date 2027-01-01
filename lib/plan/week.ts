@@ -50,6 +50,12 @@ export const loadWeek = async (now: number): Promise<number> => (await loadWeekD
 
 /** This week, Monday to Sunday: each day's work as the session count measures it (ms) and whether the day counts as a
  *  session; and the sessions so far. */
+/** The week as the plan page shows it: worked ms per day, today and the training days as ISO weekdays. */
+export type WeekPlan = { ms: number[]; today: number; training: number[] };
+
+/** Today is left out of the training days, and nothing was done on it so far. */
+export const isRest = ({ ms, today, training }: WeekPlan): boolean => !training.includes(today) && !(ms[today - 1] >= 60_000);
+
 export async function loadWeekDays(now: number) {
   const from = weekStart(now);
   const since = (prefix: string) => db.settings.where('key').startsWith(prefix).toArray()
@@ -71,13 +77,17 @@ export async function loadWeekDays(now: number) {
     const day = r.key.slice(CLOCK.length, CLOCK.length + 10);
     if (typeof r.value === 'number' && Number.isFinite(r.value)) clocked[day] = (clocked[day] ?? 0) + r.value;
   }
-  const ms = dayWork([
-    ...attempts.map((a) => ({ at: a.at, ms: Math.min(MAX_ATTEMPT_MS, a.timeMs) })),
-    ...runs.map((r) => ({ at: r.at, ms: r.durationMs })),
+  // rows without a time of their own: a guess, only for a day the clock knows nothing of (all their pages are clocked)
+  const guessed = [
     ...memory.map((r) => ({ at: r.at, ms: MEMORY_MS })),
     ...blind.map((r) => ({ at: r.at, ms: BLINDFOLD_MS })),
     ...reviewed(ends, ENDGAME_MS), ...reviewed(outs, PLAYOUT_MS),
     ...selfs.map((at) => ({ at, ms: DEFAULT_MS.selfreview })), ...preps.map((at) => ({ at, ms: DEFAULT_MS.prep })),
+  ];
+  const ms = dayWork([
+    ...attempts.map((a) => ({ at: a.at, ms: Math.min(MAX_ATTEMPT_MS, a.timeMs) })),
+    ...runs.map((r) => ({ at: r.at, ms: r.durationMs })),
+    ...guessed.filter((g) => !clocked[dayKey(g.at)]),
   ], clocked);
   const doneDays = new Set((done as string[]).map((k) => k.slice(DONE.length)));
   const mon = new Date(from);

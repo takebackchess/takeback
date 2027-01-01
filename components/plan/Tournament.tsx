@@ -9,6 +9,7 @@ import { useLocale, useT } from '@/components/i18n/I18nProvider';
 import { localeHref } from '@/lib/i18n/config';
 import { isolated, ltr } from '@/lib/i18n/t';
 import { savedSheets, type SavedSheet } from '@/lib/prep';
+import { prepHref as sheetHref } from '@/lib/plan/plan';
 import { dayKey, dayNumber } from '@/lib/plan/day';
 import { markPrepFor, MAX_DAY_ROUNDS, MAX_EVENT_DAYS, NAME_MAX, removeTournament, roundsOn, roundTomorrow, setTournament, tournamentPhase, type Active } from '@/lib/plan/tournament';
 
@@ -98,9 +99,9 @@ export function TournamentForm({ events, onChange }: { events: Active[]; onChang
               {/* W26: the dates it runs, the rounds each day, and whom the sheets attached prepare for */}
               <span className="text-sm text-ink-soft tabular-nums">{dates.formatRange(dayNumber(ev.start) * 864e5, (dayNumber(ev.start) + ev.days - 1) * 864e5)}</span>
               <span className="text-sm text-ink-soft tabular-nums">{isolated(t('tournament.summaryRounds', { count: roundsList(ev).reduce((a, b) => a + b, 0), list: ltr(roundsList(ev).join(' + ')) }))}</span>
-              {sheets.some((s) => ev.prep.includes(s.key)) && (
-                <span className="text-sm text-ink-soft">{t('tournament.summaryPrep', { names: sheets.filter((s) => ev.prep.includes(s.key)).map((s) => s.name || s.event).join(', ') })}</span>
-              )}
+              {sheets.filter((s) => ev.prep.includes(s.key)).map((s) => (
+                <Link key={s.key} className={ACTION} href={sheetHref(s.key)}>{t('tournament.summaryPrep', { names: s.name || s.event })}</Link>
+              ))}
               <button type="button" className={ACTION} onClick={() => setEditing(ev)}>{t('tournament.edit')}</button>
               <button type="button" className={`${ACTION} text-danger`} onClick={() => void remove(ev.id)}>{t('tournament.remove')}</button>
             </li>

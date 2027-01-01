@@ -1,5 +1,6 @@
 'use client';
 
+import Extras from '@/components/profile/Extras';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { LAST_GAMES, loadReport, MODES, SPANS, type Report, type Span, type Week } from '@/lib/report';
@@ -219,6 +220,7 @@ function ReportView() {
           </ul>
         )}
       </section>
+      <Extras />
     </main>
   );
 }

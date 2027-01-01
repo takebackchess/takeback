@@ -135,7 +135,7 @@ test("a beginner's Index is short, and the rest is one press away", async ({ pag
   const index = page.locator("#nav-index");
   await expect(async () => {
     if (!(await index.isVisible())) await page.locator("#nav-btn-menu").click();
-    await expect(index.getByRole("link")).toHaveCount(10, { timeout: 500 });
+    await expect(index.getByRole("link")).toHaveCount(12, { timeout: 500 });
   }).toPass();
   await expect(index.getByRole("link", { name: "Due today" })).toHaveCount(0);
   await index.getByRole("button", { name: "All pages" }).click();
@@ -147,7 +147,7 @@ for (const [width, height] of [[390, 780], [360, 640]]) test(`Today after a miss
   test.setTimeout(120_000); // the engine weighs the wrong move
   await page.setViewportSize({ width, height });
   await page.goto("/plan");
-  await expect(page.getByTestId("plan-memory")).toBeVisible();
+  await expect(page.getByTestId("plan-week")).toBeVisible();
   const fen = "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2";
   await seed(page, { games: [{ id: "day", source: "pgn", white: "marlow12", black: "me", userColor: "black", result: "*", date: Date.now(), pgn: "", importedAt: 0, analysis: "done" }],
     moves: [{ gameId: "day", ply: 3, fen: "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2", uci: "g2g4", san: "g4" }, { gameId: "day", ply: 4, fen, uci: "a7a6", san: "a6" }],
@@ -196,7 +196,7 @@ test("homework: solved after taking a miss back stays solved, and the result can
   await expect(page.getByTestId("homework-done")).toHaveText("Homework done: 1 of 2 solved first try.");
   await page.getByTestId("homework-send").click();
   await expect(page.getByText("Copied. Paste it into a message to your coach.")).toBeVisible();
-  expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, "")).toBe("Takeback: Back ranks\n1 of 2 solved first try, 2 in all\nsolved first try: 2\nsolved later: 1");
+  expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, "")).toBe("Takeback: Back ranks\n1 of 2 solved first try, 2 in all\nAll solved.");
 });
 
 test("a puzzle played as a beginner by guess does not hold the rating down once games are imported (362)", async ({ page }) => {

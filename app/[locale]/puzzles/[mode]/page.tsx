@@ -34,7 +34,7 @@ import { ROW_FIGURE } from '@/components/ui/Sheet';
 import { usePrefs } from '@/components/prefs/PrefsProvider';
 import { T } from '@/components/i18n/T';
 import { useFormat, useT } from '@/components/i18n/I18nProvider';
-import { LiveBoard } from '@/lib/solo';
+import SoloBar from '@/components/puzzle/SoloBar';
 import type { T as TFn } from '@/lib/i18n/t';
 
 const MODES = ['targeted', 'rated', 'theme', 'mistakes', 'critical'] as const;
@@ -193,7 +193,7 @@ function Play({ mode, theme, tag }: { mode: Mode; theme: string; tag?: Tag /* th
   );
 
   // an empty diagram where the board will be, so nothing jumps and no stand-in position shows
-  if (state.kind === 'loading') body = <><div className={BOARD_COLS}><LiveBoard /><div aria-hidden="true" className="board-diagram w-full max-w-[var(--board-max,480px)] xl:max-w-[var(--board-max,600px)]"><div className="board-frame board-swatch aspect-square" /></div></div><p className="text-ink-soft">{t('puzzles.loading')}</p></>;
+  if (state.kind === 'loading') body = <><SoloBar ownToggle /><div className={BOARD_COLS}><div aria-hidden="true" className="board-diagram w-full max-w-[var(--board-max,480px)] xl:max-w-[var(--board-max,600px)]"><div className="board-frame board-swatch aspect-square" /></div></div><p className="text-ink-soft">{t('puzzles.loading')}</p></>;
   else if (state.kind === 'error')
     body = <div role="alert" className="space-y-3"><p>{state.message}</p><Button onClick={next}>{t('puzzles.tryAgain')}</Button></div>;
   else if (state.kind === 'empty' && state.missed) {

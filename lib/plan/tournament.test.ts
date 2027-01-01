@@ -22,7 +22,8 @@ const sel = (id: string) => { let s = id; for (let k = 0; measured(s); k++) s = 
 const opps: OpportunityRow[] = Array.from({ length: 12 }, (_, i) =>
   ({ gameId: sel(`g${i}`), ply: 1, date: at(1), phase: 'middlegame', bad: i < 5, available: ['missed_fork' as Tag], missed: i < 5 ? ['missed_fork' as Tag] : [] }));
 
-beforeEach(async () => { await Promise.all(db.tables.map((t) => t.clear())); });
+// a half-hour day, as these tests were written for; never chosen, so nothing counts as the player's own pick
+beforeEach(async () => { await Promise.all(db.tables.map((t) => t.clear())); await db.settings.put({ key: 'budget', value: 30 }); });
 
 describe('tournamentPhase', () => {
   const ev = { start: '2026-11-20', days: 2 };

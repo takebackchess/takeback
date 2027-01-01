@@ -59,7 +59,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await importFixture(page);
     await expect(page.locator('tbody tr[data-analysis="done"]')).toHaveCount(2, { timeout: 300_000 });
-    for (const route of ["/games", "/wall", `/games/${encodeURIComponent("lichess:HqjDTU4A")}`, "/profile", "/profile/patterns", "/profile/thinking", "/profile/openings", "/plan", "/"]) {
+    for (const route of ["/games", "/wall", `/games/${encodeURIComponent("lichess:HqjDTU4A")}`, "/profile", "/profile/patterns", "/profile/thinking", "/profile/openings", "/plan", "/plan/run", "/"]) {
       await page.goto(route);
       await expect(page.locator("main, [data-testid=review]").first()).toBeVisible();
       if (route.startsWith("/games/")) {
@@ -67,10 +67,11 @@ for (const colorScheme of ["light", "dark"] as const) {
         await page.getByTestId("move").nth(54).click(); // show a mistake panel with tags
         await page.getByTestId("review").focus();
       }
-      if (route === "/profile") await expect(page.getByTestId("ledger")).toBeVisible();
+      if (route === "/profile/patterns") await expect(page.getByTestId("ledger")).toBeVisible();
       // the title and section strip show while a profile page loads; its sections only once it has
       if (route.startsWith("/profile")) await expect(page.getByRole("main").getByRole("heading", { level: 2 }).first()).toBeVisible();
-      if (route === "/plan") await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+      if (route === "/plan") await expect(page.getByTestId("plan-week")).toBeVisible();
+      if (route === "/plan/run") await expect(page.getByTestId("run-step")).toBeVisible();
       if (route === "/") await expect(page.locator("#session-h")).toBeVisible();
       await check(page);
     }
@@ -238,7 +239,7 @@ const SEEDED: [path: string, ready: (page: Page) => Promise<void>][] = [
   ["/puzzles/playout", async (p) => { await expect(p.getByRole("link", { name: "Open the game" }).first()).toBeVisible(); }],
   ["/puzzles/playout?id=new%3A3", async (p) => { await expect(p.getByRole("button", { name: "Resign" })).toBeVisible(); }],
   ["/due", async (p) => { await expect(p.getByTestId("due-count")).toBeVisible(); }],
-  ["/profile", async (p) => { await expect(p.getByTestId("ledger")).toBeVisible(); }],
+  ["/profile", async (p) => { await expect(p.getByTestId("short-list")).toBeVisible(); }],
   ["/profile/thinking", async (p) => { await expect(p.getByTestId("clock-split")).toBeVisible(); }],
   ["/games?color=white&speed=blitz", async (p) => { await expect(p.getByTestId("games-shown")).toBeVisible(); }],
   ["/games/new?ply=3", async (p) => { await expect(p.getByTestId("review-actions").getByRole("link").first()).toBeVisible(); }],
@@ -273,8 +274,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       await check(page);
     });
 
-    await test.step("/profile with a running season", async () => {
-      await page.goto("/profile");
+    await test.step("/report with a running season", async () => {
+      await page.goto("/report");
       const season = page.getByRole("region", { name: "Training season" });
       await season.getByRole("button", { name: "Start the season" }).click();
       await expect(season.getByTestId("season-games")).toHaveText("0 of 20 games");
@@ -283,8 +284,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     await test.step("/plan with its settings", async () => {
       await page.goto("/plan");
-      // the settings sit beside the schedule, so the pickers and the event list are checked too
-      await expect(page.getByRole("radiogroup", { name: "Time today" })).toBeVisible();
+      await page.getByTestId("plan-more").locator("summary").click(); // the event list is checked too
       await check(page);
     });
 
